@@ -54,6 +54,7 @@
 #include "v_video.h"
 #include "vm.h"
 #include "a_dynlight.h"
+#include "d64_view.h"
 
 const float MY_SQRT2    = float(1.41421356237309504880); // sqrt(2)
 // EXTERNAL DATA DECLARATIONS ----------------------------------------------
@@ -1151,6 +1152,17 @@ void R_SetupFrame(FRenderViewpoint& viewPoint, const FViewWindow& viewWindow, AA
 			if (jiggers.Intensity.Z || jiggers.Offset.Z)
 				iView->ViewOffset.Z += QuakePower(quakeFactor, jiggers.Intensity.Z, jiggers.Offset.Z);
 		}
+	}
+
+	// [UZDoom-64] The quake of DOOM 64 maps (special 225): the Kex engine adds its offsets to the
+	// angle and height of the view, cameras included. r_quakeintensity scales them like other quakes.
+	if (viewPoint.ViewLevel->maptype == MAPTYPE_DOOM64)
+	{
+		DAngle quakeYaw;
+		double quakeZ;
+		D64_GetQuakeViewOffsets(quakeYaw, quakeZ);
+		iView->AngleOffsets.Yaw += quakeYaw * double(r_quakeintensity);
+		iView->ViewOffset.Z += quakeZ * double(r_quakeintensity);
 	}
 
 	// [MR] Apply view angles as the viewpoint angles if asked to do so.

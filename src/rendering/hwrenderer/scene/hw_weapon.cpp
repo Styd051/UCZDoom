@@ -38,6 +38,9 @@
 #include "flatvertices.h"
 #include "hw_lightbuffer.h"
 #include "hw_renderstate.h"
+#include "d64_view.h"
+
+EXTERN_CVAR(Float, r_quakeintensity)
 
 #include "vm.h"
 
@@ -738,6 +741,8 @@ void HWDrawInfo::PreparePlayerSprites2D(sector_t * viewsector, area_t in_area)
 
 		const double frac = Net_ModifyObjectFrac(psp, vp.TicFrac);
 		FVector2 spos = BobWeapon2D(weap, psp, frac);
+		// [UZDoom-64] the quake of DOOM 64 maps also moves the weapon (Kex engine 140191220).
+		if (Level->maptype == MAPTYPE_DOOM64) spos += D64_GetQuakeWeaponOffset(player) * float(r_quakeintensity);
 
 		hudsprite.dynrgb[0] = hudsprite.dynrgb[1] = hudsprite.dynrgb[2] = 0;
 		hudsprite.lightindex = -1;

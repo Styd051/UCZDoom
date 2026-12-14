@@ -284,7 +284,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 218 / 219 / 230 | copie flags (`TWOSIDED` de la ligne gardé) / textures (côté avant, et arrière si deux faces) / mot special (tag gardé) de la première ligne de tag `macrointeger` vers les lignes du tag ; réussit si cette ligne existe [Ghidra] |
 | 220-223 | copie flags / special / couleurs / sols du premier secteur de tag `macrointeger` vers les secteurs du tag ; réussit s'il y a une destination ; 221 démarre toujours le thinker du special copié ; 222 sans fondu [Ghidra] |
 | 224 | fait apparaître les objets retenus de tid = tag (fondu + 8 par tic, ni touchables ni ramassables avant la fin ; Spectre à 48) [Ghidra] |
-| 225 | séisme pendant `tag` tics |
+| 225 | séisme : `tag − 1` secousses (vue : + 1,4° ou rien, + 4 unités ou rien, deux tirages par tic ; arme d'un joueur au sol), son 83 en boucle ; une macro attend sa fin [Ghidra] |
 | 226-229 | plafond (8/tic, instantané) / sol (12/tic, instantané) ± `macrointeger` ; instantané = 8 192 / 12 288 unités par tic dans Kex, muet [Ghidra] |
 | 231 | traceur depuis les lanceurs de tid = tag, sur l'activateur, à 2 × la hauteur du lanceur |
 | 232 | écrase une fois : 8/tic jusqu'au sol + 8, remonte, s'arrête |
@@ -292,7 +292,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 234 | la première lumière (LIGHTS) de tag `tag` prend en 64 tics la couleur de chaque lumière de tag `macrointeger` (Kex ; RE dans l'autre sens) |
 | 235 | les cinq couleurs des secteurs de tag `tag` prennent en 64 tics celles du premier secteur de tag `macrointeger` (Kex : gris compris ; RE : couleurs ≥ 256 seulement) |
 | 236-239 | plateformes de `macrointeger` : descendre-attendre-remonter (236 à 8/tic, 237 à 16) ou l'inverse (238, 239) ; Kex garde le point bas sous le sol et le point haut au-dessus [Ghidra] |
-| 240 | active une ligne au hasard parmi celles du tag (16 au plus) |
+| 240 | utilise une ligne tirée au hasard (`P_Random % n`) parmi celles du tag dont le special diffère ; Kex : sans limite de nombre, même pendant une macro (RE : 16 au plus, rien si une macro tourne) [Ghidra] |
 | 241 | split : plafond + n, sol − n, 2/tic, muet ; si gêné, les deux plans reviennent [Ghidra] |
 | 242 | fondu de sortie des objets de tid = tag (− 8 par tic, puis retirés ; pas les destinations de téléport) [Ghidra] |
 | 243 | trajet de caméra tid, tid + 1… (164 tics par segment) |
@@ -302,8 +302,8 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 248 | fin de la macro |
 | 249 | téléport silencieux vers la destination de tid = tag : télé-fragmentation pour un joueur, z au sol (Kex ; RE : z de la destination), angle de la destination [Ghidra] |
 | 250 / 251 | active / désactive une macro |
-| 253 | débloque le menu « Features » |
-| 254 | fondu du logo titre (MAP33) |
+| 253 | débloque le menu « Features » (`g_unlockfeatures`), sauf pendant une démo |
+| 254 | fondu du fond du ciel de MAP33 (logo), + 8 par tic ; échoue [Ghidra] |
 
 Vérifié dans Kex [Ghidra] : 6, 22, 66 et 67 suivent RE (EX diverge) ; tous les mécanismes de base
 ont les vitesses et hauteurs de RE ; délai des sorties 52 / 124 = `exitdelay` du MAPINFO (voir

@@ -47,7 +47,11 @@
 #include "d64_macros.h"
 #include "d64_things.h"
 #include "d64_movers.h"
+#include "d64_random.h"
+#include "d64_view.h"
 #include "d64_specials.h"
+#include "doomstat.h"
+#include "c_cvars.h"
 
 //==========================================================================
 //
@@ -321,6 +325,48 @@ static uint32_t D64_LineFlags(FLevelLocals *Level, const line_t *line)
 
 //==========================================================================
 //
+// Special 240 (Kex engine 14017a910, case 0xf0)
+//
+// Among the lines of the tag whose special number is not this one's (240),
+// one drawn at random (P_Random % count) is used by the activator, with its
+// own special, switch and repeat. Succeeds when there is such a line,
+// whatever that line does. DOOM64-RE keeps 16 lines at most and does nothing
+// while a macro runs; the Kex engine has neither limit.
+//
+//==========================================================================
+
+static bool D64_RandomLineTrigger(FLevelLocals *Level, int word, int tag, AActor *activator)
+{
+	TArray<line_t *> candidates;
+	for (auto &other : Level->lines)
+	{
+		if (Level->GetFirstLineId(&other) != tag) continue;
+		const int otherword = other.special == Doom64_Special ? other.args[0] : 0;
+		if ((otherword ^ word) & D64_SPECIAL_NUMBER) candidates.Push(&other);
+	}
+	if (candidates.Size() == 0) return false;
+	D64_UseSpecialLine(Level, candidates[D64_Random() % candidates.Size()], activator);
+	return true;
+}
+
+//==========================================================================
+//
+// Special 253 (Kex engine 14017a910, case 0xfd): unlocks the Features menu
+// (its cvar g_unlockfeatures), except during a demo; the menu comes with the
+// DOOM 64 menus (phase 6).
+//
+//==========================================================================
+
+CVAR(Bool, d64_unlockfeatures, false, CVAR_ARCHIVE)
+
+static bool D64_UnlockFeatures()
+{
+	if (!demoplayback) d64_unlockfeatures = true;
+	return true;
+}
+
+//==========================================================================
+//
 // D64_RunSpecial
 //
 // 'd64flags' are the DOOM 64 flags of the line: those of the line now, or,
@@ -414,6 +460,16 @@ static bool D64_RunSpecial(FLevelLocals *Level, line_t *line, uint32_t d64flags,
 	case 121:	return D64_DoPlat(Level, line, tag, DDoom64Plat::platBlazeDWUS, 0);
 	case 122:	return D64_DoPlat(Level, line, tag, DDoom64Plat::platUpWaitDownStay, 0);
 	case 123:	return D64_DoPlat(Level, line, tag, DDoom64Plat::platBlazeUWDS, 0);
+
+	// Quake (d64_view.cpp), random line, Features menu
+	case 225:	return D64_StartQuake(Level, tag);
+	case 240:	return D64_RandomLineTrigger(Level, word, tag, activator);
+	case 253:	return D64_UnlockFeatures();
+
+	// 254: the logo of the title map (MAP33). The Kex engine starts the fade-in of the sky's
+	// background image (its SKYDEFS flag "fadeinbackground", + 8 a tic up to 255), drawn with the
+	// DOOM 64 skies in phase 5, and the special fails.
+	case 254:	return false;
 
 	// Lights (d64_lights.cpp)
 	case 17:	return D64_StartLightStrobing(Level, tag);

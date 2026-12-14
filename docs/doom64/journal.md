@@ -3613,3 +3613,61 @@ Demandée par l'utilisateur (« Lancer la 4.5b »).
   Strife, Strife Veteran Edition, Unseen Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ;
   aucune collision de noms fatale.
 - Test de l'utilisateur : validé (« Test OK », 14/12/2026).
+
+### Étape 4.6 — Analyse et découpage (14/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 4.6 »). Vérifiée dans les six sources (notes Kex,
+« Séisme, ligne au hasard, menu et logo »).
+
+- **Kex** :
+  - caméras 200 / 201 (`1401540f0`, thinker `AimCamera` `140153eb0`) : la caméra du joueur devient
+    le premier objet du tid ; le 200 la tourne vers le joueur d'au plus 5° par tic ;
+  - caméra mobile 243 (`140154630`) : 164 tics par segment, 1° par tic d'angle et d'inclinaison ;
+    s'arrête sans point suivant ; réussit toujours ;
+  - pendant une vue de caméra, ni arme (`140191220`) ni flash d'écran (`140197240`, drapeau `0x10`
+    du joueur) ;
+  - séisme 225 (`140162330`, code machine relu), ligne au hasard 240, menu 253
+    (`g_unlockfeatures`), logo 254 (fondu du fond du ciel).
+- **DOOM64-RE** : mêmes caméras (mais le 200 saute directement vers le joueur : test toujours
+  vrai), séisme ± 0,7° et ± 2 unités, 240 limité à 16 lignes et bloqué pendant une macro.
+- **Doom64EX** : séisme et caméras comme Kex.
+- **DZDoom** et **DOOM 64 CE** : séisme et caméras d'UZDoom par ACS (`QuakeEx`, `ChangeCamera`).
+- **Unseen Evil** : aucune carte Doom 64.
+- **Données** : 225 (50 fois, 18 cartes), 200 / 201 (4 cartes), 243 (MAP32, MAP33), 240 (4
+  lignes), 253 (MAP32), 254 (MAP33). Les cartes rendent la vue au joueur par un 200 sur le tid de
+  son départ.
+- **Découpage** : 4.6a (225, 240, 253, 254), puis 4.6b (caméras 200, 201, 243).
+
+### Étape 4.6a — Séisme, ligne au hasard, menu et logo (14/12/2026)
+
+**Changements**
+- **`d64_view.cpp` / `.h`** (nouveaux) : thinker `DDoom64Quake` (deux tirages par tic, valeurs de
+  Kex, rangé avec les lumières pour tourner avant les objets comme dans la liste de Kex) ;
+  décalages ajoutés à la vue (`r_utility.cpp`) et à l'arme d'un joueur au sol (`hw_weapon.cpp`),
+  multipliés par le réglage `r_quakeintensity` d'UZDoom ; son 83 en boucle jusqu'à la fin ;
+  `d64_debugquake`.
+- **`d64_specials.cpp`** : 225, 240, 253 (`d64_unlockfeatures`), 254 (échoue ; le fondu du fond du
+  ciel viendra en phase 5).
+- **`filter/doom64/sndinfo.txt`** : son 83 (`doom64/misc/quake`, volume 0,741).
+
+**Résultats**
+- Compilation : 0 erreur, 0 avertissement.
+- Mesures (`tests_46a.ps1`) :
+  - **225** (10 tics, MAP01) : 9 secousses (tics 69 à 77), angle + 1,4062° ou presque 0, hauteur
+    + 4 ou presque 0, puis retour de la vue au tic 78 ; son en boucle, arrêté à la fin ;
+  - captures un tic après l'autre : la scène et l'arme bougent avec les valeurs du tic ;
+  - **vraie macro** (MAP03, ligne 775) : le lot 60 lance un séisme de 15 tics au tic 130, le lot 65
+    attend sa fin (tic 145) ;
+  - **240** (MAP02, ligne 1304) : valeur 149 de la table, 149 % 4 = 1, la ligne 1466 est utilisée
+    et lance la macro 10 ; la ligne 1304 perd son special ;
+  - **253** : `d64_unlockfeatures` passe à vrai ; **254** : échoue ;
+  - **sauvegarde** pendant un séisme de 30 tics, puis chargement : il reprend au même tic avec les
+    secousses restantes.
+- Mesures des 4.4, 4.5a et 4.5b relancées : inchangées.
+- 40 cartes ; 61 cartes de DOOM64RR ; MAP01, MAP02 et MAP05 jouées 900 tics, identiques au pixel à
+  la 4.5b (MAP12 : écart de lancement à lancement, comme avant).
+- Non-régression : Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Strife Veteran Edition, Unseen
+  Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ; aucune collision de noms fatale. Strife
+  hésite entre deux positions d'un garde d'un lancement à l'autre (vérifié : deux relances du même
+  moteur donnent l'une puis l'autre).
+- Test de l'utilisateur : validé (« Test OK », 14/12/2026).

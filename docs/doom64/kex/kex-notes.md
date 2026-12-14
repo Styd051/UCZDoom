@@ -2170,6 +2170,50 @@ Fonctions de Kex lues : aiguillage `14017a910` (cas `0xda`, `0xdb`, `0xe6`), cop
   prennent le milieu caché d'une ligne à deux faces (ex. MAP02 ligne 286) étaient invisibles et ne
   basculaient pas depuis la 2.5b.
 
+### Séisme, ligne au hasard, menu et logo (vérifiés à l'étape 4.6a)
+
+Fonctions de Kex lues : aiguillage `14017a910` (cas `0xe1`, `0xf0`, `0xfd`, `0xfe`), thinker
+`Quake` `140162330` (code machine relu), vue `140188d70`, arme `140191220`, ciel (fondu du fond).
+
+- **225** (séisme) : thinker de `tag` tics, puis le son 83 (`SFX_115`, sans origine, en boucle par
+  sa table) sauf avec `-nosound` ; le special réussit toujours. À chaque tic :
+  - le compte baisse ; à 0, les décalages reviennent à 0, le son s'arrête et le thinker part :
+    `tag − 1` secousses ;
+  - sinon, deux tirages `P_Random` : angle `((r & 1) << 24) − 0x80` (BAM), puis hauteur
+    `((r & 1) << 18) − 2` (16.16). La vue tourne donc d'environ 1,4° ou pas, et monte d'environ 4
+    unités ou pas ;
+  - la vue (joueur ou caméra) ajoute l'angle et la hauteur (`140188d70`) ; l'arme d'un joueur au sol
+    bouge de `angle >> 24` (0 ou − 1) et `hauteur >> 16` (3 ou − 1) dans son cadre 320 × 240 ; la
+    carte automatique est secouée aussi ;
+  - une macro attend la fin du séisme comme celle des autres thinkers.
+- **240** : parmi les lignes du tag dont le numéro de special diffère de celui de la ligne (240),
+  une ligne tirée au hasard (`P_Random % n`) est utilisée par l'activateur, avec son special, son
+  interrupteur et sa répétition. Le special réussit s'il y a une telle ligne, quoi qu'elle fasse.
+  Pas de limite à 16 lignes et pas de test de macro en cours (RE a les deux).
+- **253** : variable `g_unlockfeatures` = 1, sauf pendant une démo ; réussit.
+- **254** : le fond du ciel de MAP33 (logo) apparaît en fondu, + 8 par tic jusqu'à 255, pour les
+  ciels qui ont l'option de fondu du fond ; le special échoue.
+- **Usage** [données] : 225 (50 fois, 18 cartes), 240 (4 lignes : MAP02, MAP08, MAP15), 253
+  (MAP32), 254 (MAP33).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Secousse de la vue (225) | angle `((r & 1) << 24) − 0x80`, hauteur `((r & 1) << 18) − 2` | `− 128 << 16` et `− 2 << 16` : ± 0,7°, ± 2 unités | comme Kex | séisme de GZDoom | `QuakeEx` d'UZDoom | — (cartes de Doom II) |
+| Ordre des tirages | angle, puis hauteur | hauteur, puis angle | comme Kex | — | — | — |
+| Son | 83 en boucle, arrêté à la fin | arrêté au départ et à la fin | joué au départ, arrêté à la fin | `world/quake` | `world/quake` | — |
+| Arme | secouée si le joueur est au sol | idem | — | — | — | — |
+| 240 | toutes les lignes du tag, macro en cours permise | 16 lignes, rien si une macro tourne | liste de lignes | ACS | ACS | — |
+| 253 / 254 | `g_unlockfeatures` ; fondu du fond du ciel, échoue | idem (254 réussit) | idem | — | — | — |
+
+**UZDoom-64** (étape 4.6a) :
+- `d64_view.cpp` : thinker `DDoom64Quake`, rangé avec les lumières (`STAT_LIGHT`) pour tourner avant
+  les objets comme dans la liste de Kex ; décalages ajoutés à la vue (`R_SetupFrame`) et à l'arme
+  (`hw_weapon.cpp`), multipliés par le réglage d'accessibilité `r_quakeintensity` d'UZDoom (1 par
+  défaut) ; `d64_debugquake 1` affiche chaque tic ;
+- 240 et 253 (`d64_unlockfeatures`) dans `d64_specials.cpp` ; le menu « Features » viendra en
+  phase 6, et le fondu du fond du ciel du 254 avec les ciels (phase 5) ;
+- non faits ici : la secousse de la carte automatique (phase 6).
+
 ### Specials et drapeaux de secteur
 - **`P_AddSectorSpecial`** (`14017dfb0`), au chargement et par le 221 :
   - drapeau SYNCSPECIALS (8) : `140160240` (s'accroche au premier thinker du même type) ;

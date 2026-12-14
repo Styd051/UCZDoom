@@ -208,6 +208,12 @@ doom64/tracer/launch		SFX_105		// 73
 $volume	doom64/tracer/launch	0.707
 doom64/dart/launch			SFX_106		// 74
 
+// Quake of line special 225 (step 4.6a): played from no place, it loops
+// (Kex sound table: from sample 4050 to 34470, sound/d64_sound.cpp) until the
+// quake ends.
+doom64/misc/quake			SFX_115		// 83
+$volume	doom64/misc/quake	0.741
+
 // Marine bots (step 3.11c): the player's pain and death sounds; their shots
 // use the pistol sound (doom64/possessed/attack), their gibs misc/gibbed.
 doom64/player/pain			SFX_052		// 20
