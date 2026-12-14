@@ -26,8 +26,10 @@
 #include "actor.h"
 #include "filesystem.h"
 #include "s_sound.h"
+#include "d64_copies.h"
 #include "d64_defs.h"
 #include "d64_random.h"
+#include "d64_textures.h"
 #include "d64_macros.h"
 #include "d64_lights.h"
 #include "d64_specials.h"
@@ -81,6 +83,10 @@ CCMD(d64_line)
 			TexName(side->GetTexture(side_t::top)).GetChars(), TexName(side->GetTexture(side_t::mid)).GetChars(),
 			TexName(side->GetTexture(side_t::bottom)).GetChars(), side->Flags, side->GetTextureXOffset(side_t::mid),
 			side->GetTextureYOffset(side_t::mid));
+		Printf("    DOOM 64 textures: top %s, mid %s, bottom %s\n",
+			Doom64Textures.Name(D64_GetSideTexture(side, side_t::top)).GetChars(),
+			Doom64Textures.Name(D64_GetSideTexture(side, side_t::mid)).GetChars(),
+			Doom64Textures.Name(D64_GetSideTexture(side, side_t::bottom)).GetChars());
 	}
 
 	int count = 0;

@@ -63,6 +63,27 @@ static int D64_ScrollDir(unsigned flags, unsigned plus, unsigned minus)
 //
 //==========================================================================
 
+// Speed of a scrolling floor or ceiling (units per tic) from the DOOM 64 flags of its sector.
+static DVector2 D64_FlatScrollSpeed(uint16_t flags)
+{
+	const double speed = (flags & D64_MS_SCROLLFAST) ? D64_FLATSCROLL_FASTSPEED : D64_FLATSCROLL_SPEED;
+	return DVector2(speed * D64_ScrollDir(flags, D64_MS_SCROLLLEFT, D64_MS_SCROLLRIGHT),
+		speed * D64_ScrollDir(flags, D64_MS_SCROLLUP, D64_MS_SCROLLDOWN));
+}
+
+//==========================================================================
+//
+// D64_SpawnScrollers
+//
+// Walls: the Kex engine makes the list of the scrolling lines when the map
+// starts (P_SpawnSpecials 14017e3c0, lines with a scroll flag) and reads
+// their flags each tic (P_UpdateSpecials 14017d950): every line of the list
+// gets a scroller, even when its flags cancel, so that special 218 can
+// change its direction later (D64_UpdateLineScroller). A line outside the
+// list never scrolls.
+//
+//==========================================================================
+
 void D64_SpawnScrollers(FLevelLocals *Level)
 {
 	const unsigned numlines = min(Level->lines.Size(), Level->Doom64LineFlags.Size());
@@ -74,10 +95,7 @@ void D64_SpawnScrollers(FLevelLocals *Level)
 
 		const int dx = D64_ScrollDir(flags, D64_ML_SCROLLRIGHT, D64_ML_SCROLLLEFT);
 		const int dy = D64_ScrollDir(flags, D64_ML_SCROLLUP, D64_ML_SCROLLDOWN);
-		if (dx != 0 || dy != 0)
-		{
-			Level->CreateThinker<DScroller>(EScroll::sc_side, (double)dx, (double)dy, nullptr, nullptr, side, 0);
-		}
+		Level->CreateThinker<DScroller>(EScroll::sc_side, (double)dx, (double)dy, nullptr, nullptr, side, 0);
 	}
 
 	const unsigned numsectors = min(Level->sectors.Size(), Level->Doom64SectorFlags.Size());
@@ -86,14 +104,99 @@ void D64_SpawnScrollers(FLevelLocals *Level)
 		const uint16_t flags = Level->Doom64SectorFlags[i];
 		if (!(flags & (D64_MS_SCROLLFLOOR | D64_MS_SCROLLCEILING))) continue;
 
-		const double speed = (flags & D64_MS_SCROLLFAST) ? D64_FLATSCROLL_FASTSPEED : D64_FLATSCROLL_SPEED;
-		const double dx = speed * D64_ScrollDir(flags, D64_MS_SCROLLLEFT, D64_MS_SCROLLRIGHT);
-		const double dy = speed * D64_ScrollDir(flags, D64_MS_SCROLLUP, D64_MS_SCROLLDOWN);
-		if (dx == 0 && dy == 0) continue;
+		const DVector2 speed = D64_FlatScrollSpeed(flags);
+		if (speed.isZero()) continue;
 
 		sector_t *sec = &Level->sectors[i];
-		if (flags & D64_MS_SCROLLFLOOR) Level->CreateThinker<DScroller>(EScroll::sc_floor, dx, dy, nullptr, sec, nullptr, 0);
-		if (flags & D64_MS_SCROLLCEILING) Level->CreateThinker<DScroller>(EScroll::sc_ceiling, dx, dy, nullptr, sec, nullptr, 0);
+		if (flags & D64_MS_SCROLLFLOOR) Level->CreateThinker<DScroller>(EScroll::sc_floor, speed.X, speed.Y, nullptr, sec, nullptr, 0);
+		if (flags & D64_MS_SCROLLCEILING) Level->CreateThinker<DScroller>(EScroll::sc_ceiling, speed.X, speed.Y, nullptr, sec, nullptr, 0);
+	}
+}
+
+//==========================================================================
+//
+// D64_UpdateLineScroller
+//
+// After special 218: the line scrolls the way its new flags say, if it was
+// in the list of the scrolling lines when the map started.
+//
+//==========================================================================
+
+void D64_UpdateLineScroller(FLevelLocals *Level, line_t *line)
+{
+	side_t *side = line->sidedef[0];
+	const unsigned linenum = unsigned(line - Level->lines.Data());
+	if (side == nullptr || linenum >= Level->Doom64LineFlags.Size()) return;
+	const uint32_t flags = Level->Doom64LineFlags[linenum];
+
+	auto it = Level->GetThinkerIterator<DScroller>();
+	DScroller *scroller;
+	while ((scroller = it.Next()) != nullptr)
+	{
+		if (scroller->IsType(EScroll::sc_side) && scroller->AffectsWall(side))
+		{
+			scroller->SetRate(D64_ScrollDir(flags, D64_ML_SCROLLRIGHT, D64_ML_SCROLLLEFT),
+				D64_ScrollDir(flags, D64_ML_SCROLLUP, D64_ML_SCROLLDOWN));
+			return;
+		}
+	}
+}
+
+//==========================================================================
+//
+// D64_UpdateSectorScrollers
+//
+// After special 220. The Kex engine reads the flags of every sector each
+// tic: a floor or ceiling scrolls as soon as its flag is set. Its sector has
+// a single pair of offsets, moved while the floor or the ceiling scrolls and
+// drawn on the floor (or ceiling) only while that one has its flag. Here
+// each plane has its own scroller: a plane that stops scrolling goes back to
+// its unmoved texture, and a plane that starts while the other scrolls takes
+// the other's offsets.
+//
+//==========================================================================
+
+void D64_UpdateSectorScrollers(FLevelLocals *Level, sector_t *sec, uint16_t oldflags)
+{
+	const unsigned secnum = sec->Index();
+	if (secnum >= Level->Doom64SectorFlags.Size()) return;
+	const uint16_t flags = Level->Doom64SectorFlags[secnum];
+	const DVector2 speed = D64_FlatScrollSpeed(flags);
+
+	DScroller *scrollers[2] = {};
+	auto it = Level->GetThinkerIterator<DScroller>();
+	DScroller *scroller;
+	while ((scroller = it.Next()) != nullptr)
+	{
+		if (scroller->GetSector() != sec) continue;
+		if (scroller->IsType(EScroll::sc_floor)) scrollers[sector_t::floor] = scroller;
+		else if (scroller->IsType(EScroll::sc_ceiling)) scrollers[sector_t::ceiling] = scroller;
+	}
+
+	static const uint16_t planeflag[2] = { D64_MS_SCROLLFLOOR, D64_MS_SCROLLCEILING };
+	static const EScroll planetype[2] = { EScroll::sc_floor, EScroll::sc_ceiling };
+	for (int pos = sector_t::floor; pos <= sector_t::ceiling; pos++)
+	{
+		const int other = pos == sector_t::floor ? sector_t::ceiling : sector_t::floor;
+		if (flags & planeflag[pos])
+		{
+			if (!(oldflags & planeflag[pos]) && (oldflags & planeflag[other]))
+			{
+				sec->SetXOffset(pos, sec->GetXOffset(other));
+				sec->SetYOffset(pos, sec->GetYOffset(other));
+			}
+			if (scrollers[pos] != nullptr) scrollers[pos]->SetRate(speed.X, speed.Y);
+			else if (!speed.isZero()) Level->CreateThinker<DScroller>(planetype[pos], speed.X, speed.Y, nullptr, sec, nullptr, 0);
+		}
+		else
+		{
+			if (scrollers[pos] != nullptr) scrollers[pos]->SetRate(0, 0);
+			if (oldflags & planeflag[pos])
+			{
+				sec->SetXOffset(pos, 0);
+				sec->SetYOffset(pos, 0);
+			}
+		}
 	}
 }
 

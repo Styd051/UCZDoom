@@ -420,12 +420,15 @@ static bool D64_RunSpecial(FLevelLocals *Level, line_t *line, uint32_t d64flags,
 	case 234:	return D64_ChangeLightByTag(Level, tag);
 	case 235:	return D64_DoSectorLightChange(Level, tag);
 
-	// Sector colours set by the macro integer, and copies between sectors (d64_copies.cpp)
+	// Sector colours set by the macro integer, and copies between lines or sectors (d64_copies.cpp)
 	case 205:	return D64_ModifySectorColor(Level, tag, D64_LIGHT_FLOOR);
 	case 206:	return D64_ModifySectorColor(Level, tag, D64_LIGHT_CEILING);
 	case 207:	return D64_ModifySectorColor(Level, tag, D64_LIGHT_THING);
 	case 208:	return D64_ModifySectorColor(Level, tag, D64_LIGHT_UPPERWALL);
 	case 209:	return D64_ModifySectorColor(Level, tag, D64_LIGHT_LOWERWALL);
+	case 218:	return D64_ModifyLine(Level, tag, D64_MODL_FLAGS);
+	case 219:	return D64_ModifyLine(Level, tag, D64_MODL_TEXTURES);
+	case 230:	return D64_ModifyLine(Level, tag, D64_MODL_SPECIAL);
 	case 220:	return D64_ModifySector(Level, tag, D64_MODS_FLAGS);
 	case 221:	return D64_ModifySector(Level, tag, D64_MODS_SPECIAL);
 	case 222:	return D64_ModifySector(Level, tag, D64_MODS_LIGHTS);

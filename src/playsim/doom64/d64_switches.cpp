@@ -29,6 +29,7 @@
 #include "s_sound.h"
 #include "serializer_doom.h"
 #include "g_levellocals.h"
+#include "d64_copies.h"
 #include "d64_defs.h"
 #include "d64_switches.h"
 #include "d64_textures.h"
@@ -68,7 +69,9 @@ public:
 	void Tick()
 	{
 		if (--m_Timer > 0) return;
-		m_Side->SetTexture(m_Part, m_Texture);
+		const int index = Doom64Textures.IndexOf(m_Texture);
+		if (index >= 0) D64_SetSideTexture(m_Side, m_Part, (unsigned)index);
+		else m_Side->SetTexture(m_Part, m_Texture);
 		S_Sound(m_Side->linedef->frontsector, CHAN_AUTO, 0, S_FindSound(D64_SND_SWITCH), 1, ATTN_NORM);
 		Destroy();
 	}
@@ -153,12 +156,14 @@ bool D64_ChangeSwitchTexture(side_t *side, int useAgain)
 	default:									return false;	// not a switch
 	}
 
-	const FTextureID texture = side->GetTexture(part);
-	const int index = Doom64Textures.IndexOf(texture);
+	// The texture list entry of the side, even when UZDoom does not draw it (the middle of a
+	// two-sided line without DRAWMASKED, whose switch plate still shows it).
+	const int index = (int)D64_GetSideTexture(side, part);
+	const FTextureID texture = Doom64Textures.Texture(index);
 	const int first = Doom64Textures.FirstSwitch();
-	if (index < 0 || first < 0) return false;
+	if (first < 0) return false;
 
-	side->SetTexture(part, Doom64Textures.Texture(unsigned(((index - first) ^ 1) + first)));
+	D64_SetSideTexture(side, part, unsigned(((index - first) ^ 1) + first));
 
 	// Exits have their own switch sound.
 	const int number = line->args[0] & D64_SPECIAL_NUMBER;

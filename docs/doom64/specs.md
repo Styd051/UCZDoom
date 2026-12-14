@@ -71,7 +71,7 @@ Les cartes Kex n'utilisent que les bits `0x1`-`0x200` [données].
 | `0x1000` | THINGTRIGGER | les monstres peuvent activer le special |
 | `0x2000` / `0x4000` | SWITCHX02 / X04 | étage de la texture d'interrupteur (`0x2000` haut, `0x4000` bas, `0x6000` milieu) |
 | `0x8000` / `0x10000` | SWITCHX08 / CHECKFLOORHEIGHT | position de la plaque d'interrupteur |
-| `0x20000`…`0x100000` | SCROLL RIGHT / LEFT / UP / DOWN | défilement du côté avant : décalage X + 1 / − 1, Y + 1 / − 1 par tic [Ghidra] |
+| `0x20000`…`0x100000` | SCROLL RIGHT / LEFT / UP / DOWN | défilement du côté avant : décalage X + 1 / − 1, Y + 1 / − 1 par tic ; seules les lignes qui ont un de ces drapeaux au début de la carte défilent, selon leurs drapeaux du moment (218) [Ghidra] |
 | `0x200000` / `0x400000` | BLENDFULLTOP / BLENDFULLBOTTOM | dégradé de couleur non interpolé |
 | `0x800000` | BLENDING | dégradé de couleur sur les murs |
 | `0x1000000` | TRIGGERFRONT | ne se déclenche que de l'avant vers l'arrière |
@@ -149,7 +149,7 @@ Les cartes Kex utilisent les flags jusqu'à `0xC7FFFFFF` [données].
 | `0x40` / `0x80` / `0x100` | dégâts de 5 / 10 / 20 PV tous les 32 tics |
 | `0x200` | caché sur l'automap texturée |
 | `0x400` / `0x800` | défilement du plafond / du sol |
-| `0x1000` / `0x2000` / `0x4000` / `0x8000` | défilement vers l'ouest / l'est / le nord / le sud, 1 unité par tic (3 si rapide) ; un sol défilant pousse le joueur au sol de 0,125 unité par tic de vitesse (0,375 si rapide) [Ghidra] ; UZDoom-64 : étape 2.6a |
+| `0x1000` / `0x2000` / `0x4000` / `0x8000` | défilement vers l'ouest / l'est / le nord / le sud, 1 unité par tic (3 si rapide) ; un sol défilant pousse le joueur au sol de 0,125 unité par tic de vitesse (0,375 si rapide) [Ghidra] ; drapeaux de tous les secteurs relus à chaque tic (220) ; UZDoom-64 : étapes 2.6a et 4.5b |
 
 ## 7. Géométrie [données] [RE]
 
@@ -281,7 +281,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 203 / 204 | attente de `tag` tics / `macrointeger = tag` |
 | 205-209 | couleur sol / plafond / objets / mur haut / mur bas des secteurs du tag = entrée `macrointeger` de la table [Ghidra] (RE : arguments inversés) ; inutilisés dans les cartes |
 | 210 / 212 / 214 | plafond (2/tic) / sol (3/tic) / ascenseur (sol et plafond, 2/tic, muet) ± `macrointeger` [Ghidra] |
-| 218 / 219 / 230 | copie flags / textures / special de la ligne taggée `macrointeger` |
+| 218 / 219 / 230 | copie flags (`TWOSIDED` de la ligne gardé) / textures (côté avant, et arrière si deux faces) / mot special (tag gardé) de la première ligne de tag `macrointeger` vers les lignes du tag ; réussit si cette ligne existe [Ghidra] |
 | 220-223 | copie flags / special / couleurs / sols du premier secteur de tag `macrointeger` vers les secteurs du tag ; réussit s'il y a une destination ; 221 démarre toujours le thinker du special copié ; 222 sans fondu [Ghidra] |
 | 224 | fait apparaître les objets retenus de tid = tag (fondu + 8 par tic, ni touchables ni ramassables avant la fin ; Spectre à 48) [Ghidra] |
 | 225 | séisme pendant `tag` tics |

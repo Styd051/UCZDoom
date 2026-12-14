@@ -34,6 +34,7 @@
 
 #include "d64_defs.h"
 #include "d64_colors.h"
+#include "d64_copies.h"
 #include "d64_macros.h"
 #include "d64_movers.h"
 #include "d64_random.h"
@@ -723,5 +724,19 @@ void D64_SerializeLevel(FSerializer &arc, FLevelLocals *Level)
 		("d64sectorflags", Level->Doom64SectorFlags)
 		("d64lineflags", Level->Doom64LineFlags)
 		("d64sectorlights", Level->Doom64SectorLights)
-		("d64lights", Level->Doom64Lights);
+		("d64lights", Level->Doom64Lights)
+		("d64sidetextures", Level->Doom64SideTextures);
+
+	// The BLANK textures of the sides follow their saved texture list entries (the UZDoom
+	// textures themselves are saved with the sides).
+	if (arc.isReading())
+	{
+		const auto &textures = Level->Doom64SideTextures;
+		auto &blank = Level->Doom64BlankSides;
+		for (unsigned i = 0; i < blank.Size() && i * 3 + 2 < textures.Size(); i++)
+		{
+			blank[i] = uint8_t((textures[i * 3 + side_t::top] == D64_TEX_BLANK ? 1 : 0) |
+				(textures[i * 3 + side_t::bottom] == D64_TEX_BLANK ? 2 : 0) | (textures[i * 3 + side_t::mid] == D64_TEX_BLANK ? 4 : 0));
+		}
+	}
 }

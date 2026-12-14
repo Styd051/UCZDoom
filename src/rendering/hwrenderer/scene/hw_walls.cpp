@@ -40,6 +40,7 @@
 #include "hw_skydome.h"
 #include "hw_walldispatcher.h"
 #include "m_round.h"
+#include "d64_copies.h"
 #include "d64_defs.h"
 
 
@@ -2671,7 +2672,11 @@ void HWWall::DoDoom64SwitchPlate(HWWallDispatcher *di, seg_t *seg, sector_t *fro
 		top = bottom + rowoffset + 48;
 	}
 
-	auto platetexture = TexMan.GetGameTexture(side->GetTexture(part), true);
+	// The texture list entry of the side, even where UZDoom draws no middle texture (two-sided line
+	// without DRAWMASKED); BLANK is not drawn.
+	const unsigned plateindex = D64_GetSideTexture(side, part);
+	if (plateindex == D64_TEX_BLANK) return;
+	auto platetexture = TexMan.GetGameTexture(D64_TextureOfIndex(plateindex), true);
 	if (platetexture == nullptr || !platetexture->isValid()) return;
 
 	// 32 units wide along this side, centred on the middle of the line, 2 units in front of it.

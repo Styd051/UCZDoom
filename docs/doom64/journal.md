@@ -3549,3 +3549,67 @@ tableau) :
   après le chargement de la carte, avant le tic 0, sans rien dans le journal. Les mêmes tests,
   relancés (trois fois pour `c44_seq03`), passent avec les mêmes valeurs. À surveiller.
 - Test de l'utilisateur : validé (« Test OK », 12/12/2026).
+
+### Étape 4.5b — Copies de ligne et défilements (14/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 4.5b »).
+
+**Vérifié dans les six sources** (notes Kex, « Copies de ligne et défilements », avec le tableau) :
+- **Kex** :
+  - `1401625a0` : source = première ligne de tag `macrointeger`, réussite dès qu'elle existe ;
+    218 garde le `TWOSIDED` de la ligne ; 219 copie aussi le côté arrière d'une ligne à deux faces ;
+    230 copie le mot special ;
+  - `14017d950` : les murs défilants sont ceux de la liste du début de la carte, drapeaux relus à
+    chaque tic ; les sols et plafonds de **tous** les secteurs sont relus à chaque tic.
+- **DOOM64-RE** : mêmes copies, mais le 219 ne copie que le côté avant ; les sols défilants sont
+  aussi pris dans une liste du début.
+- **Doom64EX** : comme Kex, et le 219 retire en plus les drapeaux d'interrupteur sans texture.
+- **DZDoom** (idées) et **DOOM 64 CE** (indicatif, lu en mémoire) : `LineCopy`, qui copie les
+  drapeaux et le special d'UZDoom.
+- **Unseen Evil** (indicatif) : aucune carte Doom 64.
+
+**Changements**
+- **`d64_copies.cpp` / `.h`** :
+  - `D64_ModifyLine` (218, 219, 230) ;
+  - textures des côtés gardées en numéros de la liste des textures, comme Kex
+    (`Doom64SideTextures`, sauvegardé), et textures d'UZDoom refaites par
+    `D64_ApplySideTextures` ;
+  - drapeaux d'UZDoom d'une ligne refaits par `D64_TranslateLineFlags`.
+- **Chargeur** (`doom64.cpp`) : ces règles, qui y étaient, sont déplacées dans `d64_copies.cpp`.
+- **`d64_scroll.cpp`** : un défileur pour chaque mur de la liste de Kex, même à vitesse nulle
+  (`D64_UpdateLineScroller` après le 218) ; sols et plafonds démarrés, changés ou arrêtés par le
+  220 (`D64_UpdateSectorScrollers`).
+- **`d64_switches.cpp`** et **`hw_walls.cpp`** : interrupteurs et plaques par numéro de texture.
+- **`d64_debug.cpp`** : `d64_line` affiche les textures Doom 64 des côtés.
+- **Correction de la 2.5b** : les 15 plaques de l'IWAD qui prennent leur texture dans le milieu
+  caché d'une ligne à deux faces (exemple : MAP02, ligne 286) n'étaient pas dessinées et ne
+  basculaient pas.
+
+**Résultats**
+- Compilation : 0 erreur, 0 avertissement.
+- Mesures (`tests_45b.ps1`) :
+  - **MAP01**, interrupteur 1169 : le 219 puis le 218 enlèvent la grille 1062. Elle perd
+    DRAWMASKED et BLOCKING, et prend les textures et l'état « vue » de la ligne 41. Captures avant
+    et après : la grille disparaît, le passage s'ouvre ;
+  - **MAP08**, ligne 1265 : les lignes 1222-1224 reçoivent un special (230), la texture `SWXSDA`
+    (219) et les drapeaux de plaque (218). Captures : les plaques apparaissent sur les piliers ;
+  - **MAP02**, ligne 1786 : au lot 80 (tic 667), les lignes 1780 et 1411 reçoivent le mot `0xc115`.
+    Utiliser ensuite la ligne 1780 lance la macro 21 ;
+  - **MAP03**, ligne 316 : le 219 copie les textures `?` de la ligne 443 sur les lignes 401 et 402 ;
+  - **MAP02**, ligne 286 : la plaque `SWXSAA` est dessinée, puis bascule sur `SWXSAB` avec le son ;
+  - **DOOM64RR MAP08** : le 218 ajoute DRAWMASKED aux lignes 5125 et 5127, et leur milieu `OSCAR`
+    apparaît ;
+  - **DOOM64RR MAP29** : le 218 de la ligne 3244 arrête le défilement des lignes 3236-3238 (décalage
+    figé à − 12) et les rend bloquantes. Lancé par `d64_special`, car la macro 21 ne peut pas
+    démarrer pendant que la macro 20 tourne, comme dans Kex ;
+  - **220** (MAP01) : le sol du secteur 7 se met à défiler (+ 1 par tic vers le nord), puis
+    s'arrête et revient à 0 ;
+  - **sauvegarde** après la grille, puis chargement : mêmes drapeaux, numéros et textures.
+- Mesures des 4.4 et 4.5a relancées : inchangées.
+- 40 cartes ; 61 cartes de DOOM64RR ; MAP01, MAP02 et MAP05 jouées 900 tics, identiques au pixel à
+  la 4.5a. MAP12 change de quelques milliers de pixels, mais deux lancements du même moteur en
+  donnent déjà autant : cette capture n'est pas reproductible au pixel près.
+- Non-régression : Doom, Doom II (+ `-fast`), Heretic, Hexen (classe du joueur tirée au hasard),
+  Strife, Strife Veteran Edition, Unseen Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ;
+  aucune collision de noms fatale.
+- Test de l'utilisateur : validé (« Test OK », 14/12/2026).

@@ -554,6 +554,7 @@ public:
 	TArray<uint16_t> Doom64SectorLights;	// 5 light table entries per sector (D64_LIGHT_FLOOR...)
 	TArray<uint32_t> Doom64LineFlags;		// DOOM 64 flags of each line
 	TArray<uint8_t> Doom64BlankSides;		// BLANK textures of each side: 1 top, 2 bottom, 4 middle (no bullet puff; a missile vanishes on a one-sided middle)
+	TArray<uint16_t> Doom64SideTextures;	// DOOM 64 texture list entries of each side, 3 per side (side_t::top, mid, bottom; d64_copies.cpp)
 	TArray<uint16_t> Doom64SectorFlags;		// DOOM 64 flags of each sector (D64_MS_...)
 	TArray<FDoom64MacroRecord> Doom64MacroRecords;	// records of the macros, each macro ended by a record of batch 0
 	TArray<unsigned> Doom64MacroStarts;	// first record of each macro (the engine is d64_macros.cpp)

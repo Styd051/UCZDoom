@@ -2104,6 +2104,72 @@ secteur `140162740`, couleurs `1401628f0`, `P_AddSectorSpecial` `14017dfb0`.
   (F_SKYA à F_SKYK) reviendra en phase 5 ;
 - le défilement des sols changé par le 220 vient avec la 4.5b.
 
+### Copies de ligne et défilements (vérifiés à l'étape 4.5b)
+
+Fonctions de Kex lues : aiguillage `14017a910` (cas `0xda`, `0xdb`, `0xe6`), copies de ligne
+`1401625a0`, `P_UpdateSpecials` `14017d950` (défilements, retour des boutons).
+
+- **Source et destinations** (`1401625a0`) : la source est la **première** ligne dont le tag vaut
+  `macrointeger` ; les destinations sont toutes les lignes du tag du special, dans l'ordre des
+  numéros. Le special réussit dès que la source existe, même sans destination.
+- **218** : drapeaux de la source ; la destination garde son propre `TWOSIDED` (`4`). Les drapeaux
+  de Kex disent aussi quelles lignes la carte automatique a vues (`0x100`) : la destination prend
+  l'état de la source.
+- **219** : les trois textures du côté avant de la source (`+8`, `+0xa`, `+0xc` du côté) ; celles
+  du côté arrière si la destination a `TWOSIDED` ou un côté arrière. Kex lit alors le côté arrière
+  de la source sans vérifier qu'il existe : aucune carte n'en a besoin.
+- **230** : mot special de la source (numéro, activation, clés, répétition) ; la destination garde
+  son tag.
+- Textures : Kex garde les numéros de la liste des textures dans les côtés et décide au dessin.
+  Le milieu d'une ligne à deux faces sans DRAWMASKED garde donc son numéro : les plaques
+  d'interrupteur le dessinent, et un 218 qui ajoute DRAWMASKED le montre.
+- **Défilements** (`14017d950`) :
+  - murs : liste des lignes à drapeau de défilement faite au début de la carte (`14017e3c0`),
+    drapeaux relus à chaque tic. Une ligne de la liste change de sens ou s'arrête avec le 218 ; une
+    ligne hors de la liste ne défile jamais ;
+  - sols et plafonds : **tous** les secteurs, drapeaux relus à chaque tic (`0xc00`). Un secteur a
+    une seule paire de décalages, avancée tant que le sol ou le plafond défile, et dessinée sur le
+    sol (ou le plafond) seulement tant qu'il a son drapeau.
+- **Retour des boutons** : la texture du bouton reprend `numéro ^ 1`.
+- **Usage** [données] :
+
+  | Special | IWAD | DOOM64RR |
+  |---|---|---|
+  | 218 | 212 | 421 |
+  | 219 | 96 | 619 |
+  | 230 | 305 | 475 |
+
+  Le 218 change surtout DONTDRAW (`0x80`, 646 fois), les plaques (`0x2000` / `0x10000`, 269 fois),
+  SECRET et BLOCKMONSTERS, BLOCKING, les mélanges de couleur et les miroirs ; dans DOOM64RR aussi
+  les défilements.
+- **Exemples** : MAP01, interrupteur 1169 (macro 0) : 219 et 218 enlèvent la grille 1062 (plus de
+  DRAWMASKED ni de BLOCKING) ; MAP08, ligne 1265 (macro 9) : des plaques apparaissent sur les
+  lignes 1222-1224 ; MAP02, ligne 1786 (macro 9) : les lignes 1780, 1411, 1288 reçoivent le special
+  de la ligne 1779 (macro 21).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Source, réussite | 1re ligne de tag `macrointeger` ; réussit si elle existe | idem | idem | ACS `LineCopy` | `LineCopy` en ZScript | — (cartes de Doom II) |
+| 218 | drapeaux, `TWOSIDED` gardé | idem | idem | drapeaux de GZDoom, répétition gardée | drapeaux d'UZDoom et des côtés | — |
+| 219 | avant, et arrière si deux faces | avant seulement | comme Kex, puis retire les drapeaux d'interrupteur sans texture | comme EX | comme Kex | — |
+| 230 | mot special | idem | idem | special d'UZDoom | special d'UZDoom | — |
+| Murs défilants | liste du début, drapeaux relus | liste du début, drapeaux relus | idem | scrollers de GZDoom | scrollers d'UZDoom | — |
+| Sols défilants | tous les secteurs, à chaque tic | liste du début | — | scrollers de GZDoom | scrollers d'UZDoom | — |
+
+**UZDoom-64** (étape 4.5b) :
+- numéros des textures des côtés gardés (`Doom64SideTextures`), textures d'UZDoom refaites par
+  `D64_ApplySideTextures` (au chargement, après 218 et 219, au basculement des interrupteurs) ;
+- drapeaux d'UZDoom refaits par `D64_TranslateLineFlags`, puis l'activation par
+  `D64_SetLineSpecial` ; couleurs recalculées à la fin du tic ;
+- un `DScroller` pour chaque mur de la liste, même à vitesse nulle, dont le 218 change la vitesse ;
+  le 220 crée, change ou arrête ceux des sols et plafonds. Chaque plan a son propre décalage : un
+  plan qui s'arrête revient à 0, et un plan qui démarre pendant que l'autre défile prend son
+  décalage. Seul écart : un décalage laissé en place sans aucun drapeau puis repris plus tard
+  repart de 0 (aucune carte ne le fait) ;
+- plaques d'interrupteur dessinées et basculées depuis les numéros : les 15 plaques de l'IWAD qui
+  prennent le milieu caché d'une ligne à deux faces (ex. MAP02 ligne 286) étaient invisibles et ne
+  basculaient pas depuis la 2.5b.
+
 ### Specials et drapeaux de secteur
 - **`P_AddSectorSpecial`** (`14017dfb0`), au chargement et par le 221 :
   - drapeau SYNCSPECIALS (8) : `140160240` (s'accroche au premier thinker du même type) ;

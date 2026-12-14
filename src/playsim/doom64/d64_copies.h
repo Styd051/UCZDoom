@@ -16,7 +16,45 @@
 
 #pragma once
 
+#include "textureid.h"
+
 struct FLevelLocals;
+struct line_t;
+struct side_t;
+
+// What D64_ModifyLine copies, in the order of the Kex engine (1401625a0).
+enum ED64ModifyLine
+{
+	D64_MODL_FLAGS,		// 218: DOOM 64 flags (TWOSIDED of the line kept)
+	D64_MODL_TEXTURES,	// 219: the three textures of the front side, and of the back side
+	D64_MODL_SPECIAL,	// 230: special word (activation, keys, repeat), the tag kept
+};
+
+// Copies from the first line whose tag is the macro integer (special 204) to
+// every line of the tag. True when that first line exists, even without any
+// line to copy to.
+bool D64_ModifyLine(FLevelLocals *Level, int tag, ED64ModifyLine type);
+
+// Texture list entry 1 (BLANK) marks a wall section that is not drawn.
+static constexpr unsigned D64_TEX_BLANK = 1;
+
+// Texture of an entry of the DOOM 64 texture list; F_SKYA to F_SKYK are the
+// sky (provisional rule until SKYDEFS, phase 5).
+FTextureID D64_TextureOfIndex(unsigned index);
+
+// The DOOM 64 textures of the sides: entries of the texture list, kept in
+// FLevelLocals::Doom64SideTextures (side_t::top, mid, bottom), as the Kex
+// engine keeps them. The textures UZDoom draws come from them and from the
+// line (D64_ApplySideTextures): BLANK upper and lower sections are not drawn,
+// and the middle of a two-sided line only with DRAWMASKED.
+unsigned D64_GetSideTexture(const side_t *side, int part);
+void D64_SetSideTexture(side_t *side, int part, unsigned index);
+void D64_ApplySideTextures(FLevelLocals *Level, side_t *side);
+
+// The UZDoom flags of a line from its DOOM 64 flags (FLevelLocals::
+// Doom64LineFlags), at load and when special 218 changes them. The special
+// of the line is not set here (D64_SetLineSpecial).
+void D64_TranslateLineFlags(FLevelLocals *Level, line_t *line);
 
 // What D64_ModifySector copies, in the order of the Kex engine (140162740).
 enum ED64ModifySector
