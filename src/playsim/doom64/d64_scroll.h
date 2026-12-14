@@ -18,7 +18,7 @@
 #include <stdint.h>
 
 struct FLevelLocals;
-struct player_t;
+class player_t;
 struct line_t;
 struct sector_t;
 

@@ -1,7 +1,8 @@
 /*
 ** d64_view.h
 **
-** [UZDoom-64] DOOM 64 effects on the view: the quake of line special 225.
+** [UZDoom-64] DOOM 64 effects on the view: the quake of line special 225 and
+** the cameras of specials 200, 201 and 243.
 **
 **---------------------------------------------------------------------------
 **
@@ -18,7 +19,21 @@
 #include "vectors.h"
 
 struct FLevelLocals;
-struct player_t;
+class player_t;
+class AActor;
+
+// Specials 200 and 201: the view of the activator's player comes from the
+// first thing whose thing id is 'tag' (true when there is one); with 200
+// ('aim'), that camera turns towards the player.
+bool D64_SetAimCamera(FLevelLocals *Level, AActor *activator, int tag, bool aim);
+
+// Special 243: the view flies from where it is to the cameras of thing id
+// tag + 1, tag + 2... looking at the camera of thing id 'tag' (always true).
+bool D64_SetMovingCamera(FLevelLocals *Level, AActor *activator, int tag);
+
+// True while the view of the player comes from another thing (no screen
+// flash then, as in the Kex engine).
+bool D64_ViewFromCamera(const player_t *player);
 
 // Special 225: the view shakes for 'tics' tics (true: it always succeeds).
 bool D64_StartQuake(FLevelLocals *Level, int tics);

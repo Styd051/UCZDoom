@@ -2214,6 +2214,54 @@ Fonctions de Kex lues : aiguillage `14017a910` (cas `0xe1`, `0xf0`, `0xfd`, `0xf
   phase 6, et le fondu du fond du ciel du 254 avec les ciels (phase 5) ;
 - non faits ici : la secousse de la carte automatique (phase 6).
 
+### Caméras (vérifiées à l'étape 4.6b)
+
+Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0` et
+`MoveCamera` `140154630`, aiguillage `14017a910` (cas `0xf3`, 243), vue `140188d70`, arme
+`140191220`, flashs `140197240`, `P_SpawnPlayer` `1401631e0`.
+
+- **Caméra d'un joueur** (`cameratarget`, joueur `+ 0x238`) : l'objet d'où vient la vue ; vue à la
+  hauteur de l'objet (`z`) avec son angle et son inclinaison. Tant que ce n'est pas le joueur :
+  pas d'arme (`140191220`), pas de flash d'écran (drapeau `0x10` du joueur, `140197240`) ; les
+  sons s'entendent depuis la caméra (RE).
+- **200 / 201** (`1401540f0`) : rien si la caméra actuelle a déjà le tid `tag` ; sinon le premier
+  objet du tid `tag` devient la caméra, la vue y saute sans interpolation. Si c'est le joueur, la
+  vue lui revient. Sinon, avec 200, la caméra se tourne vers le joueur et un thinker `AimCamera` la
+  tourne ensuite d'au plus 5° par tic (`ANG5`) tant qu'elle reste la vue. Réussit si l'objet
+  existe. Le joueur prend le tid de son départ (`P_SpawnPlayer`) : les cartes rendent la vue au
+  joueur par un 200 sur ce tid.
+- **243** (thinker `MoveCamera`) : avec un joueur activateur seulement ; le premier objet du tid
+  `tag` devient la vue, après avoir pris l'angle et la position (pas la hauteur) de l'ancienne
+  vue. À chaque tic, la vue :
+  - se tourne vers la place d'origine de cet objet, 1° par tic au plus (`ANG1`) ;
+  - à partir de 48 unités, s'incline vers elle, 1° par tic au plus ;
+  - vole en 164 tics vers la caméra (objet de type 0) du tid `tag + 1`, puis `tag + 2`… par pas
+    de 1 / 164 (virgule fixe) ;
+  - sans caméra suivante, le thinker finit et la vue reste là.
+  Le special réussit toujours. Une macro attend la fin des deux thinkers.
+- **Usage** [données] : 201 puis 200 sur le joueur (MAP01, MAP07, MAP08), 243 (MAP32 : armure bleue
+  ; MAP33 : écran titre, caméras 100 à 111).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Caméra | par joueur | une seule, globale | par joueur | caméra de GZDoom (ACS) | `ChangeCamera` (ACS) | — (cartes de Doom II) |
+| 200 | tourne de 5° par tic au plus | test toujours vrai : face au joueur aussitôt | comme Kex | — | — | — |
+| 243 | réussit ; thinker fini sans caméra suivante | échoue ; thinker sans fin | réussit | — | script ZScript | — |
+| Tid du joueur | celui de son départ | idem | idem | — | — | — |
+| Arme, flashs | cachés pendant une caméra | arme et HUD cachés | — | — | — | — |
+
+**UZDoom-64** (étape 4.6b) :
+- `d64_view.cpp` : `D64_SetAimCamera`, `D64_SetMovingCamera`, thinkers `DDoom64AimCamera` et
+  `DDoom64MoveCamera` (angles en BAM, pas en virgule fixe comme Kex), sur la caméra du joueur
+  d'UZDoom (`player_t::camera`), qui cache déjà l'arme et entend les sons depuis la caméra ;
+- pas de flash d'écran pendant une caméra (`D64_DrawFlash`) ;
+- le joueur prend le tid de son départ dans les cartes Doom 64 (`FPlayerStart::tid`,
+  `SpawnPlayer`) ;
+- `Doom64Camera` : `CameraHeight 0` (UZDoom met l'œil à mi-hauteur par défaut) ;
+- un activateur qui n'est pas un joueur prend le premier joueur pour 200 / 201 (Kex lirait un
+  joueur nul ; RE n'a qu'une caméra) ;
+- non faits ici : le HUD caché pendant une caméra (HUD Doom 64, phase 6).
+
 ### Specials et drapeaux de secteur
 - **`P_AddSectorSpecial`** (`14017dfb0`), au chargement et par le 221 :
   - drapeau SYNCSPECIALS (8) : `140160240` (s'accroche au premier thinker du même type) ;

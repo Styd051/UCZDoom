@@ -276,7 +276,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 124 | sortie secrète vers la carte `tag`, après `exitdelay` [Ghidra] (RE : 120 tics si `tag` ≥ 34 : finale) |
 | 125 | téléport pour monstres seulement (Kex : réussi si le monstre est téléporté) |
 | 141 | écraseur silencieux, 4/tic à la première descente puis 2/tic [Ghidra] |
-| 200 / 201 | caméra suiveuse / fixe (tid) |
+| 200 / 201 | la vue vient du premier objet du tid (le joueur : la vue lui revient) ; 200 : la caméra se tourne vers le joueur, 5° par tic au plus ; le joueur a le tid de son départ [Ghidra] |
 | 202 | fléchettes depuis les lanceurs (2050) de tid = tag, dans leur angle ; Kex ne vérifie pas leur place au départ [Ghidra] |
 | 203 / 204 | attente de `tag` tics / `macrointeger = tag` |
 | 205-209 | couleur sol / plafond / objets / mur haut / mur bas des secteurs du tag = entrée `macrointeger` de la table [Ghidra] (RE : arguments inversés) ; inutilisés dans les cartes |
@@ -295,7 +295,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 240 | utilise une ligne tirée au hasard (`P_Random % n`) parmi celles du tag dont le special diffère ; Kex : sans limite de nombre, même pendant une macro (RE : 16 au plus, rien si une macro tourne) [Ghidra] |
 | 241 | split : plafond + n, sol − n, 2/tic, muet ; si gêné, les deux plans reviennent [Ghidra] |
 | 242 | fondu de sortie des objets de tid = tag (− 8 par tic, puis retirés ; pas les destinations de téléport) [Ghidra] |
-| 243 | trajet de caméra tid, tid + 1… (164 tics par segment) |
+| 243 | la vue vole de l'ancienne vue vers les caméras tid + 1, tid + 2… (164 tics chacune), tournée et inclinée vers la caméra tid, 1° par tic au plus ; réussit [Ghidra] |
 | 244 / 245 | sol / plafond à la hauteur `macrointeger`, instantané (12 288 / 8 192 unités par tic) |
 | 246 | reprise de batch (voir § 8) |
 | 247 / 252 | sol (3/tic) / plafond (2/tic) jusqu'à la hauteur `macrointeger` |

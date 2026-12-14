@@ -457,12 +457,14 @@ struct FPlayerStart
 {
 	DVector3 pos;
 	int16_t angle, type;
+	int tid = 0;	// [UZDoom-64] thing id of the start, given to the player in DOOM 64 maps
 
 	FPlayerStart() = default;
 	FPlayerStart(const FMapThing *mthing, int pnum)
 	: pos(mthing->pos),
 	  angle(mthing->angle),
-	  type(pnum)
+	  type(pnum),
+	  tid(mthing->thingid)
 	{ }
 };
 

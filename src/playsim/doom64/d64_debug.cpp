@@ -281,6 +281,12 @@ CCMD(d64_player)
 	const auto compat = mo->Level->i_compatflags;
 	Printf("Things infinitely tall: %s, drops not tossed: %s\n", (compat & COMPATF_NO_PASSMOBJ) ? "yes" : "no",
 		(compat & COMPATF_NOTOSSDROPS) ? "yes" : "no");
+	const AActor *camera = player != nullptr ? player->camera.Get() : nullptr;
+	if (camera != nullptr && camera != mo)
+	{
+		Printf("  view from %s (thing id %d) at (%g, %g, %g), angle %g, pitch %g\n", camera->GetClass()->TypeName.GetChars(),
+			camera->tid, camera->X(), camera->Y(), camera->Z(), camera->Angles.Yaw.Degrees(), camera->Angles.Pitch.Degrees());
+	}
 }
 
 //==========================================================================

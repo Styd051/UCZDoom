@@ -6503,6 +6503,14 @@ AActor *FLevelLocals::SpawnPlayer (FPlayerStart *mthing, int playernum, int flag
 	oldactor = p->mo;
 	p->mo = mobj;
 	mobj->player = p;
+
+	// [UZDoom-64] In DOOM 64 maps the player takes the thing id of its start (Kex engine
+	// P_SpawnPlayer 1401631e0, DOOM64-RE p_mobj.c): the camera specials 200 and 201 bring the view
+	// back to the player through it.
+	if (maptype == MAPTYPE_DOOM64 && mthing->tid != 0 && !(flags & SPF_TEMPPLAYER))
+	{
+		mobj->SetTID(mthing->tid);
+	}
 	state = p->playerstate;
 	const auto heldWeap = state == PST_REBORN && (dmflags3 & DF3_REMEMBER_LAST_WEAP) ? p->ReadyWeapon : nullptr;
 	if (state == PST_REBORN || state == PST_ENTER)

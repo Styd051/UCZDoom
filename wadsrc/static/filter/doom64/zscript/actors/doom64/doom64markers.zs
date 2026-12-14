@@ -32,6 +32,7 @@ class Doom64Camera : Doom64Decoration
 	{
 		Radius 20;
 		Height 16;
+		CameraHeight 0;	// the Kex engine's view of a camera is at the camera's own height (step 4.6b)
 		+NOSECTOR
 		+NOBLOCKMAP
 	}

@@ -18,7 +18,7 @@
 #include "palentry.h"
 
 struct FLevelLocals;
-struct player_t;
+class player_t;
 class F2DDrawer;
 
 // Computes the colours of the sectors and walls of a DOOM 64 map from its

@@ -1,13 +1,18 @@
 /*
 ** d64_view.cpp
 **
-** [UZDoom-64] DOOM 64 effects on the view: the quake of line special 225.
+** [UZDoom-64] DOOM 64 effects on the view: the quake of line special 225 and
+** the cameras of specials 200, 201 and 243.
 **
-** Behaviour of the Kex engine (special 225 in P_UseSpecialLine 14017a910,
-** thinker Quake 140162330, view 140188d70, weapon 140191220; see
-** docs/doom64/kex/kex-notes.md, "Séisme"), compared with DOOM64-RE
-** (p_misc.c T_Quake, r_main.c, r_phase3.c) and Doom64EX (p_spec.cc). Written
-** for UZDoom: no code is copied.
+** Behaviour of the Kex engine (P_UseSpecialLine 14017a910; quake: thinker
+** 140162330, view 140188d70, weapon 140191220; cameras: 1401540f0, thinkers
+** AimCamera 140153eb0 and MoveCamera 140154630; see docs/doom64/kex/
+** kex-notes.md, "Séisme" and "Caméras"), compared with DOOM64-RE (p_misc.c
+** T_Quake, T_AimCamera, P_SetAimCamera, T_MoveCamera, P_SetMovingCamera;
+** r_main.c, r_phase3.c) and Doom64EX (p_spec.cc). Written for UZDoom: no
+** code is copied. The view of a camera uses UZDoom's player camera
+** (player_t::camera), which also hides the weapon and hears the sounds
+** from there, as the Kex engine does.
 **
 **---------------------------------------------------------------------------
 **
@@ -21,6 +26,10 @@
 
 #include "doomdef.h"
 #include "doomstat.h"
+#include "actor.h"
+#include "actorinlines.h"
+#include "m_fixed.h"
+#include "serialize_obj.h"
 #include "d_player.h"
 #include "g_levellocals.h"
 #include "s_sound.h"
@@ -146,4 +155,287 @@ FVector2 D64_GetQuakeWeaponOffset(const player_t *player)
 {
 	if (player == nullptr || !player->onground || (D64QuakeAngle == 0 && D64QuakeHeight == 0)) return FVector2(0, 0);
 	return FVector2(float(D64QuakeAngle >> 24), float(D64QuakeHeight >> 16));
+}
+
+//==========================================================================
+//
+// Cameras
+//
+// The Kex engine keeps, for each player, the thing the view comes from
+// (cameratarget, as UZDoom's player_t::camera). While it is not the player,
+// neither the weapon nor the screen flashes are drawn.
+//
+//==========================================================================
+
+static constexpr uint32_t D64_ANG1 = 0xB60B60;		// ANG1, turn of a moving camera per tic
+static constexpr uint32_t D64_ANG5 = 0x38E38E3;		// ANG5, turn of an aiming camera per tic
+static constexpr int D64_CAMMOVETICS = 164;			// tics of each part of a moving camera's path
+
+bool D64_ViewFromCamera(const player_t *player)
+{
+	return player != nullptr && player->camera != nullptr && player->camera != player->mo;
+}
+
+// The player of the activator; the first player without one. With a thing that is not a
+// player, the Kex engine's camera specials would read from a null player (DOOM64-RE uses the
+// first player for every camera).
+static int D64_CameraPlayerNum(FLevelLocals *Level, AActor *activator)
+{
+	if (activator != nullptr && activator->player != nullptr) return int(activator->player - players);
+	return Level->PlayerInGame(0) ? 0 : -1;
+}
+
+static player_t *D64_CameraPlayer(FLevelLocals *Level, int num)
+{
+	if (num < 0 || num >= MAXPLAYERS || !Level->PlayerInGame(num)) return nullptr;
+	player_t *player = Level->Players[num];
+	return player->mo != nullptr ? player : nullptr;
+}
+
+static AActor *D64_ViewThing(player_t *player)
+{
+	return player->camera != nullptr ? player->camera.Get() : player->mo;
+}
+
+// The view moves at once to its new thing, without interpolation (Kex engine 140188d70).
+static void D64_SetView(player_t *player, AActor *thing)
+{
+	player->camera = thing;
+	thing->renderflags |= RF_NOINTERPOLATEVIEW;
+}
+
+// The first thing of this thing id, in the order of the thinkers, as the Kex engine looks
+// through its list of things; with 'camera', only the cameras (thing type 0).
+static AActor *D64_FindThing(FLevelLocals *Level, int tid, bool camera)
+{
+	static PClassActor *cameraclass = PClass::FindActor("Doom64Camera");
+	auto it = Level->GetThinkerIterator<AActor>();
+	AActor *mo;
+	while ((mo = it.Next()) != nullptr)
+	{
+		if (mo->tid == tid && (!camera || (cameraclass != nullptr && mo->IsKindOf(cameraclass)))) return mo;
+	}
+	return nullptr;
+}
+
+// Turns 'from' towards 'to' by 'step', or straight to it when it is nearer (angles as BAM).
+static uint32_t D64_TurnTowards(uint32_t from, uint32_t to, uint32_t step)
+{
+	const uint32_t delta = to - from;
+	if (uint32_t(delta - step) < uint32_t(0u - (2 * step - 1))) return delta > 0x7fffffff ? from - step : from + step;
+	return to;
+}
+
+static uint32_t D64_AngleTo(double dx, double dy)
+{
+	return DVector2(dx, dy).Angle().BAMs();
+}
+
+//==========================================================================
+//
+// DDoom64AimCamera (Kex engine 140153eb0)
+//
+// Special 200: each tic the camera turns towards the player, at most 5
+// degrees. It stops when the view leaves this camera or comes back to the
+// player. DOOM64-RE's test is always true, so its camera faces the player at
+// once.
+//
+//==========================================================================
+
+class DDoom64AimCamera : public DThinker
+{
+	DECLARE_CLASS(DDoom64AimCamera, DThinker)
+	HAS_OBJECT_POINTERS
+public:
+	static const int DEFAULT_STAT = STAT_LIGHT;
+
+	void Construct(AActor *camera, int playernum)
+	{
+		m_Camera = camera;
+		m_Player = playernum;
+		D64_NoteThinker(Level, this);
+	}
+
+	void Serialize(FSerializer &arc) override
+	{
+		Super::Serialize(arc);
+		arc("camera", m_Camera)
+			("player", m_Player);
+	}
+
+	void Tick() override
+	{
+		player_t *player = D64_CameraPlayer(Level, m_Player);
+		AActor *view = player != nullptr ? D64_ViewThing(player) : nullptr;
+		if (view == nullptr || view != m_Camera || view == player->mo)
+		{
+			Destroy();
+			return;
+		}
+		const uint32_t target = D64_AngleTo(player->mo->X() - view->X(), player->mo->Y() - view->Y());
+		view->Angles.Yaw = DAngle::fromBam(D64_TurnTowards(view->Angles.Yaw.BAMs(), target, D64_ANG5));
+	}
+
+	TObjPtr<AActor *> m_Camera = MakeObjPtr<AActor *>(nullptr);
+	int m_Player = 0;
+};
+
+IMPLEMENT_CLASS(DDoom64AimCamera, false, true)
+
+IMPLEMENT_POINTERS_START(DDoom64AimCamera)
+	IMPLEMENT_POINTER(m_Camera)
+IMPLEMENT_POINTERS_END
+
+//==========================================================================
+//
+// D64_SetAimCamera (Kex engine 1401540f0)
+//
+// The first thing of thing id 'tag' becomes the view, unless the view
+// already comes from a thing of this thing id. When it is the player, the
+// view is the player's again; otherwise, with 200, the camera faces the
+// player and keeps turning towards them (DDoom64AimCamera).
+//
+//==========================================================================
+
+bool D64_SetAimCamera(FLevelLocals *Level, AActor *activator, int tag, bool aim)
+{
+	const int playernum = D64_CameraPlayerNum(Level, activator);
+	player_t *player = D64_CameraPlayer(Level, playernum);
+	if (player == nullptr) return false;
+	if (D64_ViewThing(player)->tid == tag) return false;
+
+	AActor *mo = D64_FindThing(Level, tag, false);
+	if (mo == nullptr) return false;
+
+	D64_SetView(player, mo);
+	if (mo != player->mo && aim)
+	{
+		mo->Angles.Yaw = DAngle::fromBam(D64_AngleTo(player->mo->X() - mo->X(), player->mo->Y() - mo->Y()));
+		Level->CreateThinker<DDoom64AimCamera>(mo, playernum);
+	}
+	return true;
+}
+
+//==========================================================================
+//
+// DDoom64MoveCamera (Kex engine 140154630)
+//
+// Special 243. Each tic, the thing of the view:
+// - turns towards the camera of thing id 'tag', at most 1 degree a tic;
+// - from 48 units away, tilts up or down towards it, at most 1 degree;
+// - moves along its path: 164 tics to the camera of thing id tag + 1, then
+//   tag + 2..., in steps of a 164th (16.16 fixed point, as the Kex engine).
+// With no next camera, the thinker ends and the view stays where it is.
+//
+//==========================================================================
+
+class DDoom64MoveCamera : public DThinker
+{
+	DECLARE_CLASS(DDoom64MoveCamera, DThinker)
+public:
+	static const int DEFAULT_STAT = STAT_LIGHT;
+
+	void Construct(int playernum, const DVector3 &target, int next)
+	{
+		m_Player = playernum;
+		m_Target[0] = FloatToFixed(target.X);
+		m_Target[1] = FloatToFixed(target.Y);
+		m_Target[2] = FloatToFixed(target.Z);
+		m_Tic = D64_CAMMOVETICS;
+		m_Next = next;
+		D64_NoteThinker(Level, this);
+	}
+
+	void Serialize(FSerializer &arc) override
+	{
+		Super::Serialize(arc);
+		arc("player", m_Player)
+			.Array("target", m_Target, 3)
+			.Array("step", m_Step, 3)
+			("tic", m_Tic)
+			("next", m_Next);
+	}
+
+	void Tick() override
+	{
+		player_t *player = D64_CameraPlayer(Level, m_Player);
+		if (player == nullptr)
+		{
+			Destroy();
+			return;
+		}
+		AActor *view = D64_ViewThing(player);
+		const int pos[3] = { FloatToFixed(view->X()), FloatToFixed(view->Y()), FloatToFixed(view->Z()) };
+
+		// Turn towards the first camera.
+		const uint32_t target = D64_AngleTo(FixedToFloat(m_Target[0] - pos[0]), FixedToFloat(m_Target[1] - pos[1]));
+		view->Angles.Yaw = DAngle::fromBam(D64_TurnTowards(view->Angles.Yaw.BAMs(), target, D64_ANG1));
+
+		// Tilt towards it (the Kex engine's pitch looks up for positive angles, UZDoom's down).
+		const int dx = abs(pos[0] - m_Target[0]), dy = abs(pos[1] - m_Target[1]);
+		const int dist = dx + dy - (min(dx, dy) >> 1);
+		if (dist >= 48 * FRACUNIT)
+		{
+			const uint32_t pitch = D64_AngleTo(FixedToFloat(dist), FixedToFloat(m_Target[2] - pos[2]));
+			const uint32_t newpitch = D64_TurnTowards((-view->Angles.Pitch).BAMs(), pitch, D64_ANG1);
+			view->Angles.Pitch = -DAngle::fromBam(newpitch).Normalized180();
+		}
+
+		// Move along the path.
+		if (++m_Tic < D64_CAMMOVETICS)
+		{
+			view->SetOrigin(DVector3(FixedToFloat(pos[0] + m_Step[0]), FixedToFloat(pos[1] + m_Step[1]), FixedToFloat(pos[2] + m_Step[2])), true);
+			return;
+		}
+		AActor *next = D64_FindThing(Level, m_Next, true);
+		if (next != nullptr)
+		{
+			m_Step[0] = (FloatToFixed(next->X()) - pos[0]) / D64_CAMMOVETICS;
+			m_Step[1] = (FloatToFixed(next->Y()) - pos[1]) / D64_CAMMOVETICS;
+			m_Step[2] = (FloatToFixed(next->Z()) - pos[2]) / D64_CAMMOVETICS;
+			m_Tic = 0;
+			m_Next++;
+			return;
+		}
+		Destroy();
+	}
+
+	int m_Player = 0;
+	int m_Target[3] = {};	// the first camera (16.16)
+	int m_Step[3] = {};		// move per tic (16.16)
+	int m_Tic = 0;
+	int m_Next = 0;			// thing id of the next camera
+};
+
+IMPLEMENT_CLASS(DDoom64MoveCamera, false, false)
+
+//==========================================================================
+//
+// D64_SetMovingCamera (Kex engine 14017a910, case 0xf3)
+//
+// The first thing of thing id 'tag' becomes the view: it takes the angle
+// and the place (not the height) of the thing the view came from, then
+// flies to the cameras tag + 1, tag + 2... looking at where it stood. Only a
+// player activator has a view (the Kex engine then does nothing); the
+// special always succeeds, as in the Kex engine and Doom64EX (DOOM64-RE:
+// never). Unlike DOOM64-RE, the first thing need not be a camera.
+//
+//==========================================================================
+
+bool D64_SetMovingCamera(FLevelLocals *Level, AActor *activator, int tag)
+{
+	if (activator == nullptr || activator->player == nullptr) return true;
+	const int playernum = int(activator->player - players);
+	player_t *player = D64_CameraPlayer(Level, playernum);
+	if (player == nullptr) return true;
+
+	AActor *mo = D64_FindThing(Level, tag, false);
+	if (mo == nullptr) return true;
+
+	AActor *view = D64_ViewThing(player);
+	Level->CreateThinker<DDoom64MoveCamera>(playernum, mo->Pos(), mo->tid + 1);
+	mo->Angles.Yaw = view->Angles.Yaw;
+	mo->SetOrigin(DVector3(view->X(), view->Y(), mo->Z()), false);
+	D64_SetView(player, mo);
+	return true;
 }

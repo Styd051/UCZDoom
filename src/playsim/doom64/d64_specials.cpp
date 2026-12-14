@@ -461,7 +461,10 @@ static bool D64_RunSpecial(FLevelLocals *Level, line_t *line, uint32_t d64flags,
 	case 122:	return D64_DoPlat(Level, line, tag, DDoom64Plat::platUpWaitDownStay, 0);
 	case 123:	return D64_DoPlat(Level, line, tag, DDoom64Plat::platBlazeUWDS, 0);
 
-	// Quake (d64_view.cpp), random line, Features menu
+	// Cameras and quake (d64_view.cpp), random line, Features menu
+	case 200:	return D64_SetAimCamera(Level, activator, tag, true);
+	case 201:	return D64_SetAimCamera(Level, activator, tag, false);
+	case 243:	return D64_SetMovingCamera(Level, activator, tag);
 	case 225:	return D64_StartQuake(Level, tag);
 	case 240:	return D64_RandomLineTrigger(Level, word, tag, activator);
 	case 253:	return D64_UnlockFeatures();

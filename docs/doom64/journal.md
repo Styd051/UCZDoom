@@ -3671,3 +3671,47 @@ Demandée par l'utilisateur (« Lancer la 4.6 »). Vérifiée dans les six sourc
   hésite entre deux positions d'un garde d'un lancement à l'autre (vérifié : deux relances du même
   moteur donnent l'une puis l'autre).
 - Test de l'utilisateur : validé (« Test OK », 14/12/2026).
+
+### Étape 4.6b — Caméras (15/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 4.6b »). Vérifiée à l'analyse de la 4.6 (notes Kex,
+« Caméras »), avec en plus `P_SpawnPlayer` (`1401631e0`) : le joueur prend le tid de son départ.
+
+**Changements**
+- **`d64_view.cpp` / `.h`** : 200 et 201 (`D64_SetAimCamera`, thinker `DDoom64AimCamera`, 5° par
+  tic), 243 (`D64_SetMovingCamera`, thinker `DDoom64MoveCamera`, 1° par tic, 164 tics par
+  segment, pas en virgule fixe), sur la caméra du joueur d'UZDoom (`player_t::camera`) ;
+  `D64_ViewFromCamera`.
+- **`d64_colors.cpp`** : pas de flash d'écran pendant une caméra.
+- **`doomdata.h`**, **`p_mobj.cpp`** : dans les cartes Doom 64, le joueur prend le tid de son
+  départ (`FPlayerStart::tid`), comme Kex. UZDoom ne le faisait pas : le 200 qui rend la vue au
+  joueur ne le trouvait pas.
+- **`doom64markers.zs`** : `Doom64Camera` a `CameraHeight 0` (œil à la hauteur de la caméra,
+  comme Kex ; UZDoom le met à mi-hauteur).
+- **`d64_debug.cpp`** : `d64_player` affiche la caméra de la vue. **`d64_colors.h`**,
+  **`d64_scroll.h`** : `player_t` déclaré `class`, comme dans UZDoom (sinon MSVC ne relie pas les
+  fonctions qui le prennent).
+
+**Résultats**
+- Compilation : 0 erreur, 0 avertissement.
+- Mesures (`tests_46b.ps1`) :
+  - **MAP01**, interrupteur 995 (macro 1) : la vue passe à la caméra 16 (couloir de la porte au
+    visage bleu, sans arme), puis, 45 tics plus tard, le 200 sur le tid 6 la rend au joueur (avec
+    son arme). Captures avant et après ;
+  - **200 sur une caméra** : elle fait face au joueur (25,2°), puis le suit quand il bouge
+    (29,1°, 30,5°) ; `201 6` rend la vue au joueur ;
+  - **MAP33** (écran titre) : la vue passe à la caméra 50, puis vole avec la caméra 100 le long
+    des caméras 101 à 111, tournée et inclinée vers son point de départ ; captures du combat
+    survolé ;
+  - **MAP32** : l'armure bleue lance le 243 : la vue part de la place et de l'angle du joueur
+    (90°), se tourne vers le sud de 1° par tic, vole jusqu'à la caméra 102 en 164 tics, puis reste
+    là ;
+  - **sauvegardes** pendant le vol de l'écran titre et pendant la caméra de MAP01 : après le
+    chargement, le vol reprend ; la macro de MAP01 rend ensuite la vue au joueur.
+- Mesures des 4.4 à 4.6a relancées : inchangées.
+- 40 cartes ; 61 cartes de DOOM64RR ; MAP01, MAP02 et MAP05 jouées 900 tics, identiques au pixel à
+  la 4.6a.
+- Non-régression : Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Strife Veteran Edition, Unseen
+  Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ; aucune collision de noms fatale. Un
+  lancement de CE n'a laissé aucun journal ; relancé, il démarre MAP01 sans erreur.
+- Test de l'utilisateur : validé (« Test OK », 15/12/2026).

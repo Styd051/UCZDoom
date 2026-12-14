@@ -47,6 +47,7 @@
 #include "d64_colors.h"
 #include "d64_defs.h"
 #include "d64_lights.h"
+#include "d64_view.h"
 #include "c_cvars.h"
 #include "g_levellocals.h"
 #include "g_mapinfo.h"
@@ -354,6 +355,9 @@ DEFINE_ACTION_FUNCTION(AActor, D64SetInfraredFactor)
 void D64_DrawFlash(F2DDrawer *drawer, player_t *player)
 {
 	if (player == nullptr || player->mo == nullptr || !(player->mo->flags9 & MF9_D64PHYSICS)) return;
+
+	// No flash while the view comes from a camera (Kex engine 140197240, player flag 0x10).
+	if (D64_ViewFromCamera(player)) return;
 
 	PalEntry color = 0;
 	IFVM(PlayerPawn, D64FlashColor)
