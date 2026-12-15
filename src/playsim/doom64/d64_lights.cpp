@@ -510,6 +510,30 @@ static void D64_CombineLightSpecials(sector_t *sec)
 
 //==========================================================================
 //
+// D64_IsKnownSectorSpecial
+//
+// The sector specials of the Kex engine's P_AddSectorSpecial (14017dfb0):
+// 666 (the crushing of d64_mobj.cpp) and the cases of its switch. With any
+// other special, the Kex engine prints "Unknown Sector Special" in its
+// console; the sector keeps its special (copied by 221, read by
+// SYNCSPECIALS).
+//
+//==========================================================================
+
+bool D64_IsKnownSectorSpecial(int special)
+{
+	switch (special)
+	{
+	case 0: case 1: case 2: case 3: case 8: case 9: case 11: case 17:
+	case 202: case 204: case 205: case 206: case 208: case 666:
+		return true;
+	default:
+		return false;
+	}
+}
+
+//==========================================================================
+//
 // D64_AddSectorSpecial (Kex engine P_AddSectorSpecial, 14017dfb0)
 //
 //==========================================================================
@@ -542,8 +566,8 @@ void D64_AddSectorSpecial(sector_t *sec)
 	case 206:	Level->CreateThinker<DDoom64Strobe>(sec, 90, false); break;
 	case 208:	Level->CreateThinker<DDoom64Strobe>(sec, 6, true); break;
 	case 666:	break;	// crushes and kills (d64 effects of the sectors, phase 4)
-	default:
-		DPrintf(DMSG_WARNING, "P_AddSectorSpecial: Unknown Sector Special %d (sector %u)\n", special, index);
+	default:	// in the console only, as the Kex engine
+		Printf(PRINT_NONOTIFY, "P_AddSectorSpecial: Unknown Sector Special %d\n", special);
 		break;
 	}
 }

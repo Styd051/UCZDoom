@@ -26,6 +26,10 @@ struct line_t;
 // activation flags. 'd64flags' are the DOOM 64 flags of the line.
 void D64_SetLineSpecial(line_t *line, int word, int tag, uint32_t d64flags);
 
+// True for the special numbers (1-255) the Kex engine knows (the cases of
+// P_UseSpecialLine, 14017a910); the others do nothing there.
+bool D64_IsKnownSpecial(int number);
+
 // Runs a DOOM 64 special (action of Doom64_Special). Returns true when it
 // did something, like P_UseSpecialLine in the DOOM 64 engines.
 bool D64_ExecuteLineSpecial(FLevelLocals *Level, line_t *line, AActor *activator, int word, int tag);

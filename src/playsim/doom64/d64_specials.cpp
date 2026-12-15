@@ -367,6 +367,36 @@ static bool D64_UnlockFeatures()
 
 //==========================================================================
 //
+// D64_IsKnownSpecial
+//
+// The special numbers of the Kex engine's P_UseSpecialLine (14017a910, the
+// cases of its switch), each run by D64_RunSpecial. The Kex engine does
+// nothing with any other number but print "Unknown Special" in its console.
+//
+//==========================================================================
+
+static const uint8_t D64KexSpecials[] =
+{
+	1, 2, 3, 4, 5, 6, 8, 10, 16, 17, 19, 22, 25, 30, 31, 36, 37, 38, 39, 43, 44,
+	52, 53, 54, 56, 57, 58, 59, 66, 67, 90, 91, 92, 93, 94, 100, 108, 109, 110,
+	117, 118, 119, 121, 122, 123, 124, 125, 141,
+	200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 212, 214,
+	218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233,
+	234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249,
+	250, 251, 252, 253, 254,
+};
+
+bool D64_IsKnownSpecial(int number)
+{
+	for (const int known : D64KexSpecials)
+	{
+		if (known == number) return true;
+	}
+	return false;
+}
+
+//==========================================================================
+//
 // D64_RunSpecial
 //
 // 'd64flags' are the DOOM 64 flags of the line: those of the line now, or,
@@ -392,6 +422,13 @@ static bool D64_RunSpecial(FLevelLocals *Level, line_t *line, uint32_t d64flags,
 
 	// 256 and up: macro number - 256
 	if (number & D64_SPECIAL_MACRO) return D64_StartMacro(Level, line, activator, number - D64_SPECIAL_MACRO);
+
+	// Kex engine: the whole special word in the console, nothing done (not on the screen here either).
+	if (!D64_IsKnownSpecial(number))
+	{
+		Printf(PRINT_NONOTIFY, "P_UseSpecialLine: Unknown Special: %d\n", (int16_t)word);
+		return false;
+	}
 
 	switch (number)
 	{
@@ -531,8 +568,8 @@ static bool D64_RunSpecial(FLevelLocals *Level, line_t *line, uint32_t d64flags,
 	case 250:	return D64_ToggleMacro(Level, tag, true);
 	case 251:	return D64_ToggleMacro(Level, tag, false);
 
-	default:
-		DPrintf(DMSG_NOTIFY, "DOOM 64 special %d (line %d) is not supported yet\n", number, line != nullptr ? line->Index() : -1);
+	default:	// a number of D64KexSpecials without its case here
+		Printf("DOOM 64 special %d is not handled\n", number);
 		return false;
 	}
 }

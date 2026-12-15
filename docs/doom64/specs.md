@@ -38,6 +38,9 @@ Un point introuvable dans Kex est signalé avant de coder, avec un repli propos�
 
 - Angle arrondi au multiple de 45°. Hauteur : sol (ou plafond si le type a `SPAWNCEILING`) + `z`.
 - Type 1 = départ du joueur 1 ; **type 0 = caméra** (objet réel, à ne pas ignorer).
+- Type absent de la table de Kex (107 numéros, plus le 1) : **rien n'apparaît**, sans message
+  [Ghidra] (RE et EX : erreur fatale). UZDoom-64 : rien non plus pour un numéro qu'aucun MAPINFO ne
+  connaît ; les numéros d'UZDoom (départs 2-4 et 11, caméra 32000) restent des ajouts.
 - Objet solide qui ne tient pas à sa place : **supprimé** et retiré des totaux [Ghidra].
 - Options (correspondance Kex [Ghidra]) :
 
@@ -91,6 +94,11 @@ Les cartes Kex utilisent les flags jusqu'à `0xC7FFFFFF` [données].
 | `0x2000` | activé par un tir |
 | `0x4000` | activé par « utiliser » |
 | `0x8000` | répétable |
+
+- Clés : un seul bit compte, testé dans l'ordre bleu (`0x400`), jaune (`0x800`), rouge (`0x200`)
+  [Ghidra].
+- Numéro inconnu de Kex : rien, la ligne garde son special ; la console reçoit « P_UseSpecialLine:
+  Unknown Special » avec le mot entier [Ghidra]. Macro d'index trop grand : rien, sans message.
 
 ## 5. SIDEDEFS — 12 octets et textures [données] [Ghidra]
 
@@ -239,7 +247,8 @@ un terminateur : Kex force son lot à 0 et garde le reste. Format vérifié sur 
 
 ## 10. Specials de ligne
 
-Kex gère **99 numéros**, exactement ceux de RE, plus le special 30 [Ghidra]. Vitesses à 30 Hz :
+Kex gère **99 numéros** (98 plus le 0, qui ne fait rien), exactement ceux de RE, plus le
+special 30 [Ghidra] ; UZDoom-64 les gère tous (`d64_checkmaps`, étape 4.8). Vitesses à 30 Hz :
 sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 
 | N° | Effet [RE] |
@@ -335,7 +344,7 @@ laisse). Détail : notes Kex, « Lumières ».
 | 204 / 206 | stroboscope : 16 pendant 3 tics, 0 pendant 7 / 90 |
 | 205 | lumière en chaîne : + 2 par tic jusqu'à 48, puis − 2 ; à 8, allume les secteurs voisins sans special de tag + 1 |
 | 666 | un sol ou un plafond qui bouge dans ce secteur tue aussitôt (`0x7fffffff`) toute chose tirable qu'il coince, qu'il écrase ou non [Ghidra] |
-| 13 / 18 / 207 | sans effet (message « Unknown Sector Special ») |
+| 13 / 18 / 207 | sans effet ; message « P_AddSectorSpecial: Unknown Sector Special » dans la console [Ghidra] |
 
 Specials de secteur présents dans les cartes Kex : 1, 2, 3, 8, 9, 11, 13, 17, 18, 202, 204-208, 666.
 SYNCSPECIALS : pas de thinker propre ; la lumière du secteur du premier thinker du même genre est
@@ -660,6 +669,13 @@ feu 17).
 - Sorties secrètes : 4 → 29, 12 → 30, 18 → 31, 1 → 32. Écrans de texte entre 8 et 9 et pour ces
   quatre sorties ; pas d'écran de stats vers MAP32 ; carte suivante ≥ 34 → finale (texte, défilement,
   défilé de 15 monstres).
+- Sorties des cartes Kex [données] : 24 → 28, 27 → 1 (124), 29 → 5, 31 → 19, 32 → 2 ; 28 et 39 →
+  99, 30 → 70, 40 → 41 : cartes absentes, donc fin du jeu (Kex `14013e5c0` : texte du cluster puis
+  finale, phase 6) ; 33 (titre) → 34, mais Kex repart sur la boucle de titre (`14017f330`).
+- **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
+  ce que Kex fait et pas encore UZDoom-64 (« to do »), ce que Kex ne connaît pas non plus (« unknown
+  to the Kex engine ») et des notes (sorties, verrous sans clé dans la carte, numéros d'objets
+  d'UZDoom). IWAD : 0 « to do » (étape 4.8).
 - 4 difficultés au menu [Ghidra] [EX] [RE], « Bring It On! » proposée par défaut :
 
   | Difficulté | Objets créés (flags) | Effets |

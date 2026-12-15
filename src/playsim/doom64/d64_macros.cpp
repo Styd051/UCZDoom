@@ -160,7 +160,9 @@ const FDoom64MacroRecord *DDoom64Macros::Record(int index) const
 // Start (Kex engine: in 14017a910)
 //
 // Nothing while a macro runs (the line did nothing: a trigger then waits in
-// the queue). A macro whose first batch is below 1 is disabled (250 / 251)
+// the queue), nor for a macro the map does not have (the Kex engine shows
+// nothing; the message stays in the console here). A macro whose first
+// batch is below 1 is disabled (250 / 251)
 // or used up (0, and then the line loses its special). Starting counts as
 // done: the line's switch turns and its special is cleared unless it
 // repeats, by the caller.
@@ -174,7 +176,7 @@ bool DDoom64Macros::Start(line_t *line, AActor *activator, int index)
 	FDoom64MacroRecord *first = First(index);
 	if (first == nullptr)
 	{
-		Printf("DOOM 64: line %d starts macro %d, but the map has %d.\n", line != nullptr ? line->Index() : -1, index, MacroCount());
+		Printf(PRINT_NONOTIFY, "DOOM 64: line %d starts macro %d, but the map has %d.\n", line != nullptr ? line->Index() : -1, index, MacroCount());
 		return false;
 	}
 	if (first->batch < 1)

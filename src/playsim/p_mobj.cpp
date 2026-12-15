@@ -6712,6 +6712,13 @@ AActor *FLevelLocals::SpawnMapThing (FMapThing *mthing, int position)
 
 	if (mentry == NULL)
 	{
+		// [UZDoom-64] DOOM 64 maps: nothing spawns and the screen shows nothing, as in the Kex engine
+		// (P_SpawnMapThing 140163410); the message stays in the console.
+		if (maptype == MAPTYPE_DOOM64)
+		{
+			Printf(PRINT_NONOTIFY, "Unknown type %i at (%.1f, %.1f)\n", mthing->EdNum, mthing->pos.X, mthing->pos.Y);
+			return NULL;
+		}
 		// [RH] Don't die if the map tries to spawn an unknown thing
 		Printf("Unknown type %i at (%.1f, %.1f)\n",
 			mthing->EdNum, mthing->pos.X, mthing->pos.Y);

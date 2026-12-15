@@ -3761,3 +3761,82 @@ tableau) :
 - Non-régression : Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Strife Veteran Edition, Unseen
   Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ; aucune collision de noms fatale.
 - Test de l'utilisateur : validé (« tout fonctionne correctement pour l'instant », 15/12/2026).
+
+### Étape 4.8 — Contrôle des cartes et données inconnues (15/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 4.8 »).
+
+**Vérifié dans les six sources** (notes Kex, « Données inconnues et contrôle des cartes », avec le
+tableau) :
+- **Kex** :
+  - aiguillage de `P_UseSpecialLine` (`14017a910`) : 99 cas, 0 compris. UZDoom-64 les gère tous
+    depuis la 4.7 (comparaison automatique des listes).
+  - les autres numéros ne font rien et écrivent « Unknown Special » dans la console ;
+  - specials de secteur (`14017dfb0`) : message « Unknown Sector Special » ;
+  - objets inconnus (`140163410`, table `1403e9540`) : rien n'apparaît, sans message ;
+  - macro absente : rien ;
+  - cartes suivantes absentes : fin du jeu (`14013e5c0`).
+- **DOOM64-RE** : specials inconnus sans message ; objet inconnu : erreur fatale ; macro absente :
+  lecture hors du tableau.
+- **Doom64EX** : avertissements dans la console comme Kex ; objet inconnu : erreur fatale.
+- **DZDoom**, **DOOM 64 CE** : cartes converties, objet « Unknown » de GZDoom ou d'UZDoom.
+- **Unseen Evil** : aucune carte Doom 64.
+
+**Changements**
+- **`d64_checkmaps.cpp`** (nouveau) : commande `d64_checkmaps [carte]`. Elle lit les cartes Doom 64
+  des fichiers chargés sans les charger et liste :
+  - « to do » : ce que Kex fait et pas encore UZDoom-64 ;
+  - « unknown to the Kex engine » : ce que Kex ne connaît pas non plus ;
+  - des notes : sorties de chaque carte, cartes absentes, carte sans sortie, verrou sans sa clé,
+    numéros d'objets d'UZDoom.
+- **`d64_specials.cpp` / `.h`** : `D64_IsKnownSpecial`, les 98 numéros de Kex. Les autres ne font
+  rien, avec le message de Kex et le mot entier.
+- **`d64_lights.cpp` / `.h`** : `D64_IsKnownSectorSpecial` et le message de Kex.
+- **`p_mobj.cpp`** : dans une carte Doom 64, un numéro d'objet qu'aucun MAPINFO ne connaît ne fait
+  plus rien apparaître (avant : l'objet « Unknown » d'UZDoom).
+- **`d64_macros.cpp`** : le message de macro absente reste dans la console.
+- Ces messages restent dans la console (`PRINT_NONOTIFY`), comme dans Kex qui n'en montre aucun à
+  l'écran.
+- **`d64_textures.h`** : `HasHash`.
+
+**Résultats**
+- Compilation : 0 erreur, 0 avertissement.
+- `d64_checkmaps` sur les **40 cartes** :
+  - 0 « to do » ;
+  - inconnus de Kex : specials de secteur 13 (MAP07), 18 (MAP10) et 207 (MAP21) ;
+  - notes : MAP28 et MAP39 sortent vers 99, MAP30 vers 70, MAP40 vers 41 (fins du jeu, phase 6).
+  - Le résultat est identique à un recensement indépendant en Python.
+- **DOOM64RR** (61 cartes) : 0 « to do ». Inconnus de Kex : special 112, et 33 / 34 dans une macro.
+  Notes :
+  - départs deathmatch 11 et caméras de Doom Builder 32000 (numéros d'UZDoom) ;
+  - un verrou bleu sans clé (MAP55) ;
+  - arènes sans sortie (MAP52-59) ;
+  - sorties vers 99 et 800.
+- **WAD de test** (MAP01 avec un objet, un special de ligne, un special de secteur, une texture,
+  une macro et un verrou inconnus, dans le scratchpad) : les 7 cas sont trouvés.
+  - En jeu : l'objet n'apparaît pas (115 objets au lieu de 116).
+  - Le special 112 écrit « P_UseSpecialLine: Unknown Special: 16496 » et la ligne garde son special.
+  - Macro absente : rien. Verrou jaune : « Une clé jaune est nécessaire ».
+  - Aucun de ces messages n'apparaît à l'écran (capture).
+- **Sorties** : une sortie par carte, plus chaque sortie secrète (43, la carte du titre à part),
+  déclenchée avec les clés :
+  - 39 mènent à la bonne carte, macros comprises (MAP20, 21, 27) ;
+  - 4 vont vers une carte absente : message « no map number », fin du jeu en phase 6.
+  - Les plaques d'interrupteur ne s'utilisent qu'à la bonne hauteur, comme dans Kex. Le test
+    place donc le joueur devant chacune. Celle de MAP09 (ligne 366) s'utilise depuis le sol bas du
+    secteur 28.
+- Mesures des 4.4 à 4.7 relancées : inchangées.
+- 40 cartes ; 61 cartes de DOOM64RR ; MAP01, MAP02 et MAP05 jouées 900 tics, identiques au pixel à
+  la 4.7.
+- Non-régression : Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Strife Veteran Edition, Unseen
+  Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ; aucune collision de noms fatale.
+
+**À noter pour plus tard**
+- La triche `give keys` (et IDKFA) ne donne pas les clés Doom 64 : UZDoom ne donne que les clés de
+  LOCKDEFS. À traiter avec le menu Features de Kex (« Security Keys », phase 6).
+- Fin du jeu après MAP28, MAP30, MAP39 et MAP40, et retour de la carte du titre à la boucle de
+  titre : phase 6.
+- « 40 cartes finissables » est vérifié par les données (toute carte a une sortie, tout verrou a sa
+  clé) et par le déclenchement de chaque sortie. Une partie complète jouée à la main reste le seul
+  contrôle de bout en bout.
+- Test de l'utilisateur : validé (« Test OK », 15/12/2026).

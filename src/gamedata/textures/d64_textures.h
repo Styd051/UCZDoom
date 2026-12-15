@@ -48,6 +48,7 @@ public:
 	// The maps store textures as a 16-bit hash of their name.
 	static unsigned NameHash(const char *name);
 	unsigned FindHash(unsigned hash) const;			// index of the first texture with this hash, 0 ("?") if none
+	bool HasHash(unsigned hash) const { return Hashes.CheckKey(hash & 0xffff) != nullptr; }
 
 private:
 	TArray<int> Lumps;

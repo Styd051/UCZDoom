@@ -43,6 +43,9 @@ void D64_SpawnSectorSpecials(FLevelLocals *Level);
 // or a copy of the first light of the same kind (SYNCSPECIALS).
 void D64_AddSectorSpecial(sector_t *sec);
 
+// True for the sector specials the Kex engine knows (P_AddSectorSpecial).
+bool D64_IsKnownSectorSpecial(int special);
+
 // Line specials (true when they did something): 17 (strobe the sectors of a
 // tag), 234 (a light of the LIGHTS lump turns into another), 235 (the colours
 // of the sectors of a tag turn into those of another sector).

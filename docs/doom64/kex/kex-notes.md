@@ -2309,6 +2309,73 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
 - écarts gardés : UZDoom écrase aussi un cadavre encore en train de tomber (Kex : seulement au
   repos) ; les objets lâchés et les choses non tirables suivent le `Grind` d'UZDoom.
 
+### Données inconnues et contrôle des cartes (vérifiés à l'étape 4.8)
+
+Fonctions de Kex lues : `P_UseSpecialLine` `14017a910` (son aiguillage et le lancement des macros),
+`P_AddSectorSpecial` `14017dfb0`, `P_SpawnMapThing` `140163410`, table des objets `1403e9540`,
+fin de carte `14017f330` et `14013e5c0`.
+
+- **Specials de ligne** : l'aiguillage a 99 cas, 0 compris (le 0 ne fait rien). Ce sont les
+  numéros 1-6, 8, 10, 16, 17, 19, 22, 25, 30, 31, 36-39, 43, 44, 52-54, 56-59, 66, 67, 90-94, 100,
+  108-110, 117-119, 121-125, 141, 200-210, 212, 214 et 218-254.
+  - Tout autre numéro (255 compris) ne fait rien. La console reçoit « P_UseSpecialLine: Unknown
+    Special: %i » avec le mot entier, signé.
+  - La ligne ne change pas : pas d'interrupteur, special gardé.
+  - Les clés sont testées avant : un verrou bleu (`0x400`) passe d'abord, puis jaune (`0x800`),
+    puis rouge (`0x200`). Seul le premier bit présent compte.
+- **Macros** : une macro d'index trop grand (≥ nombre de macros) ne fait rien, sans message. Une
+  macro lancée pendant qu'une autre tourne ne fait rien non plus.
+- **Specials de secteur** : 0, 1, 2, 3, 8, 9, 11, 17, 202, 204, 205, 206, 208, et 666, testé
+  d'abord.
+  - Les autres écrivent « P_AddSectorSpecial: Unknown Sector Special %i » dans la console.
+  - Un secteur SYNCSPECIALS copie une lumière avant ce test, sans message.
+- **Objets** : 107 numéros dans la table, plus le type 1 (départ du joueur), traité à part.
+  - Un autre numéro (2-4, 11, 32000…) ne fait rien apparaître.
+  - Le message « P_SpawnMapThing: Unknown type » est seulement préparé dans une chaîne réutilisée
+    ailleurs, jamais affiché.
+- **Textures** : un hachage inconnu donne l'entrée 0 (« ? »), comme EX (déjà noté, étape 1.3).
+- **Sorties** :
+  - `14017f330` lance la fin de carte ; `14013e5c0` cherche la carte suivante par son numéro.
+  - Si elle n'existe pas : texte de cluster puis fin du jeu (écrans de la phase 6).
+  - La carte du titre (33) repart sur la boucle de titre.
+- **Données** :
+  - IWAD : rien d'inconnu sauf les specials de secteur 13 (MAP07, 2 secteurs), 18 (MAP10, 12) et
+    207 (MAP21, 4).
+  - Sorties vers des cartes absentes : MAP28 et MAP39 (124 vers 99), MAP30 (124 vers 70) et MAP40
+    (macro, 52 vers 41).
+  - DOOM64RR : special 112 (MAP04, une ligne), 33 et 34 (MAP22, dans une macro). Objets 11
+    (départs deathmatch, 66) et 32000 (caméras de Doom Builder, 4). Pas de sortie dans les arènes
+    MAP52-59.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Special de ligne inconnu | rien ; message dans la console | rien, sans message | rien ; avertissement dans la console (même texte) | cartes converties : specials de GZDoom | specials d'UZDoom | — (cartes de Doom II) |
+| Special de secteur inconnu | message dans la console | rien, sans message | avertissement dans la console | — | — | — |
+| Objet inconnu | rien n'apparaît, sans message | erreur fatale | erreur fatale | objet « Unknown » de GZDoom | objet « Unknown » d'UZDoom | — |
+| Texture inconnue | « ? » (entrée 0) | — (numéros directs de la ROM) | entrée 0 | noms en UDMF | noms en UDMF | — |
+| Macro absente | rien, sans message | lecture hors du tableau | lecture hors du tableau | — | — | — |
+
+**UZDoom-64** (étape 4.8) :
+- `D64_IsKnownSpecial` (`d64_specials.cpp`) : les 98 numéros de Kex.
+  - `D64_RunSpecial` refuse les autres avec le message de Kex.
+  - Le message reste dans la console (`PRINT_NONOTIFY`), comme celui de Kex qui n'apparaît pas
+    à l'écran.
+- `D64_IsKnownSectorSpecial` (`d64_lights.cpp`) : message de Kex dans la console.
+- Objets : dans une carte Doom 64, un numéro qu'aucun MAPINFO ne connaît ne fait rien apparaître.
+  - Avant, UZDoom créait son objet « Unknown ».
+  - Le message reste dans la console.
+  - Les numéros d'UZDoom (départs 2-4 et deathmatch 11, caméra de Doom Builder 32000) gardent
+    leur objet : ce sont des ajouts d'UZDoom (coopératif, deathmatch).
+- Macro absente : le message d'UZDoom-64 reste dans la console.
+- Commande `d64_checkmaps [carte]` (`d64_checkmaps.cpp`) : lit les cartes Doom 64 des fichiers
+  chargés, sans les charger. Elle classe ce qu'elle trouve en trois groupes :
+  - **à faire** : ce que Kex connaît et pas UZDoom-64. Ce sont les objets sans classe Doom 64
+    (le reste est garanti par construction) ;
+  - **inconnu de Kex** : specials de ligne, de macro et de secteur, objets, textures, macros
+    absentes. Ces cas sont traités comme dans Kex ;
+  - **notes** : sorties (et cartes absentes), carte sans sortie, verrou sans sa clé dans la
+    carte, numéros d'UZDoom.
+
 ### Specials et drapeaux de secteur
 - **`P_AddSectorSpecial`** (`14017dfb0`), au chargement et par le 221 :
   - drapeau SYNCSPECIALS (8) : `140160240` (s'accroche au premier thinker du même type) ;
