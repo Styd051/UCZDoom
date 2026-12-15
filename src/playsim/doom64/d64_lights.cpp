@@ -550,6 +550,11 @@ void D64_AddSectorSpecial(sector_t *sec)
 
 void D64_SpawnSectorSpecials(FLevelLocals *Level)
 {
+	// The secret sectors count in the map's total (Kex engine 14017e3c0), as UZDoom counts its own.
+	for (unsigned i = 0; i < Level->sectors.Size() && i < Level->Doom64SectorFlags.Size(); i++)
+	{
+		if (Level->Doom64SectorFlags[i] & D64_MS_SECRET) Level->total_secrets++;
+	}
 	for (auto &sec : Level->sectors) D64_AddSectorSpecial(&sec);
 }
 

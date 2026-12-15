@@ -60,6 +60,7 @@
 #include "shadowinlines.h"
 #include "vm.h"
 #include "d64_random.h"
+#include "d64_mobj.h"
 
 // State.
 
@@ -6686,6 +6687,13 @@ void P_DoCrunch(AActor *thing, FChangePosition *cpos)
 {
 	if (!(thing && thing->CallGrind(true) && cpos)) return;
 	cpos->nofit = true;
+
+	// [UZDoom-64] DOOM 64 maps: the Kex engine's crushing (sector special 666, its blood).
+	if (thing->Level->maptype == MAPTYPE_DOOM64)
+	{
+		D64_Crunch(thing, cpos->sector, cpos->crushchange);
+		return;
+	}
 
 	if ((cpos->crushchange > 0) && !(thing->Level->maptime & 3))
 	{

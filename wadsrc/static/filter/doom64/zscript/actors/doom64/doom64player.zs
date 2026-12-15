@@ -74,6 +74,11 @@ class Doom64Player : DoomPlayer
 	Melee:
 		PLAY F 6 Bright;
 		Goto Spawn;
+	Crush:
+		// Crushed corpse (step 4.7): the gibs of the Kex engine (state 498, image A027 A) and its
+		// sound 23, as for the monsters.
+		A027 A -1 A_StartSound("misc/gibbed", CHAN_BODY);
+		Stop;
 	}
 
 	//===========================================================================

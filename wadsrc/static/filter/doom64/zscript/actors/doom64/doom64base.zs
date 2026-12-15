@@ -51,6 +51,16 @@ class Doom64Monster : Actor
 		BloodType "Doom64Blood";
 	}
 
+	States
+	{
+	// A corpse crushed by a floor or ceiling (Kex engine PIT_ChangeSector 1401555f0, step 4.7):
+	// state 498, the gibs A027 A for ever, and sound 23; UZDoom's Grind makes it flat and
+	// not solid.
+	Crush:
+		A027 A -1 A_StartSound("misc/gibbed", CHAN_BODY);
+		Stop;
+	}
+
 	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
 	{
 		Super.Die(source, inflictor, dmgflags, MeansOfDeath);

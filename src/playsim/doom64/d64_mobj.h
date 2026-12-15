@@ -20,6 +20,7 @@ class AActor;
 struct line_t;
 struct FLevelLocals;
 struct FMapThing;
+struct sector_t;
 
 // Called by AActor::Tick when the state of a D64LATECALL thing runs out: sets
 // the next state without playing its action, which waits for the end of the
@@ -61,3 +62,11 @@ void D64_UpdateSight(FLevelLocals *Level);
 // engine does, and returns null; otherwise returns the thing. atload: the map
 // is being loaded (the players are not spawned yet in the Kex engine).
 AActor *D64_RemoveIfStuck(AActor *mo, const FMapThing *mt, bool atload);
+
+// Crushing in DOOM 64 maps (Kex engine PIT_ChangeSector 1401555f0), for a
+// shootable thing that has no room while the floor or ceiling of 'sector'
+// moves: in a sector of special 666, it dies at once (P_ChangeSector
+// 1401557f0), whether the floor or ceiling crushes or not; otherwise a
+// crushing one takes 'crush' health every 4 tics and sprays blood. Called by
+// P_DoCrunch.
+void D64_Crunch(AActor *thing, sector_t *sector, int crush);

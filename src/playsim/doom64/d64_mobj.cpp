@@ -55,7 +55,10 @@
 #include "p_local.h"
 #include "m_random.h"
 
+#include "actorinlines.h"
+
 #include "d64_defs.h"
+#include "d64_lights.h"
 #include "d64_mobj.h"
 #include "d64_random.h"
 
@@ -363,4 +366,36 @@ AActor *D64_RemoveIfStuck(AActor *mo, const FMapThing *mt, bool atload)
 	mo->ClearCounters();
 	mo->Destroy();
 	return nullptr;
+}
+
+//==========================================================================
+//
+// D64_Crunch
+//
+// The blood of the Kex engine: its blood thing at half the height of the
+// crushed one, thrown by (P_Random - P_Random) / 16 units a tic on each
+// axis, without UZDoom's blood trail and splashes. Sector special 666 deals
+// 0x7fffffff, which no invulnerability stops (DOOM64-RE: MAXINT; Doom64EX:
+// 99999); UZDoom's telefrag damage does the same.
+//
+//==========================================================================
+
+void D64_Crunch(AActor *thing, sector_t *sector, int crush)
+{
+	if (sector != nullptr && D64_GetSectorSpecial(sector) == 666)
+	{
+		P_DamageMobj(thing, nullptr, nullptr, TELEFRAG_DAMAGE, NAME_Crush);
+		return;
+	}
+	if (crush <= 0 || (thing->Level->maptime & 3)) return;
+
+	P_DamageMobj(thing, nullptr, nullptr, crush, NAME_Crush);
+	static PClassActor *bloodclass = PClass::FindActor("Doom64Blood");
+	if (bloodclass == nullptr) return;
+	AActor *blood = Spawn(thing->Level, bloodclass, thing->PosPlusZ(thing->Height / 2), ALLOW_REPLACE);
+	if (blood == nullptr) return;
+	const int vx = D64_Random() - D64_Random();
+	const int vy = D64_Random() - D64_Random();
+	blood->Vel.X = vx / 16.;
+	blood->Vel.Y = vy / 16.;
 }

@@ -145,8 +145,8 @@ Les cartes Kex utilisent les flags jusqu'à `0xC7FFFFFF` [données].
 | `0x4` | sol liquide |
 | `0x8` | synchronise les effets de lumière |
 | `0x10` | défilement rapide (× 3) |
-| `0x20` | secret |
-| `0x40` / `0x80` / `0x100` | dégâts de 5 / 10 / 20 PV tous les 32 tics |
+| `0x20` | secret : compté dans le total au chargement ; trouvé (compteur, message `$p_found_secret_area`, sans son) quand le joueur est au sol dans le secteur, puis le drapeau est retiré [Ghidra] |
+| `0x40` / `0x80` / `0x100` | dégâts de 5 / 10 / 20 PV tous les 32 tics de la carte, pour un joueur au sol ; la combinaison protège des 5 et 10, et du 20 sauf si un tirage (fait à chaque tic avec la combinaison) est < 5 [Ghidra] |
 | `0x200` | caché sur l'automap texturée |
 | `0x400` / `0x800` | défilement du plafond / du sol |
 | `0x1000` / `0x2000` / `0x4000` / `0x8000` | défilement vers l'ouest / l'est / le nord / le sud, 1 unité par tic (3 si rapide) ; un sol défilant pousse le joueur au sol de 0,125 unité par tic de vitesse (0,375 si rapide) [Ghidra] ; drapeaux de tous les secteurs relus à chaque tic (220) ; UZDoom-64 : étapes 2.6a et 4.5b |
@@ -334,7 +334,7 @@ laisse). Détail : notes Kex, « Lumières ».
 | 202 / 208 | stroboscope : 127 pendant 1 tic, 0 pendant 3 / 6 |
 | 204 / 206 | stroboscope : 16 pendant 3 tics, 0 pendant 7 / 90 |
 | 205 | lumière en chaîne : + 2 par tic jusqu'à 48, puis − 2 ; à 8, allume les secteurs voisins sans special de tag + 1 |
-| 666 | écrasement mortel (étape 4.7) |
+| 666 | un sol ou un plafond qui bouge dans ce secteur tue aussitôt (`0x7fffffff`) toute chose tirable qu'il coince, qu'il écrase ou non [Ghidra] |
 | 13 / 18 / 207 | sans effet (message « Unknown Sector Special ») |
 
 Specials de secteur présents dans les cartes Kex : 1, 2, 3, 8, 9, 11, 13, 17, 18, 202, 204-208, 666.

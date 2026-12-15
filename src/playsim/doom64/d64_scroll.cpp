@@ -38,9 +38,15 @@
 #include "p_spec.h"
 #include "a_scroll.h"
 #include "actorinlines.h"
+#include "gstrings.h"
+#include "printf.h"
+#include "c_cvars.h"
 
 #include "d64_defs.h"
+#include "d64_random.h"
 #include "d64_scroll.h"
+
+EXTERN_CVAR(Bool, cl_showsecretmessage)
 
 static constexpr uint32_t D64_ML_SCROLL = D64_ML_SCROLLRIGHT | D64_ML_SCROLLLEFT | D64_ML_SCROLLUP | D64_ML_SCROLLDOWN;
 
@@ -202,27 +208,60 @@ void D64_UpdateSectorScrollers(FLevelLocals *Level, sector_t *sec, uint16_t oldf
 
 //==========================================================================
 //
-// D64_PlayerInSpecialSector
+// D64_PlayerInSpecialSector (Kex engine P_PlayerInSpecialSector 14017dd30)
 //
-// Only the push of the scrolling floors for now; the secret and damage
-// flags of the sectors come with the other sector specials (phase 4).
+// Each tic, for a player (even dead, as the Kex engine calls it before the
+// death test) whose sector has one of these flags, and only all the way down
+// on its floor:
+// - secret (0x20): the player finds it (count, message $p_found_secret_area
+//   of Doom64.kpf among the other messages, no sound), and the sector loses
+//   the flag;
+// - damage 5 (0x40) and 10 (0x80) every 32 tics without the radiation suit;
+//   20 (0x100) every 32 tics, with the suit too when a random number is below
+//   5 (drawn each tic while the suit is worn, as in the Kex engine);
+// - a scrolling floor pushes the player (step 2.6a).
+// The Kex engine and Doom64EX time the damage with the map's tic count;
+// DOOM64-RE with the game's.
 //
 //==========================================================================
+
+static constexpr uint16_t D64_MS_PLAYERSPECIALS = D64_MS_SECRET | D64_MS_DAMAGEX5 | D64_MS_DAMAGEX10 | D64_MS_DAMAGEX20 | D64_MS_SCROLLFLOOR;
 
 void D64_PlayerInSpecialSector(player_t *player)
 {
 	AActor *mo = player->mo;
 	if (mo == nullptr || mo->Level->maptype != MAPTYPE_DOOM64) return;
+	FLevelLocals *Level = mo->Level;
 
 	const sector_t *sec = mo->Sector;
 	const unsigned index = sec->Index();
-	if (index >= mo->Level->Doom64SectorFlags.Size()) return;
-	const uint16_t flags = mo->Level->Doom64SectorFlags[index];
-	if (!(flags & D64_MS_SCROLLFLOOR)) return;
+	if (index >= Level->Doom64SectorFlags.Size()) return;
+	uint16_t flags = Level->Doom64SectorFlags[index];
+	if (!(flags & D64_MS_PLAYERSPECIALS)) return;
 
 	// Not all the way down yet: the Kex engine compares with the floor of the sector.
 	if (!mo->isAtZ(sec->floorplane.ZatPoint(mo))) return;
 
+	if (flags & D64_MS_SECRET)
+	{
+		P_GiveSecret(Level, mo, false, false, index);	// the counts, without UZDoom's message and sound
+		if (cl_showsecretmessage && mo->CheckLocalView())
+		{
+			const char *text = GStrings.CheckString("p_found_secret_area");
+			Printf(PRINT_LOW, "%s\n", text != nullptr ? text : "You found a secret area!");
+		}
+		flags &= ~D64_MS_SECRET;
+		Level->Doom64SectorFlags[index] = flags;
+	}
+
+	static PClassActor *ironfeet = PClass::FindActor(NAME_PowerIronFeet);
+	const bool suit = ironfeet != nullptr && mo->FindInventory(ironfeet, true) != nullptr;
+	const bool damagetic = (Level->maptime & 31) == 0;
+	if ((flags & D64_MS_DAMAGEX5) && !suit && damagetic) P_DamageMobj(mo, nullptr, nullptr, 5, NAME_None);
+	if ((flags & D64_MS_DAMAGEX10) && !suit && damagetic) P_DamageMobj(mo, nullptr, nullptr, 10, NAME_None);
+	if ((flags & D64_MS_DAMAGEX20) && (!suit || D64_Random() < 5) && damagetic) P_DamageMobj(mo, nullptr, nullptr, 20, NAME_None);
+
+	if (!(flags & D64_MS_SCROLLFLOOR)) return;
 	const double push = (flags & D64_MS_SCROLLFAST) ? D64_FLOORPUSH_FAST : D64_FLOORPUSH;
 	mo->Vel.X += push * D64_ScrollDir(flags, D64_MS_SCROLLRIGHT, D64_MS_SCROLLLEFT);
 	mo->Vel.Y += push * D64_ScrollDir(flags, D64_MS_SCROLLUP, D64_MS_SCROLLDOWN);

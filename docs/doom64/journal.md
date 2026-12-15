@@ -3715,3 +3715,49 @@ Demandée par l'utilisateur (« Lancer la 4.6b »). Vérifiée à l'analyse de l
   Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ; aucune collision de noms fatale. Un
   lancement de CE n'a laissé aucun journal ; relancé, il démarre MAP01 sans erreur.
 - Test de l'utilisateur : validé (« Test OK », 15/12/2026).
+
+### Étape 4.7 — Secrets, dégâts, 666 et écrasement (15/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 4.7 »).
+
+**Vérifié dans les six sources** (notes Kex, « Secrets, dégâts, 666 et écrasement », avec le
+tableau) :
+- **Kex** : `P_PlayerInSpecialSector` (`14017dd30`, appelé dans `P_PlayerThink` avant le test de
+  mort), total des secrets (`14017e3c0`), 666 dans `P_ChangeSector` (`1401557f0`, mode 2 :
+  `0x7fffffff`), écrasement (`1401555f0` : tas de chair `A027` et son 23 pour un cadavre au repos,
+  sang de Kex sinon).
+- **DOOM64-RE** : mêmes règles ; dégâts au rythme du jeu (`gametic`) et non de la carte.
+- **Doom64EX** : comme Kex (666 : 99 999).
+- **DZDoom** et **DOOM 64 CE** : secrets et dégâts d'UZDoom ; CE remplace le 666 par un special
+  d'UZDoom qui tue au sol.
+- **Unseen Evil** : aucune carte Doom 64.
+
+**Changements**
+- **`d64_scroll.cpp`** : `D64_PlayerInSpecialSector` gère maintenant les secrets (compteurs
+  d'UZDoom par `P_GiveSecret`, message de Doom64.kpf, sans son) et les dégâts 5 / 10 / 20, avec la
+  combinaison et le tirage de Kex.
+- **`d64_lights.cpp`** : les secteurs secrets comptent dans le total au chargement.
+- **`d64_mobj.cpp` / `.h`**, **`p_map.cpp`** : `D64_Crunch`, appelé par `P_DoCrunch` dans les
+  cartes Doom 64 : 666 (mort immédiate, même pour un mécanisme qui n'écrase pas) et sang de Kex
+  (`Doom64Blood`, quatre tirages de Kex) au lieu du sang d'UZDoom.
+- **`doom64base.zs`**, **`doom64player.zs`** : état `Crush` (`A027 A`, son 23) des monstres et du
+  joueur Doom 64. Avant, un cadavre écrasé restait aplati avec son image de cadavre.
+
+**Résultats**
+- Compilation : 0 erreur, 0 avertissement.
+- Mesures (`tests_47.ps1`, santé du joueur tic par tic avec `d64pwatch`) :
+  - **secret** (MAP01, salle de l'armure bleue) : secrets 0/4 puis 1/4 une seule fois, drapeau
+    retiré, message « Vous avez trouvé une zone secrète ! » (langue du jeu) ;
+  - **dégâts 5** (MAP04 secteur 32) : aux tics 32, 64, 96 ; **10** (MAP13 secteur 182) : aux tics
+    32 et 64, plus rien après la combinaison ; **20** (MAP08 secteur 50) : aux tics 32 et 64, plus
+    rien sur 260 tics avec la combinaison ;
+  - **666** (MAP28 secteur 10) : le plafond (43, qui n'écrase pas) descend ; au tic 61 il coince le
+    joueur, mort aussitôt (santé − 999 920) ; le cadavre devient un tas de chair (son 23) et le
+    plafond finit sa course ;
+  - **écraseur** hors 666 (25, MAP04) : du sang tous les 4 tics.
+- Mesures des 4.4 à 4.6b relancées : inchangées.
+- 40 cartes ; 61 cartes de DOOM64RR ; MAP01, MAP02 et MAP05 jouées 900 tics, identiques au pixel à
+  la 4.6b.
+- Non-régression : Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Strife Veteran Edition, Unseen
+  Evil, DOOM 64 CE sans erreur ; sélecteur ; `modcheck` ; aucune collision de noms fatale.
+- Test de l'utilisateur : validé (« tout fonctionne correctement pour l'instant », 15/12/2026).

@@ -2262,6 +2262,53 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
   joueur nul ; RE n'a qu'une caméra) ;
 - non faits ici : le HUD caché pendant une caméra (HUD Doom 64, phase 6).
 
+### Secrets, dégâts, 666 et écrasement (vérifiés à l'étape 4.7)
+
+Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P_PlayerThink`
+`1401806e0`, `P_SpawnSpecials` `14017e3c0`, `P_ChangeSector` `1401557f0`, `PIT_ChangeSector`
+`1401555f0`.
+
+- **Appel** : à chaque tic, pour un joueur (même mort : l'appel est avant le test de mort) dont le
+  secteur a un drapeau `0x9e0` ; rien tant qu'il n'est pas exactement au sol du secteur.
+- **Secret** (`0x20`) : compté dans le total au chargement (`14017e3c0`) ; trouvé : compteur du
+  joueur + 1, message `$p_found_secret_area` (parmi les autres messages, sans son), drapeau retiré.
+  Un 220 qui donne ce drapeau plus tard ne change pas le total.
+- **Dégâts** : 5 (`0x40`) et 10 (`0x80`) tous les 32 tics de la carte (`leveltime & 31`), sans la
+  combinaison ; 20 (`0x100`) aussi avec la combinaison si `P_Random < 5`. Ce tirage n'a lieu
+  qu'avec la combinaison, mais à chaque tic, même hors des tics de dégâts.
+- **666** (`1401557f0`) : quand un sol ou un plafond bouge dans un secteur de special 666,
+  l'écrasement passe en mode 2 : toute chose tirable qui n'a plus la place prend `0x7fffffff`
+  (morte, même invulnérable), que le mécanisme écrase ou non.
+- **Écrasement** (`1401555f0`) : pour une chose qui n'a plus la place :
+  - cadavre au repos (santé ≤ 0, durée − 1) : état 498 (`A027 A`, tas de chair), son 23, hauteur
+    et rayon 0 ;
+  - objet lâché (`0x20000`) : retiré ;
+  - chose non tirable : ne bloque pas ;
+  - chose tirable : bloque ; mode 2 : `0x7fffffff` ; sinon, si le mécanisme écrase, 10 tous les 4
+    tics (`leveltime & 3`) et du sang (objet 43) à mi-hauteur, vitesse `(P_Random − P_Random) / 16`
+    sur chaque axe.
+- **Usage** [données] : 73 secteurs secrets, dégâts 58 / 25 / 35, 666 sur 19 secteurs (MAP28 :
+  pièges), 512 dans DOOM64RR.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Secret | message, sans son | idem | idem, avec une image | secret de GZDoom | `SECF_SECRET` d'UZDoom (+ 1 au total si copié) | — (cartes de Doom II) |
+| Rythme des dégâts | tics de la carte | tics du jeu (`gametic`) | tics de la carte | dégâts de GZDoom | dégâts d'UZDoom | — |
+| 666 | `0x7fffffff` à toute chose coincée | `MAXINT` | 99 999 | — | special `AutoKill` d'UZDoom | — |
+| Sang d'écrasement | 4 tirages de Kex | idem | idem | GZDoom | UZDoom | — |
+| Cadavre écrasé | état 498 (`A027`), son 23 | idem | — | GZDoom | UZDoom | — |
+
+**UZDoom-64** (étape 4.7) :
+- `D64_PlayerInSpecialSector` (`d64_scroll.cpp`) : secrets (compteurs d'UZDoom par
+  `P_GiveSecret`, sans son ni message d'UZDoom ; le réglage `cl_showsecretmessage` est gardé) et
+  dégâts ; total des secrets compté au chargement (`D64_SpawnSectorSpecials`) ;
+- `D64_Crunch` (`d64_mobj.cpp`), appelé par `P_DoCrunch` d'UZDoom dans les cartes Doom 64 : 666,
+  et sang de Kex (`Doom64Blood`, tirages de Kex) au lieu du sang et des éclaboussures d'UZDoom ;
+- état `Crush` (`A027 A`, son 23) de `Doom64Monster` et `Doom64Player`, que le `Grind` d'UZDoom
+  prend pour un cadavre écrasé ;
+- écarts gardés : UZDoom écrase aussi un cadavre encore en train de tomber (Kex : seulement au
+  repos) ; les objets lâchés et les choses non tirables suivent le `Grind` d'UZDoom.
+
 ### Specials et drapeaux de secteur
 - **`P_AddSectorSpecial`** (`14017dfb0`), au chargement et par le 221 :
   - drapeau SYNCSPECIALS (8) : `140160240` (s'accroche au premier thinker du même type) ;
