@@ -3840,3 +3840,29 @@ tableau) :
   clé) et par le déclenchement de chaque sortie. Une partie complète jouée à la main reste le seul
   contrôle de bout en bout.
 - Test de l'utilisateur : validé (« Test OK », 15/12/2026).
+
+## Mise à jour depuis UZDoom après la phase 4 (15/12/2026)
+
+- `trunk` avancé en rapide sur `UZDoom/UZDoom:trunk` (`e80264406d`), puis **fusionné** (sans rebase)
+  dans `doom64`, au début de la phase 5, à la demande de l'utilisateur (« Mise à jour puis 5.1a »).
+  Huit commits amont :
+  - construction : avertissements de CMake, chemin d'installation sous Windows, autre éditeur de
+    liens possible, option `COMPACT_DIAGNOSTICS`, construction sur Mac ;
+  - ZMusic : dossier `gcem` de FluidSynth ajouté (construction hors ligne) ;
+  - rapport de plantage plus complet (version, type de construction, système).
+
+  Rien ne change dans le jeu ni dans le rendu.
+- Aucun conflit. `src/CMakeLists.txt`, réécrit en partie par l'amont, garde nos 23 fichiers Doom 64.
+- Compilation : 0 erreur ; aucun avertissement dans notre code. Les seuls avertissements viennent de
+  bibliothèques tierces recompilées (FluidSynth, messages de CMake pour freetype et harfbuzz).
+- Tests :
+  - démarrage avec le mod de test ;
+  - 40 cartes et 61 cartes de DOOM64RR chargées sans erreur ;
+  - MAP01, MAP02 et MAP05 jouées 900 tics : captures identiques au pixel à celles de la 4.8 ; MAP12
+    change, mais deux lancements du même moteur changent autant (déjà noté à la 4.5b) ;
+  - Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Strife Veteran Edition, Unseen Evil et
+    DOOM 64 CE sans erreur. Doom II `-fast` est identique au pixel ; ailleurs, seuls des monstres ou
+    des personnages bougent autrement. Pour Strife, deux lancements du même moteur donnent le même
+    écart ;
+  - sélecteur sans fenêtre d'assertion ; aucune collision de noms fatale.
+- Test de l'utilisateur : validé (« Test OK », 15/12/2026).
