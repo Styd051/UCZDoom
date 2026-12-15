@@ -36,6 +36,7 @@
 #include "d64_mobj.h"
 #include "d64_macros.h"
 #include "d64_colors.h"
+#include "d64_sky.h"
 
 extern gamestate_t wipegamestate;
 extern uint8_t globalfreeze, globalchangefreeze;
@@ -268,6 +269,7 @@ void P_Ticker (void)
 		D64_RunLateCalls(Level);	// [UZDoom-64] actions of the DOOM 64 things, once all have moved
 		D64_RunMacros(Level);		// [UZDoom-64] then the DOOM 64 macros
 		D64_RefreshColors(Level);	// [UZDoom-64] and the colours, if the light table changed
+		D64_SkyTicker(Level);		// [UZDoom-64] and the effects of the DOOM 64 sky
 
 		//if added by MC: Freeze mode.
 		if (!Level->isFrozen())

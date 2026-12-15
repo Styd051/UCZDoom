@@ -32,7 +32,6 @@
 #include "p_lnspec.h"
 #include "g_levellocals.h"
 #include "texturemanager.h"
-#include "r_sky.h"
 #include "d64_textures.h"
 
 #include "d64_defs.h"
@@ -67,7 +66,6 @@ static unsigned D64_LineNum(FLevelLocals *Level, const line_t *line)
 
 FTextureID D64_TextureOfIndex(unsigned index)
 {
-	if (Doom64Textures.Name(index).IndexOf("F_SKY") == 0) return skyflatnum;
 	return Doom64Textures.Texture(index);
 }
 
@@ -91,11 +89,12 @@ void D64_SetSideTexture(side_t *side, int part, unsigned index)
 //
 // D64_ApplySideTextures
 //
-// Upper and lower sections: BLANK is not drawn by the Kex engine, which
-// shows what lies behind; the section gets no texture, and the line flag
-// ML2_NOMISSINGTEXFILL keeps the renderer from filling it. The middle
-// texture of a two-sided line is only drawn with DRAWMASKED, and never when
-// it is BLANK; on a one-sided line BLANK is drawn opaque, as black. Before
+// BLANK (fully transparent) is not drawn by the Kex engine, which shows what
+// lies behind: the world, or the sky drawn behind the whole view
+// (hw_d64sky.cpp). The section gets no texture, and the line flag
+// ML2_NOMISSINGTEXFILL keeps the renderer from filling it; this holds for
+// the middle of a one-sided line too, as on the edge of the title map. The
+// middle texture of a two-sided line is only drawn with DRAWMASKED. Before
 // the side knows its line (at load), it is taken as one-sided.
 //
 // The Kex engine also leaves no bullet puff on a side that has BLANK in any
@@ -116,13 +115,13 @@ void D64_ApplySideTextures(FLevelLocals *Level, side_t *side)
 	side->SetTexture(side_t::top, top == D64_TEX_BLANK ? FNullTextureID() : D64_TextureOfIndex(top));
 	side->SetTexture(side_t::bottom, bottom == D64_TEX_BLANK ? FNullTextureID() : D64_TextureOfIndex(bottom));
 
-	FTextureID midtexture = D64_TextureOfIndex(mid);
+	FTextureID midtexture = mid == D64_TEX_BLANK ? FNullTextureID() : D64_TextureOfIndex(mid);
 	const line_t *line = side->linedef;
 	if (line != nullptr && line->sidedef[1] != nullptr)
 	{
 		const unsigned linenum = D64_LineNum(Level, line);
 		const bool masked = linenum < Level->Doom64LineFlags.Size() && (Level->Doom64LineFlags[linenum] & D64_ML_DRAWMASKED);
-		if (!masked || mid == D64_TEX_BLANK) midtexture = FNullTextureID();
+		if (!masked) midtexture = FNullTextureID();
 	}
 	side->SetTexture(side_t::mid, midtexture);
 

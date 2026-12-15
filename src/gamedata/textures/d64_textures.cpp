@@ -25,7 +25,12 @@
 #include "filesystem.h"
 #include "gi.h"
 #include "printf.h"
+#include "gametexture.h"
+#include "image.h"
 #include "texturemanager.h"
+#include "textures.h"
+
+FImageSource *PNGImage_TryCreate(FileReader &data, int lumpnum);
 
 FDoom64Textures Doom64Textures;
 
@@ -182,6 +187,21 @@ void FDoom64Textures::Init()
 		if (Hashes.CheckKey(hash) == nullptr) Hashes[hash] = i;
 	}
 	Printf("DOOM 64 textures: %u, first switch at %d.\n", Lumps.Size(), firstSwitch);
+
+	// The sky of a map is one entry of this list, chosen with SKYDEFS (d64_sky.cpp). It gets a
+	// flat of its own, D64SKY (the "skyflatname" of mapinfo/doom64.txt), so that the other sky
+	// flats stay ordinary flats. Its picture, never drawn, is a copy of F_SKYA (or of entry 0).
+	int marker = FindName("F_SKYA");
+	if (marker < 0) marker = 0;
+	if (unsigned(marker) < Lumps.Size())
+	{
+		auto reader = fileSystem.OpenFileReader(Lumps[marker]);
+		FImageSource *image = reader.isOpen() ? PNGImage_TryCreate(reader, Lumps[marker]) : nullptr;
+		if (image != nullptr)
+		{
+			TexMan.AddGameTexture(MakeGameTexture(new FImageTexture(image), "D64SKY", ETextureType::Flat));
+		}
+	}
 }
 
 //==========================================================================

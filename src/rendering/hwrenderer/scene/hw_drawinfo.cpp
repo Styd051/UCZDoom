@@ -20,6 +20,7 @@
 #include "r_sky.h"
 #include "d_player.h"
 #include "g_levellocals.h"
+#include "hw_d64sky.h"
 #include "hw_fakeflat.h"
 #include "hw_portal.h"
 #include "hw_renderstate.h"
@@ -1045,6 +1046,7 @@ void HWDrawInfo::DrawScene(int drawmode)
 	auto& RenderState = *screen->RenderState();
 
 	RenderState.SetDepthMask(true);
+	if (drawmode != DM_PORTAL) D64_DrawSky(this, RenderState, true);	// [UZDoom-64] the DOOM 64 sky, behind the whole view as in the Kex engine
 	if (!gl_no_skyclear) portalState.RenderFirstSkyPortal(recursion, this, RenderState);
 
 	RenderScene(RenderState);

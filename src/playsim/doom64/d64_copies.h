@@ -38,8 +38,8 @@ bool D64_ModifyLine(FLevelLocals *Level, int tag, ED64ModifyLine type);
 // Texture list entry 1 (BLANK) marks a wall section that is not drawn.
 static constexpr unsigned D64_TEX_BLANK = 1;
 
-// Texture of an entry of the DOOM 64 texture list; F_SKYA to F_SKYK are the
-// sky (provisional rule until SKYDEFS, phase 5).
+// Texture of an entry of the DOOM 64 texture list on a wall (walls are never
+// the sky; floors and ceilings: D64_PlaneTexture, d64_sky.h).
 FTextureID D64_TextureOfIndex(unsigned index);
 
 // The DOOM 64 textures of the sides: entries of the texture list, kept in

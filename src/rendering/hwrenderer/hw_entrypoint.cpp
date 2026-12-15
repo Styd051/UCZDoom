@@ -99,6 +99,11 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 	auto& RenderState = *screen->RenderState();
 
 	R_SetupFrame(mainvp, r_viewwindow, camera);
+	if (mainview)	// [UZDoom-64] the DOOM 64 sky: seen in the last frame, and set again if seen in this one
+	{
+		camera->Level->Doom64SkyWasVisible = camera->Level->Doom64SkyVisible;
+		camera->Level->Doom64SkyVisible = false;
+	}
 
 	if (mainview && toscreen && !(camera->Level->flags3 & LEVEL3_NOSHADOWMAP) && camera->Level->HasDynamicLights && gl_light_shadowmap && screen->allowSSBO() && (screen->hwcaps & RFL_SHADER_STORAGE_BUFFER))
 	{

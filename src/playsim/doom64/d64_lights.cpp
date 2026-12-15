@@ -38,6 +38,7 @@
 #include "d64_macros.h"
 #include "d64_movers.h"
 #include "d64_random.h"
+#include "d64_sky.h"
 #include "d64_lights.h"
 
 //==========================================================================
@@ -754,7 +755,11 @@ void D64_SerializeLevel(FSerializer &arc, FLevelLocals *Level)
 		("d64lineflags", Level->Doom64LineFlags)
 		("d64sectorlights", Level->Doom64SectorLights)
 		("d64lights", Level->Doom64Lights)
-		("d64sidetextures", Level->Doom64SideTextures);
+		("d64sidetextures", Level->Doom64SideTextures)
+		("d64skyindex", Level->Doom64SkyIndex);
+
+	// The sky effects start again when a game is loaded, as in the Kex engine.
+	if (arc.isReading()) D64_ResetSky(Level);
 
 	// The BLANK textures of the sides follow their saved texture list entries (the UZDoom
 	// textures themselves are saved with the sides).

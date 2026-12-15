@@ -96,9 +96,11 @@ possible jusqu'à l'écriture finale. RE décrit une saturation à cette étape 
 
 `uFogColor`, `uFogNear` et `uFogFar` sont dans le bloc de constantes `PostProcess_DoomFog`
 (registre 15), rempli par l'exécutable (structure enregistrée par les fonctions `14018b0a0` et
-`14018b260`). La couleur vient de la clé `fogcolor` des SKYDEFS ; la façon dont `uFogNear` et
-`uFogFar` sont tirés de `fogfactor` (985 en général, 975 ou 995 pour certains ciels) reste à établir
-(phase 5). Rappel : `smoothstep(a, b, x) = t² × (3 − 2t)` avec `t = clamp((x − a) / (b − a), 0, 1)`.
+`14018b260`). La couleur vient de la clé `fogcolor` des SKYDEFS. **Kex** [Ghidra] (`14018a830`, vu
+à l'analyse de la phase 5) : `uFogNear = 2f / ((1000 − f) × (1000 + f))` et
+`uFogFar = min(10 × uFogNear, 1)`, avec `f` = `fogfactor` (985 sans ciel) et `uZFar` = 3808. Pour 985,
+le brouillard va de 252 à 2 520 unités (détail dans [kex-notes.md](kex-notes.md), « Ciels, brouillard
+et effets »). Rappel : `smoothstep(a, b, x) = t² × (3 − 2t)` avec `t = clamp((x − a) / (b − a), 0, 1)`.
 
 Avec `HAS_MRT`, le shader écrit aussi la profondeur et la vélocité de chaque pixel (pour le flou de
 mouvement de Kex) ; sans intérêt pour UZDoom-64.
@@ -165,7 +167,6 @@ Les shaders modifiés de DZDoom n'ont pas d'en-tête de licence : seules leurs i
 
 ## Points ouverts
 
-- Calcul de `uFogNear` et `uFogFar` à partir de `fogfactor` (Ghidra, phase 5).
 - Saturation de `texel + luminosité` : Kex (pas de saturation) ou RE (saturation) ? (étape 2.4).
 - Filtrage par défaut en mode Doom 64 : Kex active le filtre 3 points par défaut ; à décider avec
   l'utilisateur (phase 5).

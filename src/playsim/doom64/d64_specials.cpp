@@ -40,6 +40,7 @@
 #include "g_mapinfo.h"
 #include "vm.h"
 
+#include "d64_sky.h"
 #include "d64_defs.h"
 #include "d64_copies.h"
 #include "d64_doors.h"
@@ -507,9 +508,9 @@ static bool D64_RunSpecial(FLevelLocals *Level, line_t *line, uint32_t d64flags,
 	case 253:	return D64_UnlockFeatures();
 
 	// 254: the logo of the title map (MAP33). The Kex engine starts the fade-in of the sky's
-	// background image (its SKYDEFS flag "fadeinbackground", + 8 a tic up to 255), drawn with the
-	// DOOM 64 skies in phase 5, and the special fails.
-	case 254:	return false;
+	// background image (its SKYDEFS flag "fadeinbackground", + 8 a tic up to 255, d64_sky.cpp),
+	// and the special fails.
+	case 254:	return D64_StartSkyFade(Level);
 
 	// Lights (d64_lights.cpp)
 	case 17:	return D64_StartLightStrobing(Level, tag);

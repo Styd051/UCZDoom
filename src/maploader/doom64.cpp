@@ -35,6 +35,8 @@
 #include "d64_defs.h"
 #include "d64_macros.h"
 #include "d64_scroll.h"
+#include "d64_sky.h"
+#include "d64_skydefs.h"
 #include "d64_specials.h"
 #include "d64_textures.h"
 #include "engineerrors.h"
@@ -104,21 +106,6 @@ static_assert(sizeof(mapthing64_t) == 14, "DOOM 64 thing record must be 14 bytes
 
 //===========================================================================
 //
-// D64Texture
-//
-// Texture of a hash, through the DOOM 64 texture list (F_SKYA to F_SKYK:
-// the sky, D64_TextureOfIndex). The textures of the sides are kept as
-// entries of the list and drawn by D64_ApplySideTextures (d64_copies.cpp).
-//
-//===========================================================================
-
-static FTextureID D64Texture(unsigned hash)
-{
-	return D64_TextureOfIndex(Doom64Textures.FindHash(hash));
-}
-
-//===========================================================================
-//
 // MapLoader :: LoadDoom64Vertexes
 //
 //===========================================================================
@@ -169,6 +156,17 @@ void MapLoader::LoadDoom64Sectors(MapData *map)
 	auto ms = (const mapsector64_t *)data.Data();
 	sector_t *ss = &Level->sectors[0];
 
+	// The sky, as the Kex engine chooses it: the last sector whose ceiling flat has a SKYDEFS
+	// entry gives the map's sky; that texture list entry alone is the sky, on ceilings and floors
+	// (d64_sky.cpp). Other sky flats stay ordinary flats.
+	Level->Doom64SkyIndex = -1;
+	D64_ResetSky(Level);
+	for (unsigned i = 0; i < numsectors; i++)
+	{
+		const unsigned index = Doom64Textures.FindHash(LittleShort(ms[i].ceilingpic) & 0xffff);
+		if (D64_FindSkyDef(int(index)) != nullptr) Level->Doom64SkyIndex = int(index);
+	}
+
 	for (unsigned i = 0; i < numsectors; i++, ss++, ms++)
 	{
 		ss->e = &Level->extsectors[i];
@@ -178,8 +176,8 @@ void MapLoader::LoadDoom64Sectors(MapData *map)
 		ss->floorplane.set(0, 0, 1., -ss->GetPlaneTexZ(sector_t::floor));
 		ss->SetPlaneTexZ(sector_t::ceiling, (double)LittleShort(ms->ceilingheight));
 		ss->ceilingplane.set(0, 0, -1., ss->GetPlaneTexZ(sector_t::ceiling));
-		ss->SetTexture(sector_t::floor, D64Texture(LittleShort(ms->floorpic)), false);
-		ss->SetTexture(sector_t::ceiling, D64Texture(LittleShort(ms->ceilingpic)), false);
+		ss->SetTexture(sector_t::floor, D64_PlaneTexture(Level, Doom64Textures.FindHash(LittleShort(ms->floorpic) & 0xffff)), false);
+		ss->SetTexture(sector_t::ceiling, D64_PlaneTexture(Level, Doom64Textures.FindHash(LittleShort(ms->ceilingpic) & 0xffff)), false);
 		ss->lightlevel = 255;
 		for (int c = 0; c < D64_NUMSECTORLIGHTS; c++)
 		{

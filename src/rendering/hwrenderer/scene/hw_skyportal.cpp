@@ -25,6 +25,7 @@
 #include "hwrenderer/scene/hw_portal.h"
 #include "hw_renderstate.h"
 #include "skyboxtexture.h"
+#include "hw_d64sky.h"
 
 EXTERN_CVAR(Int, r_distance_cull_type)
 EXTERN_CVAR(Color, gl_cullcolor)
@@ -62,6 +63,13 @@ void HWSkyPortal::DrawContents(HWDrawInfo *di, FRenderState &state)
 	bool oldClamp = state.SetDepthClamp(true);
 
 	di->SetupView(state, 0, 0, 0, !!(mState->MirrorFlag & 1), !!(mState->PlaneMirrorFlag & 1));
+
+	if (D64_DrawSky(di, state, false))	// [UZDoom-64] the sky of a DOOM 64 map, drawn as the Kex engine does
+	{
+		di->lightmode = oldlightmode;
+		state.SetDepthClamp(oldClamp);
+		return;
+	}
 
 	state.SetVertexBuffer(vertexBuffer);
 	auto skybox = origin->texture[0] ? dynamic_cast<FSkyBox*>(origin->texture[0]->GetTexture()) : nullptr;

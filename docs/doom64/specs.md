@@ -171,7 +171,9 @@ Les cartes Kex utilisent les flags jusqu'à `0xC7FFFFFF` [données].
   1 016 lignes ont le même secteur des deux côtés ; 1 secteur a le plafond sous le sol.
 - **Ciel** [RE] [données] : les 11 dernières textures de la liste sont `F_SKYA`…`F_SKYK` (rangs
   492 à 502). Un plafond qui en porte une est un ciel (la lettre désigne le ciel), un sol n'est pas
-  dessiné. Chaque carte n'emploie qu'une seule lettre ; 34 secteurs ont un « sol ciel ».
+  dessiné. Chaque carte n'emploie qu'une seule lettre ; 34 secteurs ont un « sol ciel ». **Kex**
+  [Ghidra] : seul le numéro choisi avec SKYDEFS est du ciel (voir « Ciels » plus bas) ; fait à
+  l'étape 5.1a.
 - Textures spéciales [données] [EX] : `BLANK` est entièrement transparente (section non dessinée) ;
   `?` est une image visible (« I SUCK AT MAKING MAPS »), utilisée surtout sur des sections
   invisibles (34 hauts, 1 bas et 78 milieux visibles au départ : rendu Kex à vérifier).
@@ -380,9 +382,11 @@ feu 17).
   975, couleur (0, 64, 64)). Courbe N64 :
   `f = clamp(((1.004211 − 16.0337 / z) × 500 + 500 − FogNear) / (1000 − FogNear), 0, 1)`, plein à 3808.
   **Kex** [données] : `f = smoothstep(near, far, −z_vue / zFar)` sur la profondeur plane, puis
-  `mix(couleur, brouillard, f)`, alpha conservé ; couleur = clé `fogcolor` des SKYDEFS, `near`/`far`
-  tirés de `fogfactor` (calcul à établir en phase 5). Choix du projet : Kex par défaut, courbe N64 en
-  option.
+  `mix(couleur, brouillard, f)`, alpha conservé ; couleur = clé `fogcolor` des SKYDEFS ;
+  `near = 2 × fogfactor / ((1000 − fogfactor) × (1000 + fogfactor))`, `far = min(10 × near, 1)`,
+  `zFar` = 3808 [Ghidra] (985 : de 252 à 2 520 unités ; 975 : de 150 à 1 504 ; 995 : de 760 à
+  3 808). Le flash est ajouté avant le brouillard ; le ciel n'a ni brouillard ni flash. Choix du
+  projet : Kex par défaut, courbe N64 en option.
 - **Filtrage des textures** [données] [Ghidra] : Kex émule le **filtre 3 points de la N64**
   (interpolation sur un triangle de trois texels, départ décalé de −0,75 texel) ; actif par défaut
   (`r_filtering` = 1), sinon texel le plus proche (décalé de −0,25 texel). HUD sans filtrage par
@@ -400,7 +404,9 @@ feu 17).
   sauf si les deux plafonds sont des ciels ; bas si le sol arrière est plus haut (sans exception pour
   le ciel). Une section dont la texture est l'entrée 1 (`BLANK`) **n'est pas dessinée** : on voit ce
   qui est derrière (le plus souvent le ciel, dessiné en fond). Le milieu d'une ligne à une face est
-  toujours dessiné, opaque (`BLANK` y donne du noir) ; celui d'une ligne double face seulement avec
+  toujours dessiné en mode opaque, sauf `BLANK`, que le décodeur ne rend jamais opaque
+  (`140183ab0`) : il reste invisible et laisse voir le ciel du fond, comme sur la N64 (RE ne dessine
+  jamais `BLANK`) ; la 2.2 le donnait noir à tort (corrigé à l'étape 5.1a). Celui d'une ligne double face seulement avec
   DRAWMASKED et s'il n'est pas `BLANK`. Le haut et le bas sont opaques, sauf si la ligne a
   DRAWMASKED ou un milieu `BLANK` (et pas `?`) ; les pixels transparents d'une texture opaque
   donnent la couleur 0 de sa palette (noire pour les 18 textures concernées).
@@ -426,8 +432,17 @@ feu 17).
   RE : couches inversées (texture + 1 opaque, puis le sol à l'alpha 160).
 - **Ciels** (SKYDEFS) : nuages 64×64 `couleur × texture + dégradé`, avec tonnerre ; images 256 de
   large répétées 4 fois par tour ; feu 64×64 mis à jour un tic sur deux ; vide = couleur unie ;
-  fondu du logo EVIL pour MAP33.
-- **Transition** : « melt » teinté de rouge sur 40 px, puis fondu de 248 à 0 par pas de 8.
+  fondu du logo EVIL pour MAP33. **Kex** [Ghidra] : le ciel d'une carte est le dernier plafond dont
+  la texture a une entrée SKYDEFS (n'importe quel nom), et seul ce numéro de texture est du ciel ;
+  nuages `dégradé × 2` puis `CLOUD × base` à l'alpha 0x60 en perspective 74° ; éclairs ± 8 sur le
+  rouge et le vert ; feu à 16 niveaux. Le ciel est un fond dessiné sur tout l'écran avant le
+  monde quand une surface de ciel était visible : le vide d'une carte et les murs `BLANK` le
+  montrent ; fond en fondu (EVIL) à la hauteur de l'écran, centré, sous un voile noir de même
+  opacité. Détail : [kex/kex-notes.md](kex/kex-notes.md), « Ciels, brouillard et effets ».
+  **UZDoom-64** : SKYDEFS, choix du ciel, vide, image, fond et fondu faits à l'étape 5.1a
+  (`d64_skydefs.cpp`, `d64_sky.cpp`, `hw_d64sky.cpp`) ; nuages, éclairs et feu : 5.1b et 5.1c.
+- **Transition** : RE : « melt » teinté de rouge sur 40 px, puis fondu de 248 à 0 par pas de 8.
+  Kex : aucune transition de fin de carte trouvée (à confirmer en jeu, phase 6).
 - **Objets nightmare** [Ghidra] : silhouette verte calculée pixel par pixel (HSV : teinte 0,35556,
   saturation 1, valeur `V^0,816`, alpha = valeur) ; Doom64EX : couleur (64, 255, 0) et mélange
   `SRC_COLOR / ONE_MINUS_SRC_COLOR`. Étape 3.12b : dans le shader (OpenGL, Vulkan, GLES) pour les

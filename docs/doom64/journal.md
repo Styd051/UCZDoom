@@ -3866,3 +3866,123 @@ tableau) :
     écart ;
   - sélecteur sans fenêtre d'assertion ; aucune collision de noms fatale.
 - Test de l'utilisateur : validé (« Test OK », 15/12/2026).
+
+## Phase 5 — Ciels et effets
+
+### Analyse et découpage (15/12/2026)
+
+Demandée par l'utilisateur (« Lancer la phase 5 »). Analyse en lecture seule ; aucun code du moteur
+modifié. Détail et tableau à six colonnes : notes Kex, « Ciels, brouillard et effets ».
+
+**Vérifié dans les six sources**
+- **Kex** :
+  - lecteur SKYDEFS `140155910`, choix du ciel dans `P_LoadSectors` `1401772d0` ;
+  - dessin `14018cc80` (image, nuages, feu, fond en fondu), éclairs `14018b9e0`, feu `14018b5f0` ;
+  - brouillard `14018a830` : `proche = 2f / ((1000 − f) × (1000 + f))`, `loin = min(10 × proche, 1)`
+    sur la profondeur / 3808 (985 : de 252 à 2 520 unités) ;
+  - sols liquides `140186e40`, `cyclepalettes` (`14017d950`) ;
+  - code machine relu pour les points douteux (éclairs, couleurs des nuages, feu).
+- **DOOM64-RE** : 11 ciels écrits dans le code (`r_phase2.c`), nuages additifs, éclairs + 17,
+  brouillard matériel de la N64, couches des liquides inversées, « melt » de fin de carte.
+- **Doom64EX** : SKYDEFS, nuages comme Kex (alpha 0x60), brouillard d'OpenGL, option `r_wipe`.
+- **DZDoom** (idées) : ciels « console » dessinés dans le portail de ciel (`gl_skydome.cpp`, BSD ;
+  `gl_skynew.cpp` sans licence), liquides traités deux fois (`gl_flats.cpp`, LGPL), `Melt64`.
+- **DOOM 64 CE** (indicatif) : shaders de matériau pour les ciels et les liquides, « melt »
+  facultatif. **Unseen Evil** (indicatif) : ciels de GZDoom, feu en images précalculées.
+
+**Constats**
+- Le ciel de Kex n'est pas lié aux lettres `F_SKY…` : c'est le **dernier plafond dont la texture a
+  une entrée SKYDEFS**, et seul ce numéro de texture est du ciel. DOOM64RR nomme ses 46 ciels
+  librement (`INDUST`, `PANIC`…) : UZDoom-64, qui ne reconnaît que `F_SKY…`, ne les voit pas comme
+  des ciels.
+- Les éclairs de Kex ne changent que le rouge et le vert (± 8) ; RE ajoute 17 aux trois couleurs.
+- Le flash d'écran est ajouté avant le brouillard ; le ciel n'a ni brouillard ni flash.
+- Correction des notes de la 3.16 : le feu est `14018b5f0` et les éclairs `14018b9e0` (adresses
+  inversées).
+- **Pas de transition « melt » trouvée dans Kex** (ni code, ni variable `r_wipe`) : à confirmer en
+  jeu par l'utilisateur, à traiter avec l'intermission (phase 6).
+- Déjà faits : amplificateur de lumière (3.7b), flashs (3.7c, ordre à corriger avec le brouillard),
+  réglages de luminosité (2.4 ; menu en phase 6).
+
+**Mise à jour d'UZDoom disponible** : 8 commits amont (`e80264406d`) : construction (CMake,
+éditeur de liens, ZMusic hors ligne), message de plantage. `src/CMakeLists.txt` change : conflit
+possible avec nos fichiers `d64_*`.
+
+**Découpage proposé** (chaque étape revérifiée dans les six sources, compilée, testée, validée et
+commitée à part)
+- **5.1 Ciels**, dessinés en fond dans le portail de ciel d'UZDoom (`HWSkyPortal`), dans un écran
+  virtuel de 240 lignes comme Kex :
+  - **5.1a** : lecture de SKYDEFS, choix du ciel comme Kex (noms libres, un seul numéro de ciel,
+    sols de ciel), sauvegarde ; ciels vide, image et fond (SPACE, montagnes) ; fond en fondu de
+    MAP33 lancé par le 254 ;
+  - **5.1b** : nuages (dégradé, perspective 74°, défilement) et éclairs (`M_Random`, sons 81 / 82) ;
+  - **5.1c** : feu (lump FIRE, propagation, dégradé).
+- **5.2 Brouillard de Kex** dans les shaders (OpenGL, Vulkan, GLES) : couleur et `fogfactor` du
+  ciel ; le flash passe dans le shader, avant le brouillard ; courbe N64 de RE en option.
+- **5.3 Sols liquides** : deux couches, compteur + 0,5 par tic, sauvegarde.
+- **5.4 `cyclepalettes`** : variantes de palette des textures 4 bits, animées comme Kex.
+- **5.5 Filtre 3 points de la N64** (shader) : réglage ; Kex l'active par défaut, choix à faire par
+  l'utilisateur.
+- **5.6 (facultative) Sprites comme Kex** : objets au-dessus du plafond visibles (29 dans l'IWAD),
+  sprites non coupés par les sols ; analyse à part au moment de l'étape.
+
+### Étape 5.1a — SKYDEFS et premiers ciels (15/12/2026)
+
+Choix de l'utilisateur : « Mise à jour puis 5.1a » ; plan approuvé (le panneau du plan s'était
+refermé après l'approbation précédente : le plan est toujours dans le même fichier).
+
+**Revérifié dans Kex** (décompilation et code machine) : lecteur `140155910` ; choix `1401772d0` ;
+dessin `14018cc80`, image `14018bc80` / `14018be10` (écran de 240 lignes, `u` = −angle / 90°) ;
+fond en fondu `14018d170` (voile noir puis EVIL à la hauteur de l'écran, centré : `1400a6730`
+reçoit la taille de l'image) ; compteur dans `P_Ticker` `14017f4c0` (+ 8, seulement si le ciel
+était visible), remis à 0 par `14018d260` ; 254 dans `14017a910` (lance le compteur, échoue).
+Doom64EX : même dessin, logo dessiné à sa taille en (63, 25) et 254 qui réussit ; RE : 11 ciels
+écrits dans le code ; DZDoom, CE, Unseen Evil : voir l'analyse de la phase 5.
+
+**Fait**
+- `src/gamedata/d64_skydefs.cpp` / `.h` : lecture de SKYDEFS comme Kex, commande `d64_skydefs`
+  (ciels, ciel de la carte, fondu, visibilité).
+- Choix du ciel au chargement (`doom64.cpp`) : dernier secteur dont le plafond a une entrée ; ce
+  numéro seul reçoit la texture-repère `D64SKY` (copie de `F_SKYA` créée par la table des
+  textures, `skyflatname` de `mapinfo/doom64.txt`), au plafond et au sol. Les autres `F_SKY…` sont
+  des sols ordinaires ; la règle « tout `F_SKY…` est du ciel » des murs est retirée.
+- `src/playsim/doom64/d64_sky.cpp` / `.h` : `D64_PlaneTexture`, `D64_SkyTicker` (fondu + 8 par
+  tic), 254 ; numéro du ciel sauvegardé, fondu remis à 0 au chargement d'une partie.
+- `src/rendering/hwrenderer/scene/hw_d64sky.cpp` / `.h` : dessin dans l'écran virtuel de Kex :
+  vide, image (ligne 128), fond (ligne 170), fondu (image jusqu'à 240, voile noir, EVIL ajusté).
+  Appelé en fond de toute la vue avant le monde si une surface de ciel était visible à l'image
+  précédente (`hw_drawinfo.cpp`, indicateurs posés dans `hw_entrypoint.cpp`), et dans le portail
+  de ciel d'UZDoom (`hw_skyportal.cpp`). Sans ce fond, le vide de MAP33 restait noir.
+- **Correction d'une lecture de la 2.2** : un mur à une face en `BLANK` était peint en noir ; dans
+  Kex, le décodeur ne rend jamais `BLANK` opaque (`140183ab0`), il reste invisible et laisse voir
+  le ciel (RE ne dessine jamais `BLANK`). C'est le bord de MAP33 (24 murs), que la caméra du
+  titre voit tout autour des lettres ; 16 cartes en ont. Specs et notes corrigées.
+- Nuages, éclairs et feu ne sont pas encore dessinés : ces ciels restent noirs (5.1b, 5.1c).
+
+**Tests** (`tests_51a.ps1` et commandes à part)
+- IWAD : 11 ciels lus comme dans le lump ; les 40 cartes ont exactement le ciel attendu (MAP01 F,
+  MAP02 K, MAP03, MAP06 et MAP21 sans ciel…, MAP33 G).
+- DOOM64RR : 46 ciels lus, toutes leurs images trouvées ; 61 cartes, dont 60 avec un ciel, même
+  répartition que le recensement des données (INDUST 9, PANIC 4…).
+- Captures : étoiles de SPACE dans la fenêtre de MAP01, ciel vide bleu-vert de MAP25 et MAP31
+  (sols de ciel compris), ciels à nuages noirs pour l'instant (MAP10, MAP12).
+- MAP33 : le 254 vient de la macro 2 (ligne 999) vers le tic 1 450 ; compteur 0, 112, 232, 255
+  (+ 8 par tic) ; captures : étoiles derrière les lettres DOOM, puis le logo EVIL en fondu ; même
+  image en OpenGL, Vulkan et GLES (hors des lettres, qui bougent avec la caméra). Le rectangle
+  noir autour des lettres est le sol opaque `SPACEAA` vu de dessus.
+- 254 à la main : 0, puis 8 un tic plus tard, puis 255 ; échoue comme dans Kex.
+- Sauvegarde sur MAP02 puis chargement : même ciel (`F_SKYK`, entrée 502), fondu à 0.
+- Compilation : 0 erreur, 0 avertissement.
+- Non-régression : `modcheck` ; 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP02 et MAP05
+  jouées 900 tics identiques au pixel ; MAP01 ne change que dans la fenêtre de ciel ; MAP12 non
+  reproductible (déjà noté). Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Strife Veteran
+  Edition, Unseen Evil, DOOM 64 CE : sans erreur, écarts habituels (monstres, visage, classe de
+  Hexen ; CE : 655 pixels comme à la fusion) ; sélecteur sans fenêtre d'assertion ; aucune
+  collision de noms fatale.
+- Incident de test : le lancement GLES (`+vid_preferbackend 2`) avait enregistré ce choix dans la
+  configuration de test ; une première non-régression a donc tourné en GLES (ciel de CE absent,
+  écarts partout). Configuration remise en Vulkan, non-régression refaite (résultats ci-dessus).
+
+**À comparer dans Kex par l'utilisateur** : l'écran-titre (étoiles, logo EVIL qui apparaît derrière
+les lettres DOOM), le ciel étoilé de MAP01, un ciel vide (MAP25).
+- Test de l'utilisateur : validé (« Test OK », 15/12/2026).

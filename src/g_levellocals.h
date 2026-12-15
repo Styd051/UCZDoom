@@ -565,6 +565,11 @@ public:
 	TArray<TObjPtr<AActor *>> D64LateCalls;	// things whose action or removal waits for the end of the tic (D64LATECALL)
 	int Doom64BlockmapOrigin[2] = {};		// origin of the map's own BLOCKMAP lump (stuck things, d64_mobj.cpp)
 	int Doom64BlockmapSize[2] = {};			// columns and rows of the map's own BLOCKMAP lump
+	int Doom64SkyIndex = -1;				// texture list entry of the map's sky (SKYDEFS), -1 if none (d64_sky.cpp)
+	int Doom64SkyFade = 0;					// opacity of the background faded in by special 254 (0 to 255)
+	bool Doom64SkyFadeOn = false;			// special 254 started the fade
+	bool Doom64SkyVisible = false;			// a sky surface is drawn in this frame (set by the renderer)
+	bool Doom64SkyWasVisible = false;		// a sky surface was drawn in the last finished frame
 
 	// Maintain single and multi player starting spots.
 	TArray<FPlayerStart> deathmatchstarts;

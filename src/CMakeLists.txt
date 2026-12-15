@@ -699,6 +699,7 @@ set( FASTMATH_SOURCES
 	rendering/hwrenderer/scene/hw_portal.cpp
 	rendering/hwrenderer/scene/hw_renderhacks.cpp
 	rendering/hwrenderer/scene/hw_sky.cpp
+	rendering/hwrenderer/scene/hw_d64sky.cpp
 	rendering/hwrenderer/scene/hw_skyportal.cpp
 	rendering/hwrenderer/scene/hw_sprites.cpp
 	rendering/hwrenderer/scene/hw_spritelight.cpp
@@ -842,6 +843,7 @@ set (PCH_SOURCES
 	wi_stuff.cpp
 	gamedata/a_keys.cpp
 	gamedata/a_weapons.cpp
+	gamedata/d64_skydefs.cpp
 	gamedata/d64_strings.cpp
 	gamedata/decallib.cpp
 	gamedata/g_mapinfo.cpp
@@ -933,6 +935,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_movers.cpp
 	playsim/doom64/d64_random.cpp
 	playsim/doom64/d64_scroll.cpp
+	playsim/doom64/d64_sky.cpp
 	playsim/doom64/d64_specials.cpp
 	playsim/doom64/d64_switches.cpp
 	playsim/doom64/d64_things.cpp

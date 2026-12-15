@@ -27,9 +27,10 @@ gameinfo
 	border = DoomBorder
 	telefogheight = 0
 	defkickback = 100
-	// The DOOM 64 maps mark the sky with the textures F_SKYA to F_SKYK; the map loader gives all of
-	// them this sky flat (provisional: the sky definitions of SKYDEFS follow in phase 5).
-	skyflatname = "F_SKYA"
+	// The map loader gives the sky of a DOOM 64 map (chosen with SKYDEFS, as the Kex engine does)
+	// this marker flat, made from F_SKYA by the DOOM 64 texture list, so that the other sky flats
+	// stay ordinary flats.
+	skyflatname = "D64SKY"
 	translator = "xlat/doom.txt"
 	defaultbloodcolor = "68 00 00"
 	defaultbloodparticlecolor = "ff 00 00"

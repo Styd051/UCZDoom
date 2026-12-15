@@ -112,6 +112,7 @@
 #include "d64_sprites.h"
 #include "d64_strings.h"
 #include "d64_colors.h"
+#include "d64_skydefs.h"
 #include "types.h"
 #include "v_draw.h"
 #include "v_palette.h"
@@ -3873,6 +3874,7 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 	}, CheckForHacks, InitBuildTiles);
 	PatchTextures();
 	Doom64Textures.Init();	// [UZDoom-64] before the animations, which use it
+	D64_ParseSkyDefs();	// [UZDoom-64] DOOM 64 skies, entries of that texture list
 	D64_AddRecoloredSprites();	// [UZDoom-64] before the sprite definitions
 	TexAnim.Init();
 	G_AddBoomHelpScreens();

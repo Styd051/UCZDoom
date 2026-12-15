@@ -1605,7 +1605,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
 - **Table** (`1403e2fa0`) : les 256 octets de `rndtable` de Doom, identiques octet par octet à ceux
   de RE (`d_main.c`).
 - **Deux index** : `P_Random` (`140668124`) pour la simulation, `M_Random` (`140668134`) pour le
-  ciel (feu `14018b9e0`, éclairs `14018b5f0`, phase 5). Un tirage avance l'index de 1 (sur 256),
+  ciel (feu `14018b5f0`, éclairs `14018b9e0`, revérifiés en phase 5). Un tirage avance l'index de 1 (sur 256),
   puis lit la table. `P_Random` n'est pas une fonction : son code est recopié à chaque tirage, et
   une différence `a − b` avance l'index de 2.
 - **Remise à 0** des deux index :
@@ -2409,6 +2409,252 @@ fin de carte `14017f330` et `14013e5c0`.
 - **DOOM64RR (61 cartes)** : 1 515 macros, 15 901 enregistrements ; les mêmes specials, plus 5, 16,
   33, 34, 43, 58, 112 et beaucoup de 242 directs (534) ; 666 sur 512 secteurs.
 
+## Ciels, brouillard et effets (analyse de la phase 5, 15/12/2026)
+
+Fonctions de Kex lues :
+- lecteur SKYDEFS `140155910` (enregistrement `140158820`, recherche par nom `140156500`) ;
+- choix du ciel : `P_LoadSectors` `1401772d0`, remise à zéro dans `P_SetupLevel` `140178df0`,
+  sauvegarde `1401741a0` ;
+- préparation `14018d260` ; tic dans `P_Ticker` `14017f4c0` ;
+- brouillard dans la vue `14018a830`, projection `140189330` ;
+- dessin `14018cc80` : image `14018bc80` / `14018be10`, nuages `14018c0e0` / `14018c380`, feu
+  `14018b360` / `14018b5f0` / `14018c8d0`, fond en fondu `14018d170` ;
+- éclairs `14018b9e0` ; sols `140186e40` ; animations `14017d950`.
+
+Code machine relu (`DumpKexAsm.java`) : `14018cc80`, `14018b9e0`, `14018c0e0`, `14018c8d0`.
+
+Comparé à :
+- RE : `r_phase2.c`, `p_setup.c`, `r_main.c`, `r_phase3.c`, `p_spec.c`, `i_main.c`, `p_tick.c` ;
+- Doom64EX : `r_sky.cc`, `r_scene.cc`, `r_bsp.cc`, `p_spec.cc`, `r_wipe.cc` ;
+- DZDoom : `gl_skynew.cpp`, `gl_skydome.cpp`, `gl_flats.cpp`, `gl_wipe.cpp` ;
+- DOOM 64 CE et Unseen Evil : lus en mémoire, idées seulement.
+
+### SKYDEFS [Ghidra] [données]
+- **Format** :
+  ```
+  sky "TEXTURE" {
+      pic = "…"  backpic = "…"
+      fogcolor = r g b  basecolor = r g b  highcolor = r g b  lowcolor = r g b
+      fogfactor = n
+      cloud  thunder  fire  fadeinbackground  void
+  }
+  ```
+  - Couleurs en hexadécimal, alpha 255 ; noir par défaut.
+  - `fogfactor` est un entier ; absent, il vaut 0 (le brouillard couvre alors tout, cas absent des
+    données).
+  - Drapeaux : `cloud` 1, `thunder` 2, `fire` 4, `backpic` 8, `fadeinbackground` 0x10, `void` 0x20.
+  - Un mot inconnu est ignoré.
+- **IWAD** : 11 ciels.
+
+  | Ciel | Images | Couleurs (base / haute / basse) | Brouillard | Options |
+  |---|---|---|---|---|
+  | `F_SKYA` | CLOUD | b080ff / 0 / 000015 | 985, noir | nuages, éclairs |
+  | `F_SKYB` | CLOUD | ff3030 / 100000 / 100000 | 985 | nuages |
+  | `F_SKYC` | CLOUD + MOUNTB | d07040 / 0 / 401000 | 985 | nuages |
+  | `F_SKYD` | — | 0 / ff0000 / ff6000 | 985 | feu |
+  | `F_SKYE` | CLOUD | d07040 / 0 / 401000 | 975, (48, 16, 8) | nuages |
+  | `F_SKYF` | SPACE | 0 | 985 | — |
+  | `F_SKYG` | SPACE + EVIL | 0 | 995 | fond en fondu |
+  | `F_SKYH` | — | 003838 | 975, (0, 64, 64) | vide |
+  | `F_SKYI` | — | 0 / 00ff00 / 707000 | 985 | feu |
+  | `F_SKYJ` | CLOUD + MOUNTC | b080ff / 0 / 000015 | 985 | nuages, éclairs |
+  | `F_SKYK` | SPACE + MOUNTA | 0 | 985 | — |
+
+- **DOOM64RR** : 46 ciels, dont 32 utilisés.
+  - Leurs noms sont n'importe quelle texture (`INDUST`, `PANIC`, `SKY1`…), pas seulement `F_SKY…`.
+  - Nouvelles images : `SPACE2`, `CLOUD2`, `MOUNTSP1`…
+  - `fogfactor` de 940 à 999 ; brouillards de couleur.
+
+### Choix du ciel d'une carte [Ghidra]
+- Dans `P_LoadSectors`, chaque secteur dont la texture de plafond a une entrée SKYDEFS devient le
+  ciel de la carte : **le dernier l'emporte**, et seul son numéro de texture compte ensuite comme
+  ciel.
+  - Un plafond de ce numéro n'est pas dessiné : on voit le fond.
+  - Un sol de ce numéro n'est pas dessiné non plus.
+  - Les autres textures `F_SKY…` ou de SKYDEFS sont des textures de sol ordinaires.
+  - Sans entrée : pas de ciel, brouillard noir de 985.
+- **Sauvegarde** : la partie garde le numéro de la texture ; le reste (images, couleurs, feu,
+  éclairs, fondu) repart de zéro au chargement.
+- **Données** :
+  - IWAD : une seule lettre par carte. 37 cartes ont un ciel ; MAP03, MAP06 et MAP21 n'en ont pas.
+    Sols de ciel : MAP15 (1), MAP29 (1), MAP31 (32).
+  - DOOM64RR : un seul ciel par carte, sols de ciel dans 5 cartes.
+- **RE** : la lettre du dernier plafond ≥ `F_SKYA` choisit l'un des 11 ciels écrits dans le code ;
+  tout plafond ou sol `F_SKY…` est du ciel, quelle que soit la lettre.
+- **Doom64EX** : SKYDEFS comme Kex.
+- **DZDoom** : ciel par carte dans le MAPINFO, boîte à ciel `skyconsole` des GLDEFS.
+- **UZDoom-64 aujourd'hui** : toute texture `F_SKY…` est le ciel (`D64_TextureOfIndex`) ; les
+  ciels nommés de DOOM64RR ne le sont pas.
+
+### Dessin du ciel [Ghidra]
+Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni flash :
+- il n'est dessiné que si une surface de ciel était visible à l'image précédente ;
+- l'image suivant le chargement est sautée ;
+- coordonnées dans un écran virtuel de 240 lignes de haut et de 240 × (largeur / hauteur) de large.
+
+- **Vide** (`void`) : écran rempli de `basecolor`.
+- **Image** (`pic`, sans `cloud`) :
+  - lignes `128 − hauteur` à 128 (SPACE 256 × 128 : lignes 0 à 128), opaque ;
+  - `u` = −angle / 2³⁰ : 4 répétitions par tour ;
+  - largeur de l'écran = 240 × rapport texels, soit 1,25 répétition à 4:3.
+- **Fond** (`backpic`, sans `fadeinbackground`) : même dessin jusqu'à la ligne 170, avec la
+  transparence de l'image (montagnes).
+- **Fond en fondu** (`fadeinbackground`, `F_SKYG` de MAP33) :
+  - l'image est redessinée jusqu'à la ligne 240, ce qui remplit l'écran ;
+  - puis (`14018d170`, code machine relu à l'étape 5.1a) un voile noir sur tout l'écran, puis le
+    fond (EVIL, 196 × 192) **à la hauteur de l'écran, centré, proportions gardées** (`1400a6730`
+    reçoit la largeur et la hauteur de l'image), tous deux avec l'alpha d'un compteur ;
+  - compteur : 0 au chargement (`14018d260`) ; le special 254 (`DAT_140669016 = 1`) le lance,
+    + 8 par tic jusqu'à 255 dans `P_Ticker`, seulement quand le ciel était visible ; le special
+    échoue ;
+  - dans MAP33, le 254 est dans la macro 2 (ligne 999), après la caméra et environ 1 400 tics,
+    70 tics avant la sortie (special 52).
+- **Murs `BLANK`** : la texture `BLANK` est entièrement transparente (couleur 0 transparente dans
+  `tRNS`). Le milieu d'un mur à une face est chargé en mode opaque (`1401854a0`), mais le
+  décodeur ne rend jamais `BLANK` opaque (`140183ab0` : `lump != première texture + 1`) : un mur à
+  une face en `BLANK` reste invisible et laisse voir le ciel du fond. RE n'en dessine aucun
+  (`R_RenderWall` : `texture != 16`). C'est le bord de MAP33 (24 murs, `0x201`), que la caméra du
+  titre, à 9 000 puis 20 000 unités de haut, voit tout autour des lettres ; 16 cartes de l'IWAD en
+  ont (54 dans MAP31). La 2.2 le croyait noir.
+- **Nuages** (`cloud`) :
+  - d'abord un dégradé : haut `highcolor` × 2, bas `lowcolor` × 2 (octets sans saturation) ;
+  - puis CLOUD (64 × 64, gris) × `basecolor`, à l'**alpha 0x60** (96 / 255), mélangé par-dessus
+    (`SRC_ALPHA`, `ONE_MINUS_SRC_ALPHA`, table `1400cd9b0`) ;
+  - le tout sur un quadrilatère en perspective : champ vertical 74°, proche 0,1, loin 1 000 ;
+    coins `(±225 × rapport, −160, 121)` en haut et `(±225 × rapport, −300, 0)` en bas ;
+  - `u` = 2 × (angle >> 19) / 8192 − décalage X, sur 1,125 × rapport ; `v` = décalage Y, sur 2 ;
+  - décalages à chaque tic : `X = (X − (cos >> 14)) & 0x3fff`, `Y = (Y + (sin >> 13)) & 0x3fff`
+    (cosinus et sinus de la vue en 16.16, unités de 1 / 4096) ;
+  - RE : addition, `couleur × texture + dégradé`, quadrilatère `±300`, hauteur 120 ;
+  - Doom64EX : comme Kex dans son chemin simple (alpha 0x60, 1,5 et 2 répétitions).
+- **Éclairs** (`cloud` + `thunder`) :
+  - compteur à 180 au départ, − 2 par tic ;
+  - à 0, premier éclair : son 81 ou 82 (`SFX_113` / `SFX_114`) tiré par `M_Random`, sans origine,
+    volume 127, sauf avec `-nosound` ;
+  - puis 6 éclairs : pairs, rouge et vert des couleurs haute et basse + 8 (≤ 255) ; impairs, − 8
+    (≥ 0) ; **le bleu ne change pas** (code machine relu) ;
+  - éclair suivant après `(M_Random & 7) + 1` ; après le 6ᵉ, attente `((M_Random & 7) + 1) × 60`.
+  - RE : + 17 sur le rouge, le vert et le bleu des sommets, sans saturation ; Doom64EX : + 17 sur
+    le rouge et le vert.
+- **Feu** (`fire`) :
+  - le lump FIRE (64 × 64) est lu à la préparation : les numéros de couleur >> 4 (0-15) ;
+  - un tic sur deux (tic impair), propagation colonne par colonne : l'index de `M_Random` avance
+    une fois, puis `rndtable` est lue de 2 en 2. Le pixel du dessus devient `pixel − (r & 1)`,
+    décalé de `((x − (r & 3)) + 1) & 63` ;
+  - palette grise `i × 16` ;
+  - dessiné sur la moitié haute de l'écran, `u` = −angle / 2²⁸ (16 répétitions par tour), sur
+    240 × rapport / 64 ; `v` de 0,01 à 1 ;
+  - multiplié par le dégradé : haut `highcolor`, bas `lowcolor` ;
+  - RE : deux tampons et `pixel − ((r & 1) << 4)` sur des valeurs 8 bits, même résultat.
+- **Tics** : défilement des nuages, éclairs, feu et fondu du fond avancent dans `P_Ticker` (pas en
+  pause), et seulement si le ciel était visible.
+- Deux compteurs (+ 0,00225 et + 0,00075 par tic) ne sont jamais lus : restes du ciel en dôme de
+  Doom64EX (`sky_cloudpan1` / `2`).
+
+### Brouillard [Ghidra]
+- **Calcul** (`14018a830`) :
+  - `f` = `fogfactor` du ciel (985 sans ciel), couleur = `fogcolor` (noir sans ciel) ;
+  - `proche = 2f / ((1000 − f) × (1000 + f))`, `loin = min(10 × proche, 1)` ;
+  - ces deux valeurs portent sur la profondeur `−z_vue / 3808` : 3808 est le plan lointain de la
+    projection (`140189330`) ;
+  - le shader fait `smoothstep(proche, loin, profondeur)` puis le mélange vers la couleur (voir
+    [kex-shaders.md](kex-shaders.md)).
+  - Carte automatique affichée (`+0x224 & 3` du joueur) : 0,9 et 1, mais le monde n'est alors pas
+    dessiné.
+- **Distances** :
+
+  | `fogfactor` | Début | Fin |
+  |---|---|---|
+  | 985 | 252 | 2 520 |
+  | 975 | 150 | 1 504 |
+  | 995 | 760 | 3 808 |
+  | 950 (DOOM64RR) | 74 | 742 |
+  | 940 (DOOM64RR) | 62 | 615 |
+
+  La courbe N64 de RE commence plus loin : 469 pour 985, 296 pour 975.
+- **Ordre** : le flash d'écran est ajouté **avant** le brouillard (shader de la scène). Une
+  surface lointaine dans le brouillard perd donc le flash, et le ciel (autre shader) n'a ni
+  brouillard ni flash. UZDoom-64 (3.7c) ajoute le flash en couche sur toute la vue : il passera
+  dans le shader avec le brouillard.
+- **RE** : brouillard matériel de la N64 (`128000 / (1000 − FogNear)`,
+  `(128000 − 256 × FogNear) / (1000 − FogNear)`).
+- **Doom64EX** : brouillard linéaire d'OpenGL de `5 / p` à `30 / p` (`p = (1000 − f) / 1000`) s'il
+  est noir, exponentiel sinon.
+- **DZDoom** : linéaire approché, 985 écrit en dur.
+- **CE, Unseen Evil** : brouillards et shaders de GZDoom.
+
+### Sols liquides (revérifiés) [Ghidra]
+- Couche 1 : la texture du sol (après animation), opaque, décalée en X d'un compteur.
+- Couche 2 : la texture suivante (numéro après animation + 1), à l'alpha 0xA0, décalée en Y du
+  compteur en sens inverse.
+- Avec `0x800`, les décalages du secteur s'ajoutent aux deux couches.
+- Compteur : + 0x8000 par tic (0,5 unité), replié à 64 (`& 0x3fffff`), remis à 0 au chargement de la
+  carte, gardé par les sauvegardes.
+- RE : couches inversées. Doom64EX : comme Kex. DZDoom (`gl_flats.cpp`, LGPL) : le sol traité deux
+  fois, la seconde à l'alpha 0,627 (0xA0). CE : un shader de matériau qui mêle les deux textures.
+- Données : 283 secteurs dans 25 cartes.
+
+### `cyclepalettes` [Ghidra] [données]
+- IWAD : 8 animations, toutes sur des PNG 4 bits à plusieurs palettes de 16 couleurs (entrées
+  `N × 16` du PLTE) :
+
+  | Texture | Taille | Palettes | Animation |
+  |---|---|---|---|
+  | SPORTA | 64 × 64 | 9 | 9 images, vitesse 3 |
+  | SMONF, C307B, CASFL98 | 64 × 64 | 5 | 5 images, aller-retour |
+  | STRAKR, STRAKB, STRAKY | 16 × 128 | 5 | 5 images, aller-retour |
+  | CTEL | 64 × 64 | 8 | 8 images, vitesse 3 |
+
+- DOOM64RR : 8 animations aussi.
+- Kex : le numéro de l'image devient le numéro de palette de la texture (table par texture, lue
+  au dessin), avec le même rythme que les autres animations.
+- RE : `texture << 4 | palette`. Doom64EX : `GL_SetNewPalette`. DZDoom : rien (textures
+  converties). UZDoom-64 : ces 8 animations sont lues (1.3b) mais restent fixes.
+
+### Transitions d'écran
+- **Kex** : aucune transition « melt » ni fondu de fin de carte trouvée. Il n'y a ni code de ce
+  genre ni variable `r_wipe`, et les états du jeu changent directement (`14013a1d0`). Les fondus
+  trouvés sont ceux des menus et des crédits (`14013e200`).
+- **RE** : « melt » teinté de rouge (`P_Stop`), puis fondu de 248 à 0 par pas de 8.
+- **Doom64EX** : option `r_wipe` (`WIPE_MeltScreen`, `WIPE_FadeScreen`).
+- **DZDoom** : `MapWipe Melt64` (`gl_wipe.cpp`, LGPL).
+- **CE** : shader de post-traitement facultatif.
+- À confirmer en jeu par l'utilisateur avant de coder ; à traiter avec l'intermission (phase 6).
+
+### Comparaison
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Définition des ciels | SKYDEFS | 11 ciels écrits dans le code | SKYDEFS | MAPINFO + GLDEFS `skyconsole` | GLDEFS, shaders de matériau | ciels de GZDoom |
+| Ciel d'une carte | dernier plafond qui a une entrée SKYDEFS ; seul ce numéro est du ciel | dernier plafond ≥ `F_SKYA` ; tout `F_SKY…` est du ciel | SKYDEFS | `sky1` du MAPINFO | idem | idem |
+| Nuages | dégradé × 2, puis nuages × base à l'alpha 0x60, en perspective 74° | `couleur × texture + dégradé` | comme Kex (chemin simple) | d'après EX | shader | images |
+| Éclairs | rouge et vert ± 8, saturés | rouge, vert, bleu + 17 | rouge et vert + 17 | d'après EX | shader | — |
+| Feu | 16 niveaux, tic impair, `M_Random` | 8 bits, deux tampons | d'après RE | d'après EX | shader | images précalculées |
+| Images | lignes 128 / 170 / 240 d'un écran de 240, 4 répétitions par tour | idem | idem, ou en dôme | idem | idem | — |
+| Brouillard | `smoothstep` de Kex, profondeur / 3808 | brouillard matériel N64 | linéaire ou exponentiel d'OpenGL | linéaire approché | GZDoom | GZDoom |
+| Flash et brouillard | flash avant le brouillard, pas sur le ciel | flash avant le brouillard | — | additif | — | — |
+| Sols liquides | sol opaque + texture suivante à 0xA0 | inversé | comme Kex | comme EX | shader | shader |
+| `cyclepalettes` | palette = image | `texture << 4 \| palette` | `GL_SetNewPalette` | — | animations | — |
+| Transition de fin de carte | aucune trouvée | « melt » puis fondu | option `r_wipe` | `Melt64` | shader facultatif | — |
+
+### Étape 5.1a dans UZDoom-64 (15/12/2026)
+- **SKYDEFS** (`d64_skydefs.cpp`) : lu comme Kex `140155910` (couleurs noires et opaques par défaut,
+  `fogfactor` absent = 0, `backpic` pose le drapeau `0x8`, mots inconnus ignorés, même nom =
+  remplacement). Un ciel dont la texture manque est seulement ignoré (Kex s'arrête :
+  « W_GetNumForName: … not found! »).
+- **Choix** (`doom64.cpp`, `d64_sky.cpp`) : dernier secteur dont le plafond a une entrée, comme
+  `1401772d0` ; ce numéro seul reçoit la texture-repère `D64SKY` (le `skyflatname`), au plafond
+  et au sol ; les autres `F_SKY…` sont des sols ordinaires ; numéro gardé par les sauvegardes,
+  fondu remis à 0 au chargement d'une partie (`14018d260`).
+- **Dessin** (`hw_d64sky.cpp`) : écran virtuel de 240 lignes, sans brouillard ni flash ; en fond
+  de toute la vue avant le monde si une surface de ciel était visible à l'image précédente, et
+  dans le portail de ciel d'UZDoom (qui marque le ciel comme vu). Le fond plein écran remplace le
+  « vide » d'UZDoom, comme dans Kex.
+- **`BLANK`** : n'est plus dessiné en noir sur les murs à une face (lecture fausse de la 2.2,
+  corrigée par `140183ab0`).
+- **Pas encore** : nuages et éclairs (5.1b), feu (5.1c) : ces ciels restent noirs ; l'image qui
+  suit le chargement n'est pas sautée (sans effet visible).
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des
@@ -2438,12 +2684,10 @@ fin de carte `14017f330` et `14013e5c0`.
 - Choix de la ligne à « utiliser » (`P_UseLines` : dans RE, une ligne à special devant le joueur
   l'emporte sur un mur plus proche) — à voir avec les specials restants (la vitesse du 141 est
   réglée : voir « Plafonds »).
-- Calcul de `uFogNear` et
-  `uFogFar` (bloc `PostProcess_DoomFog`, structure enregistrée en `14018b0a0` / `14018b260`) à partir
-  du `fogfactor` des SKYDEFS — phase 5.
 - Musique : traitement des événements de boucle MIDI (`FF 7F`) et usage de DOOMSND.DLS — phase 7.
 - Effet exact de `p_fixlineskips` / `compat_collision` — phase 4.
-- Parseurs SKYDEFS / MAPINFO / ANIMDEFS : clés et valeurs par défaut — phases 1 et 5.
+- Sprites « comme Kex » (pas de tampon de profondeur, objets au-dessus du plafond) : à étudier à
+  l'étape qui les traitera (phase 5, facultative).
 
 Pour une nouvelle requête sans refaire l'analyse : relancer Ghidra headless avec
 `-process DOOM64_x64.exe -noanalysis -postScript …` sur le projet `D:\UZDOOM64\ghidra\Doom64Kex`.
