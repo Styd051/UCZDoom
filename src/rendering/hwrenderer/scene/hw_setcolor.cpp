@@ -25,6 +25,11 @@
 
 EXTERN_CVAR(Int, r_distance_cull_type)
 
+// [UZDoom-64] DOOM 64 maps: the fog with the curve of the N64 (DOOM64-RE) instead of the Kex engine's.
+CVAR(Bool, d64_n64fog, false, CVAR_ARCHIVE)
+
+PalEntry D64SceneFlash;	// [UZDoom-64] see hw_drawinfo.h
+
 //==========================================================================
 //
 // set current light color
@@ -169,9 +174,21 @@ void SetFog(FRenderState &state, FLevelLocals* Level, ELightMode lightmode, int 
 	}
 
 	// [UZDoom-64] DOOM 64 maps: the fog of the Kex engine, from the map's sky (d64_sky.cpp), on
-	// everything the scene draws, fullbright or not; black for additive rendering, as above.
-	if (Level->maptype == MAPTYPE_DOOM64 && r_distance_cull_type < 2)
+	// everything the scene draws, fullbright or not, or with the curve of the N64 (d64_n64fog);
+	// black for additive rendering, as above. Before it, the shader adds the screen flash of the
+	// view, as in the Kex engine; not to additive rendering either, which would add it twice.
+	if (Level->maptype == MAPTYPE_DOOM64)
 	{
-		state.SetD64Fog(isadditive ? PalEntry(255, 0, 0, 0) : Level->Doom64FogColor, Level->Doom64FogNear);
+		if (r_distance_cull_type < 2)
+		{
+			const PalEntry color = isadditive ? PalEntry(255, 0, 0, 0) : Level->Doom64FogColor;
+			if (d64_n64fog) state.SetD64Fog(color, Level->Doom64FogFactor, true);
+			else state.SetD64Fog(color, Level->Doom64FogNear);
+		}
+		state.SetD64Flash(isadditive ? PalEntry(0) : D64SceneFlash);
+	}
+	else
+	{
+		state.SetD64Flash(0);
 	}
 }

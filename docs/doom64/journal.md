@@ -4135,3 +4135,75 @@ l'image de rendu. RE (brouillard matériel de la N64), Doom64EX (brouillard d'Op
 **À comparer dans Kex par l'utilisateur** : l'écran-titre (lettres), le brouillard d'une grande
 salle de MAP01 et le brouillard coloré de MAP25 ou MAP17.
 - Test de l'utilisateur : validé (« Test OK », 16/12/2026).
+
+### Étape 5.2b — Flash dans le shader, courbe de brouillard N64 en option (16/12/2026)
+
+**Demande de l'utilisateur** : « lance étape 5.2b », en comparant Kex, Doom64EX, DOOM64-RE, DZDoom,
+DOOM 64 CE et Unseen Evil (ces deux derniers sont des mods, lus en mémoire seulement).
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Étape 5.2b dans UZDoom-64 ») :
+- **Kex** : `doomSceneMain.shader` ajoute le flash après `× couleur` et avant le brouillard. Il est
+  copié dans les sommets des plaques, murs, sols, sprites et de l'arme (`140184e10`, `1401854a0`,
+  `140186e40`, `14018fe90`, `140191220`). Le laser de l'Unmaker (`14018e8d0`) le reçoit aussi. Le
+  ciel (`14018cc80`, shader `doomSimpleNoAlpha`) et l'interface ne le reçoivent pas. Kex n'a pas
+  de courbe de brouillard « N64 ».
+- **RE** : même ordre (combinateur `× shade + ENVIRONMENT`, puis brouillard matériel). Mais le ciel
+  reçoit aussi le flash, et le laser non. Brouillard de `FogNear` à 1 000 sur la profondeur de sa
+  projection (8 à 3 808).
+- **Doom64EX** : combinateur d'OpenGL avant le brouillard. Il touche le monde et l'arme, pas le
+  ciel. L'option `st_flashoverlay` dessine une couche sur l'écran.
+- **DZDoom** : flash dans le shader, lui-même atténué par le brouillard ; l'arme sans brouillard,
+  le ciel sans flash (idées seulement).
+- **CE, Unseen Evil** : couches d'UZDoom sur toute la vue, ciel compris (pour information).
+- Écart RE / Kex (ciel avec flash sur la N64) : on suit Kex.
+
+**Fait**
+- État de rendu : `FRenderState::SetD64Flash` et `uD64Flash` (à la place d'un bloc de remplissage
+  de `StreamData`, même taille), déclarés pour OpenGL, Vulkan et GLES.
+- `main.fp` (OpenGL, Vulkan, GLES) : `frag.rgb += uD64Flash.rgb` après la lumière, avant le
+  brouillard (ordre du shader de Kex, attribution dans le code).
+- `d64_colors.cpp` : `D64_FlashColor`. La vue principale calcule le flash à chaque image
+  (`RenderViewpoint`, `D64SceneFlash`). Ce flash est posé :
+  - par `SetFog` sur tout ce que la scène dessine (sauf le rendu additif) ;
+  - par `DrawPSprite` sur l'arme.
+- Il est remis à 0 :
+  - pour le ciel (`D64_DrawSky`) ;
+  - pour le 2D (`Draw2D`) ;
+  - après la vue principale, et pour les caméras-textures et l'image des sauvegardes.
+- `D64_DrawFlash` (couche 2D de la 3.7c) ne sert plus qu'au rendu logiciel.
+- Option `d64_n64fog` (non par défaut, gardée dans la configuration) : la courbe du brouillard de
+  la N64 au lieu de celle de Kex, avec le même `fogfactor` et la même couleur (mode `-5`, variante
+  `DEF_FOG_D64` 2 en GLES). `Level->Doom64FogFactor` garde le `fogfactor` du ciel, et
+  `d64_skydefs` affiche les distances N64.
+
+**Tests**
+- Compilation : 0 erreur, 0 avertissement.
+- Invulnérabilité sur MAP01 (`d64touch`, gris 128) : le monde et l'arme délavés, le ciel étoilé
+  reste noir, l'interface n'est pas touchée. Même image en OpenGL, Vulkan et GLES : les écarts
+  entre rendus (au plus 17) sont plus petits que ceux qui existent déjà sans flash (au plus 33).
+- Dégâts sur MAP25 (`d64hurt` 40, sans monstres, flash rouge 79) :
+  - les surfaces proches deviennent rouges (× 2 par la luminosité d'écran) ;
+  - la salle lointaine, dans le brouillard bleu-vert, le perd ;
+  - le plafond de ciel bleu-vert n'en reçoit pas ;
+  - l'arme est rougie.
+- Rendu logiciel : le flash reste une couche sur la vue (+ 120 environ partout).
+- Courbe N64 : MAP01 de 469 à 3 808 unités (Kex 252 à 2 519), MAP17 et MAP25 de 296 à 3 808 (Kex
+  150 à 1 504). Brouillard plus fort à mi-distance (fond du couloir de MAP25 : 22 → 58 de
+  vert-bleu), même résultat en OpenGL, Vulkan et GLES.
+- GLES compile ses variantes au premier usage : après avoir changé `d64_n64fog`, il faut quelques
+  tics avant la capture.
+- Configuration de test remise en Vulkan, rendu matériel, `d64_n64fog` à 0.
+- Non-régression (Vulkan) :
+  - `modcheck` OK ; 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - MAP01, MAP02 et MAP05 jouées 900 tics : identiques au pixel à la 5.2a ; MAP12 change (hasard,
+    comme depuis la 4.5b) ;
+  - Strife, SVE et Unseen Evil identiques au pixel ; Doom, Doom II (+ `-fast`), Heretic et CE :
+    écarts habituels ; Hexen : éclair au moment de la capture ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision (`d64_n64fog` n'existe dans aucun mod).
+
+**À comparer dans Kex par l'utilisateur** :
+- un flash de dégâts ou d'invulnérabilité devant une zone de ciel (le ciel ne change pas) et
+  devant une salle lointaine dans le brouillard (le flash s'y perd) ;
+- l'arme, qui prend la couleur du flash ;
+- facultatif : `d64_n64fog 1` dans la console, pour voir la courbe de la N64 (à remettre à 0).
+- Test de l'utilisateur : validé (« Test OK », 16/12/2026).

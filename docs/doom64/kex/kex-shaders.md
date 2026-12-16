@@ -105,8 +105,14 @@ et effets »). Rappel : `smoothstep(a, b, x) = t² × (3 − 2t)` avec `t = clam
 **Portage (étape 5.2a)** : mode de brouillard `-4` du shader principal (`main.fp`, OpenGL et Vulkan ;
 `DEF_FOG_D64` pour GLES), réglé par `FRenderState::SetD64Fog` (`mFogEnabled` = 3) : `uFogDensity`
 porte `uFogNear`, `uFogFar = min(10 × uFogNear, 1)` est calculé dans le shader, la profondeur est
-`pixelpos.w / 3808` et le mélange va vers `uFogColor` après la lumière. Le flash (étape 3) reste
-pour l'instant une couche sur toute la vue (étape 5.2b).
+`pixelpos.w / 3808` et le mélange va vers `uFogColor` après la lumière.
+
+**Portage (étape 5.2b)** : le flash (étape 3 du shader) est une couleur par dessin, `uD64Flash`
+(`FRenderState::SetD64Flash`, à la place d'un bloc de remplissage de `StreamData`), ajoutée à
+`frag.rgb` après la lumière et avant le brouillard, comme `final.rgb += out_flash.rgb`. Elle vaut 0
+pour tout ce qui n'est pas la scène d'une carte Doom 64 (ciel, 2D). Le mode de brouillard `-5`
+(`DEF_FOG_D64` 2 pour GLES) donne en option la courbe du brouillard de la N64 (DOOM64-RE), qui
+n'est pas dans Kex.
 
 Avec `HAS_MRT`, le shader écrit aussi la profondeur et la vélocité de chaque pixel (pour le flou de
 mouvement de Kex) ; sans intérêt pour UZDoom-64.

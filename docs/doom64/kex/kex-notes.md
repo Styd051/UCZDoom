@@ -2582,8 +2582,8 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
   La courbe N64 de RE commence plus loin : 469 pour 985, 296 pour 975.
 - **Ordre** : le flash d'écran est ajouté **avant** le brouillard (shader de la scène). Une
   surface lointaine dans le brouillard perd donc le flash, et le ciel (autre shader) n'a ni
-  brouillard ni flash. UZDoom-64 (3.7c) ajoute le flash en couche sur toute la vue : il passera
-  dans le shader avec le brouillard.
+  brouillard ni flash. UZDoom-64 l'ajoute aussi dans le shader, avant le brouillard, depuis
+  l'étape 5.2b (en couche sur toute la vue de la 3.7c à la 5.2a).
 - **RE** : brouillard matériel de la N64 (`128000 / (1000 − FogNear)`,
   `(128000 − 256 × FogNear) / (1000 − FogNear)`).
 - **Doom64EX** : brouillard linéaire d'OpenGL de `5 / p` à `30 / p` (`p = (1000 − f) / 1000`) s'il
@@ -2640,7 +2640,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 | Feu | 16 niveaux, tic impair, `M_Random` | 8 bits, deux tampons | d'après RE | d'après EX | shader | images précalculées |
 | Images | lignes 128 / 170 / 240 d'un écran de 240, 4 répétitions par tour | idem | idem, ou en dôme | idem | idem | — |
 | Brouillard | `smoothstep` de Kex, profondeur / 3808 | brouillard matériel N64 | linéaire ou exponentiel d'OpenGL | linéaire approché | GZDoom | GZDoom |
-| Flash et brouillard | flash avant le brouillard, pas sur le ciel | flash avant le brouillard | — | additif | — | — |
+| Flash et brouillard | flash avant le brouillard, pas sur le ciel | flash avant le brouillard, ciel compris | flash avant le brouillard, pas sur le ciel | additif, atténué par le brouillard | couches d'UZDoom sur toute la vue | couches d'UZDoom sur toute la vue |
 | Sols liquides | sol opaque + texture suivante à 0xA0 | inversé | comme Kex | comme EX | shader | shader |
 | `cyclepalettes` | palette = image | `texture << 4 \| palette` | `GL_SetNewPalette` | — | animations | — |
 | Transition de fin de carte | aucune trouvée | « melt » puis fondu | option `r_wipe` | `Melt64` | shader facultatif | — |
@@ -2733,6 +2733,57 @@ l'utilisateur).
 même en pleine lumière (noir pour le rendu additif, comme UZDoom) ; mode de brouillard `-4` des
 shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans brouillard. Un
 `fogfactor` de 1 000 ou plus ne donne aucun brouillard.
+
+### Étape 5.2b dans UZDoom-64 : flash dans le shader, courbe N64 en option (16/12/2026)
+**Revérifié dans Kex** :
+- `doomSceneMain.shader` : `final.rgb += glow / 255`, `final *= couleur`, puis
+  `final.rgb += out_flash.rgb`, puis le brouillard (`mix` vers sa couleur). Le flash ne touche
+  pas l'alpha.
+- La valeur du flash (`1405415b8`, choisie à chaque tic par `140197240`) est copiée dans les
+  sommets :
+  - des plaques (`140184e10`) ;
+  - des murs (`1401854a0`) ;
+  - des sols (`140186e40`) ;
+  - des sprites (`14018fe90`) ;
+  - de l'arme (`140191220`).
+- Le laser de l'Unmaker (`14018e8d0`) remplit les sommets que `14018fe90` a déjà préparés avec le
+  flash, sans toucher à ce champ : il reçoit donc le flash aussi.
+- Le ciel (`14018cc80`, shader `doomSimpleNoAlpha` : `texture × couleur`) ne reçoit pas de flash,
+  ni l'interface.
+- Rien dans Kex pour une courbe de brouillard « N64 » : c'est une option d'UZDoom-64, prise de RE.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Où le flash est ajouté | shader de la scène, après `× couleur`, avant le brouillard | combinateur (`G_CC_D64COMB08` : `× shade + ENVIRONMENT`), avant le brouillard du mélangeur | combinateur d'OpenGL (unité 2, `GL_ADD`), avant le brouillard d'OpenGL ; option `st_flashoverlay` : couche sur l'écran | shader, après la lumière ; le flash lui-même atténué par le brouillard (`uBlendMode` 1) | couches d'UZDoom par-dessus la vue (`GetBlend` des bonus) | couches d'UZDoom ; vert du BFG par `screen.Dim` |
+| Ce qui le reçoit | murs, plaques, sols, sprites, laser, arme | murs, sols, sprites, arme, et le **ciel** (`COMB09` à `COMB14`) ; pas le laser (`COMB16`) | murs, sols, sprites, arme ; pas le ciel | murs, sols, sprites, décalques, arme (mode 2, sans brouillard) ; pas le ciel | toute la vue, ciel compris | toute la vue, ciel compris |
+| Courbe du brouillard | `smoothstep` (étape 5.2a) | brouillard matériel : de `FogNear` à 1 000 sur la profondeur `z / w` de sa projection (8 à 3 808) | linéaire ou exponentiel d'OpenGL | linéaire approché | GZDoom | GZDoom |
+
+- **Courbe N64** (RE `r_main.c`) : la projection `guFrustum(…, 8, 3808)` donne
+  `z / w = 3816 / 3800 − 60928 / (3800 × profondeur)` ; le brouillard matériel
+  (`128000 / (1000 − FogNear)`, `(128000 − 256 × FogNear) / (1000 − FogNear)`) vaut
+  `(500 × z / w + 500 − FogNear) / (1000 − FogNear)`, borné à 0..1. Il commence à
+  `60928 / (7616 − 7,6 × FogNear)` unités (469 pour 985, 296 pour 975, 1 128 pour 995) et devient
+  plein à 3 808. La N64 le calcule par sommet ; UZDoom-64 le calcule par pixel.
+
+**Fait** :
+- `FRenderState::SetD64Flash` : une couleur par dessin (`uD64Flash`, à la place d'un des blocs de
+  remplissage de `StreamData`, sans changer sa taille), ajoutée par `main.fp` (OpenGL, Vulkan,
+  GLES) après la lumière et avant le brouillard, à 0 pour tout le reste.
+- `D64_FlashColor` (`d64_colors.cpp`) : la couleur de `PlayerPawn.D64FlashColor`, calculée à chaque
+  image pour la vue principale (`RenderViewpoint`, `D64SceneFlash`).
+- Ce flash est posé :
+  - par `SetFog` sur tout ce que la scène dessine (murs, plaques, sols, sprites, laser,
+    décalques), sauf le rendu additif, qui l'ajouterait deux fois ;
+  - par `DrawPSprite` sur l'arme.
+- Remis à 0 :
+  - pour le ciel (`D64_DrawSky`) ;
+  - pour le 2D (`Draw2D`) ;
+  - après la vue principale ;
+  - pour les caméras-textures et l'image des sauvegardes.
+- La couche 2D de la 3.7c ne sert plus qu'au rendu logiciel, qui n'a pas ce shader.
+- Option `d64_n64fog` (0 par défaut) : la courbe N64 ci-dessus à la place de celle de Kex (mode de
+  brouillard `-5`, variante `DEF_FOG_D64 2` en GLES), avec le même `fogfactor` et la même couleur.
+  `d64_skydefs` affiche ses distances.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

@@ -254,7 +254,7 @@ public:
 	bool fogEnabled;
 	bool fogEquationRadial;
 	bool colouredFog;
-	bool d64Fog;	// [UZDoom-64] the fog of the DOOM 64 Kex engine
+	int d64Fog;	// [UZDoom-64] DOOM 64 fog: 1 = the Kex engine's, 2 = with the curve of the N64
 	bool doDesaturate;
 	bool dynLightsMod;
 	bool dynLightsSub;
@@ -333,6 +333,7 @@ public: class ShaderVariantData
 		FBufferedUniformPE muObjectColor2;
 		FBufferedUniformPE muAddColor;
 		FBufferedUniformPE muTextureBlendColor;
+		FBufferedUniformPE muD64Flash;	// [UZDoom-64] DOOM 64 screen flash
 		FBufferedUniformPE muTextureModulateColor;
 		FBufferedUniformPE muTextureAddColor;
 		FUniform4f muGlowBottomColor;
@@ -425,7 +426,7 @@ public:
 		tag |= (flavour.paletteInterpolate & 1) << 24;
 		tag |= ((flavour.texFlags >> 4) & 3) << 25;	// [UZDoom-64] TEXF_MirrorS, TEXF_MirrorT
 		tag |= ((flavour.texFlags >> 6) & 1) << 27;	// [UZDoom-64] TEXF_D64Nightmare
-		tag |= (flavour.d64Fog & 1) << 28;	// [UZDoom-64] DOOM 64 fog
+		tag |= (flavour.d64Fog & 3) << 28;	// [UZDoom-64] DOOM 64 fog
 
 		return tag;
 	}

@@ -362,10 +362,12 @@ feu 17).
 - **Flashs d'écran additifs** [RE] [Ghidra] : invulnérabilité (128, 128, 128) ; BFG vert
   décroissant ; dégâts rouge (RE ≤ 144, Kex ≤ 160 ; compteur de Kex + 2 × dégâts, ≤ 100) ; berserk
   ≤ 32 ; combinaison anti-radiation (0, 32, 4) ; ramassages (10n, 10n, n), n = (compteur + 8) / 8,
-  compteur + 4 par objet. Ajoutés à toute la vue 3D avant la luminosité d'écran, qui n'est pas
-  appliquée pendant le flash d'invulnérabilité (vue délavée mais lisible). UZDoom-64 :
-  `PlayerPawn.D64FlashColor` et `D64_DrawFlash` (étape 3.7c), à la place des voiles d'UZDoom pour
-  les joueurs `D64PHYSICS`.
+  compteur + 4 par objet. Kex les ajoute dans le shader de la scène, après `× couleur` et avant le
+  brouillard : murs, plaques, sols, sprites (laser compris) et arme, mais pas le ciel ni
+  l'interface. La luminosité d'écran s'applique ensuite, sauf pendant le flash d'invulnérabilité
+  (vue délavée mais lisible). UZDoom-64 : `PlayerPawn.D64FlashColor` (étape 3.7c), à la place des
+  voiles d'UZDoom pour les joueurs `D64PHYSICS` ; ajouté par le shader comme dans Kex depuis
+  l'étape 5.2b (`uD64Flash`), en couche sur la vue avec le rendu logiciel.
 - **Murs** : sans BLENDING, couleur « objets » ; avec BLENDING, couleur haute au plafond avant et
   basse au sol avant, interpolées par section sauf BLENDFULL* ; INVERSEBLEND inverse la section haute.
 - **Sprites et arme** : couleur « objets », ou blanc s'ils sont en pleine lumière.
@@ -378,9 +380,11 @@ feu 17).
   gris `min(r, 1) × 255` couvre l'écran avec le mélange `couleur_écran × gris + couleur_écran`, soit
   **× (1 + r)** (deux passes au-delà de 1) ; par défaut, l'image 3D est donc **deux fois plus
   claire** (saturée à 255).
-- **Brouillard** (UZDoom-64 : formule de Kex, étape 5.2a) : noir, « FogNear » 985 (ciel E : 975, couleur (48, 16, 8) ; ciel G : 995 ; ciel H :
+- **Brouillard** (UZDoom-64 : formule de Kex, étape 5.2a ; courbe N64 en option `d64_n64fog`,
+  étape 5.2b) : noir, « FogNear » 985 (ciel E : 975, couleur (48, 16, 8) ; ciel G : 995 ; ciel H :
   975, couleur (0, 64, 64)). Courbe N64 :
-  `f = clamp(((1.004211 − 16.0337 / z) × 500 + 500 − FogNear) / (1000 − FogNear), 0, 1)`, plein à 3808.
+  `f = clamp(((1.004211 − 16.0337 / z) × 500 + 500 − FogNear) / (1000 − FogNear), 0, 1)`, plein à 3808
+  (projection de RE de 8 à 3 808 ; début à 469 unités pour 985, 296 pour 975, 1 128 pour 995).
   **Kex** [données] : `f = smoothstep(near, far, −z_vue / zFar)` sur la profondeur plane, puis
   `mix(couleur, brouillard, f)`, alpha conservé ; couleur = clé `fogcolor` des SKYDEFS ;
   `near = 2 × fogfactor / ((1000 − fogfactor) × (1000 + fogfactor))`, `far = min(10 × near, 1)`,

@@ -315,6 +315,7 @@ bool FShader::Load(const char * name, const char * vert_prog_lump, const char * 
 		uniform vec4 uTextureModulateColor;
 		uniform vec4 uTextureAddColor;
 		uniform vec4 uFogColor;
+		uniform vec4 uD64Flash;	// [UZDoom-64] DOOM 64 screen flash
 		uniform float uDesaturationFactor;
 		uniform float uInterpolationFactor;
 
@@ -741,6 +742,7 @@ bool FShader::Load(const char * name, const char * vert_prog_lump, const char * 
 	muTextureAddColor.Init(hShader, "uTextureAddColor");
 	muTextureModulateColor.Init(hShader, "uTextureModulateColor");
 	muTextureBlendColor.Init(hShader, "uTextureBlendColor");
+	muD64Flash.Init(hShader, "uD64Flash");	// [UZDoom-64]
 	muTimer.Init(hShader, "timer");
 
 	lights_index = glGetUniformLocation(hShader, "lights");

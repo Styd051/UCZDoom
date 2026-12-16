@@ -44,6 +44,8 @@
 #include "sc_man.h"
 #include "texturemanager.h"
 
+EXTERN_CVAR(Bool, d64_n64fog)
+
 static TArray<FDoom64SkyDef> Doom64SkyDefs;
 
 //==========================================================================
@@ -222,5 +224,10 @@ CCMD(d64_skydefs)
 			Level->Doom64SkyHigh.d & 0xffffff, Level->Doom64SkyLow.d & 0xffffff, D64_MRandomIndex());
 		Printf("D64SKY fog near %.6f (%.0f to %.0f units) colour %06x\n", Level->Doom64FogNear,
 			Level->Doom64FogNear * 3808, min(Level->Doom64FogNear * 10.f, 1.f) * 3808, Level->Doom64FogColor.d & 0xffffff);
+		// The curve of the N64: hardware fog from FogNear to 1000 of the depth that its projection
+		// (near 8, far 3808) gives in 0..1000, that is from 60928 / (7616 - 7.6 FogNear) units.
+		const float f = Level->Doom64FogFactor;
+		Printf("D64SKY fog n64 factor %.0f (%.0f to 3808 units) d64_n64fog %d\n", f,
+			f < 1000 ? 60928.f / (7616.f - 7.6f * f) : 3808.f, int(d64_n64fog));
 	}
 }

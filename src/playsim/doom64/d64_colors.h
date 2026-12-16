@@ -38,9 +38,14 @@ void D64_RestoreColors(FLevelLocals *Level);
 // Starts the fade-in of the light at the beginning of a DOOM 64 map.
 void D64_StartFadeIn(FLevelLocals *Level);
 
-// Adds the Kex engine's flash colour (pickups, damage, power-ups) of a player
-// with D64PHYSICS to the 3D view. Called once the view is drawn, before the
-// display brightness.
+// The Kex engine's flash colour (pickups, damage, power-ups) of a player with
+// D64PHYSICS, 0 for none. The hardware renderer adds it to the scene in the
+// shader, before the fog (hw_setcolor.cpp, D64SceneFlash).
+PalEntry D64_FlashColor(player_t *player);
+
+// Adds that flash colour to the 3D view drawn by the software renderer, which
+// has no such shader. Called once the view is drawn, before the display
+// brightness.
 void D64_DrawFlash(F2DDrawer *drawer, player_t *player);
 
 // Brightens the 3D view like the Kex engine's display brightness setting.

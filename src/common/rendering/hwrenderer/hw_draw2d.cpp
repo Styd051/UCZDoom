@@ -85,6 +85,7 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 	vb.UploadData(&vertices[0], vertices.Size(), &indices[0], indices.Size());
 	state.SetVertexBuffer(&vb);
 	state.EnableFog(false);
+	state.SetD64Flash(0);	// [UZDoom-64] no DOOM 64 screen flash on 2D
 
 	for(auto &cmd : commands)
 	{

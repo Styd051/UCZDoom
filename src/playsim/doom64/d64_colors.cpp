@@ -58,6 +58,7 @@
 #include "dthinker.h"
 #include "actor.h"
 #include "d_player.h"
+#include "d_main.h"
 #include "vm.h"
 
 // The light amplification visor's factor (0 without the visor).
@@ -342,31 +343,50 @@ DEFINE_ACTION_FUNCTION(AActor, D64SetInfraredFactor)
 
 //==========================================================================
 //
-// D64_DrawFlash
+// D64_FlashColor
 //
-// The Kex engine adds a colour to every pixel of the 3D view (its scene
-// shader: texel x colour + flash), chosen each tic by 140197240 from the
-// player's state (PlayerPawn.D64FlashColor in ZScript). Drawn here as an
-// additive layer over the view, before the display brightness, which
-// brightens it too as in the Kex engine.
+// The Kex engine adds a colour to the scene it draws (walls, switch plates,
+// floors, sprites with the Unmaker's laser, and the weapon, not the sky), in
+// its scene shader after the colour and before the fog: texel x colour +
+// flash. It is chosen each tic by 140197240 from the player's state
+// (PlayerPawn.D64FlashColor in ZScript).
 //
 //==========================================================================
 
-void D64_DrawFlash(F2DDrawer *drawer, player_t *player)
+PalEntry D64_FlashColor(player_t *player)
 {
-	if (player == nullptr || player->mo == nullptr || !(player->mo->flags9 & MF9_D64PHYSICS)) return;
+	if (player == nullptr || player->mo == nullptr || !(player->mo->flags9 & MF9_D64PHYSICS)) return 0;
 
 	// No flash while the view comes from a camera (Kex engine 140197240, player flag 0x10).
-	if (D64_ViewFromCamera(player)) return;
+	if (D64_ViewFromCamera(player)) return 0;
 
 	PalEntry color = 0;
 	IFVM(PlayerPawn, D64FlashColor)
 	{
 		color = CallVM<int>(func, player->mo);
 	}
+	if ((color.d & 0xffffff) == 0) return 0;
+	return PalEntry(255, color.r, color.g, color.b);
+}
+
+//==========================================================================
+//
+// D64_DrawFlash
+//
+// The software renderer has no shader to add the flash before the fog: there,
+// an additive layer over the view, before the display brightness, which
+// brightens it too as in the Kex engine.
+//
+//==========================================================================
+
+void D64_DrawFlash(F2DDrawer *drawer, player_t *player)
+{
+	if (V_IsHardwareRenderer()) return;	// added by the shader (D64SceneFlash)
+
+	const PalEntry color = D64_FlashColor(player);
 	if ((color.d & 0xffffff) == 0) return;
 
-	drawer->AddColorOnlyQuad(0, 0, drawer->GetWidth(), drawer->GetHeight(), PalEntry(255, color.r, color.g, color.b), &LegacyRenderStyles[STYLE_Add]);
+	drawer->AddColorOnlyQuad(0, 0, drawer->GetWidth(), drawer->GetHeight(), color, &LegacyRenderStyles[STYLE_Add]);
 }
 
 //==========================================================================

@@ -574,6 +574,7 @@ public:
 	int Doom64ThunderTics = 0;				// countdown of the lightning (- 2 a tic)
 	int Doom64ThunderFlash = 0;				// flash of the current lightning (0 to 6)
 	float Doom64FogNear = 0;				// start of the fog, in 1/3808 of the depth (the end is 10 times further, at most 1)
+	float Doom64FogFactor = 985;			// the sky's fogfactor (FogNear of DOOM64-RE), for the curve of the N64 (d64_n64fog)
 	PalEntry Doom64FogColor = 0;			// colour of the fog (the sky's)
 
 	// Maintain single and multi player starting spots.

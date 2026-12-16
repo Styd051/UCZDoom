@@ -378,3 +378,7 @@ bool CheckFog(FLevelLocals* Level, sector_t* frontsector, sector_t* backsector, 
 void SetColor(FRenderState& state, FLevelLocals* Level, ELightMode lightmode, int sectorlightlevel, int rellight, bool fullbright, const FColormap& cm, float alpha, bool weapon = false);
 void SetShaderLight(FRenderState& state, FLevelLocals* Level, float level, float olight);
 void SetFog(FRenderState& state, FLevelLocals* Level, ELightMode lightmode, int lightlevel, int rellight, bool fullbright, const FColormap* cmap, bool isadditive);
+
+// [UZDoom-64] The DOOM 64 screen flash of the main view (D64_FlashColor), set for each frame by
+// RenderViewpoint and added by the shader to the scene: SetFog, DrawPSprite.
+extern PalEntry D64SceneFlash;

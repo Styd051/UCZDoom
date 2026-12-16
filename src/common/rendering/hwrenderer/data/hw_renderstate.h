@@ -218,7 +218,8 @@ struct StreamData
 
 	FVector4 uDetailParms;
 	FVector4 uNpotEmulation;
-	FVector4 padding1, padding2, padding3;
+	FVector4PalEntry uD64Flash;	// [UZDoom-64] DOOM 64 screen flash (was padding1: same size)
+	FVector4 padding2, padding3;
 };
 
 class FRenderState
@@ -328,6 +329,7 @@ public:
 #ifdef NPOT_EMULATION
 		mStreamData.uNpotEmulation = { 0,0,0,0 };
 #endif
+		mStreamData.uD64Flash = 0;	// [UZDoom-64]
 		mModelMatrix.loadIdentity();
 		mTextureMatrix.loadIdentity();
 		ClearClipSplit();
@@ -574,14 +576,22 @@ public:
 		mStreamData.uTextureBlendColor.SetFlt(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
 	}
 
-	// [UZDoom-64] The fog of the DOOM 64 Kex engine: smoothstep from nearz to min(10 nearz, 1) of
-	// the depth / 3808, towards the colour c (fog mode 3, shader fog -4).
-	void SetD64Fog(PalEntry c, float nearz)
+	// [UZDoom-64] The fog of the DOOM 64 Kex engine: smoothstep from parm to min(10 parm, 1) of
+	// the depth / 3808, towards the colour c (fog mode 3, shader fog -4). With n64, the curve of
+	// the N64 hardware fog instead, parm being the sky's fog factor (fog mode 4, shader fog -5).
+	void SetD64Fog(PalEntry c, float parm, bool n64 = false)
 	{
-		mFogEnabled = 3;
+		mFogEnabled = n64 ? 4 : 3;
 		mFogColor = c;
 		mStreamData.uFogColor = mFogColor;
-		mLightParms[2] = nearz;
+		mLightParms[2] = parm;
+	}
+
+	// [UZDoom-64] The DOOM 64 screen flash, added by the shader after the colour and before the
+	// fog, like the scene shader of the Kex engine. Zero (no flash) for everything else.
+	void SetD64Flash(PalEntry c)
+	{
+		mStreamData.uD64Flash = PalEntry(0, c.r, c.g, c.b);
 	}
 
 	void SetFog(PalEntry c, float d)

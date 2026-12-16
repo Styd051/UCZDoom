@@ -906,6 +906,15 @@ void main()
 			fogdist = pixelpos.w;
 			fogfactor = uFogDensity >= 1.0 ? 1.0 : 1.0 - smoothstep(uFogDensity, min(uFogDensity * 10.0, 1.0), pixelpos.w / 3808.0);
 		}
+		else if (uFogEnabled == -5)
+		{
+			// [UZDoom-64] The DOOM 64 fog with the curve of the N64 (option d64_n64fog): the hardware
+			// fog that DOOM64-RE sets from FogNear to 1000 (r_main.c), on the depth that its projection
+			// (near 8, far 3808) gives in -1..1; uFogDensity is the sky's fog factor (FogNear).
+			fogdist = pixelpos.w;
+			float zndc = 3816.0 / 3800.0 - 60928.0 / (3800.0 * max(pixelpos.w, 1.0));
+			fogfactor = uFogDensity >= 1000.0 ? 1.0 : 1.0 - clamp((zndc * 500.0 + 500.0 - uFogDensity) / (1000.0 - uFogDensity), 0.0, 1.0);
+		}
 		else if (uFogEnabled != 0)
 		{
 			if (uFogEnabled == 1 || uFogEnabled == -1)
@@ -929,6 +938,11 @@ void main()
 		if ((uTextureMode & 0xffff) != 7)
 		{
 			frag = getLightColor(material, fogdist, fogfactor);
+
+			// [UZDoom-64] The DOOM 64 screen flash, added after the colour and before the fog like in the
+			// scene shader of the Kex engine (doomSceneMain.shader: final.rgb += out_flash.rgb); zero
+			// for everything else.
+			frag.rgb += uD64Flash.rgb;
 
 			//
 			// colored fog

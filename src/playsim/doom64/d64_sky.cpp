@@ -175,6 +175,7 @@ void D64_ResetSky(FLevelLocals *Level)
 	// 10 times further, at most 1 (the shader takes min). A fogfactor of 1000 or more leaves no fog.
 	const double f = sky != nullptr ? sky->FogFactor : 985;
 	Level->Doom64FogNear = f < 1000 ? float(max(2 * f / ((1000 - f) * (1000 + f)), 1e-6)) : 2.f;
+	Level->Doom64FogFactor = float(f);	// the N64 curve (d64_n64fog): hardware fog from f to 1000
 	Level->Doom64FogColor = sky != nullptr ? PalEntry(255, sky->FogColor.r, sky->FogColor.g, sky->FogColor.b) : PalEntry(255, 0, 0, 0);
 }
 

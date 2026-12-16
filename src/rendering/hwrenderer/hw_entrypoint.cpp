@@ -41,6 +41,7 @@
 #include "hwrenderer/scene/hw_clipper.h"
 #include "hwrenderer/scene/hw_portal.h"
 #include "hwrenderer/scene/hw_d64sky.h"
+#include "d64_colors.h"
 #include "hw_vrmodes.h"
 
 EXTERN_CVAR(Bool, cl_capfps)
@@ -106,6 +107,9 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 		camera->Level->Doom64SkyVisible = false;
 		D64_RefreshSkyTextures();
 	}
+	// [UZDoom-64] The DOOM 64 screen flash of the console player, added by the shader to the scene
+	// of the main view (SetFog, DrawPSprite); none on camera textures and save pictures.
+	D64SceneFlash = mainview && toscreen && camera->Level->maptype == MAPTYPE_DOOM64 ? D64_FlashColor(&players[consoleplayer]) : PalEntry(0);
 
 	if (mainview && toscreen && !(camera->Level->flags3 & LEVEL3_NOSHADOWMAP) && camera->Level->HasDynamicLights && gl_light_shadowmap && screen->allowSSBO() && (screen->hwcaps & RFL_SHADER_STORAGE_BUFFER))
 	{
@@ -193,6 +197,8 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 		if (eyeCount - eye_ix > 1)
 			screen->NextEye(eyeCount);
 	}
+	D64SceneFlash = 0;	// [UZDoom-64]
+	RenderState.SetD64Flash(0);
 
 	return mainvp.sector;
 }

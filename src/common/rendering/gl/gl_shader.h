@@ -246,6 +246,7 @@ class FShader
 	FBufferedUniformPE muTextureBlendColor;
 	FBufferedUniformPE muTextureModulateColor;
 	FBufferedUniformPE muTextureAddColor;
+	FBufferedUniformPE muD64Flash;	// [UZDoom-64] DOOM 64 screen flash
 	FUniform4f muGlowBottomColor;
 	FUniform4f muGlowTopColor;
 	FUniform4f muGlowBottomPlane;

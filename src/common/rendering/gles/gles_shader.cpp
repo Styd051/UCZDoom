@@ -289,6 +289,7 @@ bool FShader::Load(const char * name, const char * vert_prog_lump_, const char *
 		uniform vec4 uTextureModulateColor;
 		uniform vec4 uTextureAddColor;
 		uniform vec4 uFogColor;
+		uniform vec4 uD64Flash;	// [UZDoom-64] DOOM 64 screen flash
 		uniform float uDesaturationFactor;
 		uniform float uInterpolationFactor;
 
@@ -605,6 +606,7 @@ bool FShader::Load(const char * name, const char * vert_prog_lump_, const char *
 	shaderData->muTextureAddColor.Init(shaderData->hShader, "uTextureAddColor");
 	shaderData->muTextureModulateColor.Init(shaderData->hShader, "uTextureModulateColor");
 	shaderData->muTextureBlendColor.Init(shaderData->hShader, "uTextureBlendColor");
+	shaderData->muD64Flash.Init(shaderData->hShader, "uD64Flash");	// [UZDoom-64]
 	shaderData->muTimer.Init(shaderData->hShader, "timer");
 #ifdef NPOT_EMULATION
 	shaderData->muNpotEmulation.Init(shaderData->hShader, "uNpotEmulation");
