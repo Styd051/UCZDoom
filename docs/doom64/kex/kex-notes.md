@@ -2516,6 +2516,14 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
   (`R_RenderWall` : `texture != 16`). C'est le bord de MAP33 (24 murs, `0x201`), que la caméra du
   titre, à 9 000 puis 20 000 unités de haut, voit tout autour des lettres ; 16 cartes de l'IWAD en
   ont (54 dans MAP31). La 2.2 le croyait noir.
+- **Sols et plafonds transparents** : `140186e40` charge leurs textures en gardant la transparence
+  (dernier argument de `140183d30` = 0, contre 1 pour le milieu des murs). Un sol `BLANK` est donc
+  invisible et montre le ciel du fond, et les grilles `C88` et `CASFL28` (47 % de pixels
+  transparents) sont ajourées. Dans MAP33, la macro 3 de Doom Builder (index 2) copie avec le 223 le
+  sol `BLANK` du secteur 45 (tag 14) sur le secteur 1 (tag 12, `CASF104`) : le logo EVIL se voit
+  autour des lettres (comparaison de l'utilisateur avec Kex, 16/12/2026). Sols `BLANK` : MAP33,
+  MAP37 (2) ; `C88` : MAP20, MAP35, MAP37 ; `CASFL28` : un plafond de MAP16 ; `SFLATAR` (2 pixels
+  transparents) : MAP02, MAP08.
 - **Nuages** (`cloud`) :
   - d'abord un dégradé : haut `highcolor` × 2, bas `lowcolor` × 2 (octets sans saturation) ;
   - puis CLOUD (64 × 64, gris) × `basecolor`, à l'**alpha 0x60** (96 / 255), mélangé par-dessus
@@ -2654,6 +2662,14 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
   corrigée par `140183ab0`).
 - **Pas encore** : nuages et éclairs (5.1b), feu (5.1c) : ces ciels restent noirs ; l'image qui
   suit le chargement n'est pas sautée (sans effet visible).
+
+### Étape 5.1a-bis dans UZDoom-64 (16/12/2026)
+- Un sol ou un plafond `BLANK` n'a plus de texture (`D64_PlaneTexture`) : UZDoom ne le dessine pas
+  et le ciel du fond se voit ; le 223 copie ce « sans texture ».
+- Les sols et plafonds transparents des cartes Doom 64 passent dans la liste masquée d'UZDoom
+  (`HWDrawInfo::AddFlat`, test alpha), comme ses sols 3D : leurs trous ne sont plus noirs.
+- Les lettres du titre sont plus sombres dans Kex que chez nous : sans doute le brouillard (ciel
+  `F_SKYG`, `fogfactor` 995, caméra à plus de 9 000 unités), à voir à l'étape 5.2.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

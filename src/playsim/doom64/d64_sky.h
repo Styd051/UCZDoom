@@ -21,7 +21,8 @@
 struct FLevelLocals;
 
 // Texture of a floor or ceiling from its DOOM 64 texture list entry: the
-// map's sky entry is the sky (skyflatnum), every other entry its own flat.
+// map's sky entry is the sky (skyflatnum), BLANK no texture (the plane is
+// not drawn), every other entry its own flat.
 FTextureID D64_PlaneTexture(FLevelLocals *Level, unsigned index);
 
 // The sky effects start again, at the start of a map and when a game is

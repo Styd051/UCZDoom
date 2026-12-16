@@ -122,7 +122,8 @@ void HWDrawInfo::AddFlat(HWFlat *flat, bool fog)
 	}
 	else //if (flat->hacktype != SSRF_FLOODHACK) // The flood hack may later need different treatment but with the current setup can go into the existing render list.
 	{
-		bool masked = flat->texture->isMasked() && ((flat->renderflags&SSRF_RENDER3DPLANES) || flat->stack);
+		// [UZDoom-64] The Kex engine draws the floors and ceilings of DOOM 64 maps with their transparency (grates).
+		bool masked = flat->texture->isMasked() && ((flat->renderflags&SSRF_RENDER3DPLANES) || flat->stack || Level->maptype == MAPTYPE_DOOM64);
 		list = masked ? GLDL_MASKEDFLATS : GLDL_PLAINFLATS;
 	}
 	auto newflat = drawlists[list].NewFlat();

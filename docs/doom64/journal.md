@@ -3986,3 +3986,27 @@ Doom64EX : même dessin, logo dessiné à sa taille en (63, 25) et 254 qui réus
 **À comparer dans Kex par l'utilisateur** : l'écran-titre (étoiles, logo EVIL qui apparaît derrière
 les lettres DOOM), le ciel étoilé de MAP01, un ciel vide (MAP25).
 - Test de l'utilisateur : validé (« Test OK », 15/12/2026).
+
+### Étape 5.1a-bis — Sols et plafonds transparents (16/12/2026)
+
+Demandée par l'utilisateur avant la 5.1b : sur l'écran-titre, un rectangle noir cachait le logo
+EVIL autour des lettres DOOM, alors que Kex montre le logo entier (captures comparées). Il a trouvé
+la cause dans Doom Builder 64 : la macro 3 copie par le 223 (« Sector_CopyTextures(12, 14) ») le
+sol `BLANK` du secteur 45 sur le secteur 1 (`CASF104`).
+
+**Vérifié dans Kex** : `140186e40` charge les textures des sols et plafonds en gardant leur
+transparence (contrairement au milieu des murs) ; un sol `BLANK` est invisible.
+
+**Fait** : `D64_PlaneTexture` donne « sans texture » à `BLANK` (UZDoom ne dessine pas le plan) ;
+les sols transparents des cartes Doom 64 vont dans la liste masquée d'UZDoom (grilles `C88`,
+`CASFL28`).
+
+**Tests** : MAP33 : secteur 1 `CASF104` puis sans texture après la macro ; logo EVIL entier derrière
+les lettres, sur les étoiles ; MAP37 : sols `BLANK` des secteurs 59 et 67 sans texture, plafond en
+grille dessiné. Compilation sans avertissement. Non-régression (Vulkan) : 40 cartes, 61 cartes de
+DOOM64RR sans erreur ; MAP01, MAP02, MAP05 identiques au pixel à la 5.1a, MAP12 non reproductible ;
+Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, SVE, Unseen Evil, CE : écarts habituels ;
+sélecteur et noms OK.
+
+**Noté pour la 5.2** : les lettres du titre sont plus sombres dans Kex (brouillard probable).
+- Test de l'utilisateur : validé (« Test OK », 16/12/2026).

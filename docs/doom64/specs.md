@@ -406,7 +406,9 @@ feu 17).
   qui est derrière (le plus souvent le ciel, dessiné en fond). Le milieu d'une ligne à une face est
   toujours dessiné en mode opaque, sauf `BLANK`, que le décodeur ne rend jamais opaque
   (`140183ab0`) : il reste invisible et laisse voir le ciel du fond, comme sur la N64 (RE ne dessine
-  jamais `BLANK`) ; la 2.2 le donnait noir à tort (corrigé à l'étape 5.1a). Celui d'une ligne double face seulement avec
+  jamais `BLANK`) ; la 2.2 le donnait noir à tort (corrigé à l'étape 5.1a). Les sols et plafonds
+  gardent leur transparence (`140186e40`) : un sol `BLANK` est invisible (titre MAP33, MAP37), les
+  grilles `C88` et `CASFL28` sont ajourées (fait à l'étape 5.1a-bis). Celui d'une ligne double face seulement avec
   DRAWMASKED et s'il n'est pas `BLANK`. Le haut et le bas sont opaques, sauf si la ligne a
   DRAWMASKED ou un milieu `BLANK` (et pas `?`) ; les pixels transparents d'une texture opaque
   donnent la couleur 0 de sa palette (noire pour les 18 textures concernées).

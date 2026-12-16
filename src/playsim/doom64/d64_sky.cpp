@@ -23,6 +23,7 @@
 */
 
 #include "d64_sky.h"
+#include "d64_copies.h"
 #include "d64_skydefs.h"
 #include "d64_textures.h"
 #include "g_levellocals.h"
@@ -37,6 +38,10 @@
 FTextureID D64_PlaneTexture(FLevelLocals *Level, unsigned index)
 {
 	if (int(index) == Level->Doom64SkyIndex) return skyflatnum;
+	// The Kex engine draws floors and ceilings with their transparency (140186e40): BLANK, fully
+	// transparent, shows what lies behind, the sky drawn behind the view. Without a texture,
+	// UZDoom does not draw the plane.
+	if (index == D64_TEX_BLANK) return FNullTextureID();
 	return Doom64Textures.Texture(index);
 }
 
