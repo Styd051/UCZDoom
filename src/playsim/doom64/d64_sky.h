@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <stdint.h>
 #include "textureid.h"
 
 struct FLevelLocals;
@@ -35,6 +36,11 @@ void D64_SkyTicker(FLevelLocals *Level);
 
 // Offsets of the clouds, in pictures (for the renderer).
 void D64_GetCloudOffsets(float &x, float &y);
+
+// The fire of the burning skies: 64 x 64 levels from 0 to 15, row 0 at the
+// top; and whether it moved since the last call (for the renderer).
+const uint8_t *D64_FirePixels();
+bool D64_TakeFireChanged();
 
 // Special 254: starts the fade-in of the sky's background picture (the
 // logo of the title map); the special fails, as in the Kex engine.

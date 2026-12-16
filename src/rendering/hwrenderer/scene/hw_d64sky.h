@@ -24,3 +24,7 @@ class FRenderState;
 // ('background', before the scene), so that the void shows it too; the sky
 // portal draws it again where the sky surfaces are, and marks it as seen.
 bool D64_DrawSky(HWDrawInfo *di, FRenderState &state, bool background);
+
+// At the start of a frame: the textures of the sky that changed (the fire)
+// are sent again to the GPU.
+void D64_RefreshSkyTextures();

@@ -445,7 +445,9 @@ feu 17).
   (`d64_skydefs.cpp`, `d64_sky.cpp`, `hw_d64sky.cpp`) ; nuages et éclairs à l'étape 5.1b (plan en
   perspective 74°, du haut de l'écran à l'horizon ; défilement selon la vue ; éclairs tirés par
   `M_Random`, sons `SFX_113` / `SFX_114`) ; images du ciel toujours lissées comme dans Kex (modes
-  `CLAMP_LINEAR…`, quel que soit le filtrage choisi) ; feu : 5.1c.
+  `CLAMP_LINEAR…`, quel que soit le filtrage choisi) ; feu à l'étape 5.1c (lump FIRE à 16 niveaux,
+  propagation un tic sur deux avec `M_Random` et la table du hasard, moitié haute de l'écran avec un
+  dégradé des couleurs haute et basse).
 - **Transition** : RE : « melt » teinté de rouge sur 40 px, puis fondu de 248 à 0 par pas de 8.
   Kex : aucune transition de fin de carte trouvée (à confirmer en jeu, phase 6).
 - **Objets nightmare** [Ghidra] : silhouette verte calculée pixel par pixel (HSV : teinte 0,35556,

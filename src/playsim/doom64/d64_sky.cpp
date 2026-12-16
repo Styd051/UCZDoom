@@ -23,8 +23,12 @@
 ** (14018b9e0): a countdown from 180, - 2 a tic; then sound 81 or 82
 ** (M_Random), and 6 flashes that add 8 to the red and green of the
 ** gradient colours, then take it back, each (M_Random & 7) + 1 tics apart;
-** then ((M_Random & 7) + 1) x 60 before the next. Written for UZDoom: no
-** code is copied.
+** then ((M_Random & 7) + 1) x 60 before the next. Fire (14018b360,
+** 14018b5f0): the FIRE lump, each pixel shifted right by 4 (16 levels),
+** spreads up on every odd tic of the map: one M_Random draw gives a place in
+** the random table, then each lit pixel reads the table two by two and
+** goes up one row, (1 - (r & 3)) columns aside, losing (r & 1). Written for
+** UZDoom: no code is copied.
 **
 */
 
@@ -34,7 +38,9 @@
 #include "d64_random.h"
 #include "d64_textures.h"
 #include "d_player.h"
+#include "filesystem.h"
 #include "g_levellocals.h"
+#include "m_png.h"
 #include "r_sky.h"
 #include "s_sound.h"
 
@@ -47,6 +53,80 @@ void D64_GetCloudOffsets(float &x, float &y)
 {
 	x = CloudOffsetX / 4096.f;
 	y = CloudOffsetY / 4096.f;
+}
+
+// The fire of the burning skies: 64 x 64 levels from 0 to 15, row 0 at the top. Like the Kex
+// engine's, one for the whole game, set up again with each map.
+static uint8_t Fire[64 * 64];
+static bool FireChanged;
+
+const uint8_t *D64_FirePixels()
+{
+	return Fire;
+}
+
+bool D64_TakeFireChanged()
+{
+	const bool changed = FireChanged;
+	FireChanged = false;
+	return changed;
+}
+
+// The palette indices of the FIRE lump (a paletted PNG of 64 x 64), shifted right by 4.
+static void D64_StartFire()
+{
+	memset(Fire, 0, sizeof(Fire));
+	FireChanged = true;
+	const int lump = fileSystem.CheckNumForName("FIRE", FileSys::ns_global);
+	if (lump < 0) return;
+
+	auto data = fileSystem.ReadFile(lump);
+	const uint8_t *p = data.bytes();
+	const size_t size = data.size();
+	static const uint8_t signature[8] = { 137, 'P', 'N', 'G', 13, 10, 26, 10 };
+	if (size < 33 || memcmp(p, signature, 8) || memcmp(p + 12, "IHDR", 4)) return;
+	auto be32 = [&](size_t at) { return uint32_t(p[at] << 24 | p[at + 1] << 16 | p[at + 2] << 8 | p[at + 3]); };
+	const uint8_t bitdepth = p[24], colortype = p[25], interlace = p[28];
+	if (be32(16) != 64 || be32(20) != 64 || colortype != 3 || (bitdepth != 4 && bitdepth != 8) || interlace > 1) return;
+
+	for (size_t pos = 8; pos + 8 <= size; pos += 12 + be32(pos))
+	{
+		if (memcmp(p + pos + 4, "IDAT", 4)) continue;
+		auto reader = fileSystem.OpenFileReader(lump);
+		reader.Seek(long(pos + 8), FileSys::FileReader::SeekSet);
+		if (M_ReadIDAT(reader, Fire, 64, 64, 64, bitdepth, colortype, interlace, be32(pos)))
+		{
+			for (auto &pixel : Fire) pixel >>= 4;
+		}
+		else
+		{
+			memset(Fire, 0, sizeof(Fire));
+		}
+		return;
+	}
+}
+
+static void D64_SpreadFire()
+{
+	int place = D64_MRandom();
+	for (int x = 0; x < 64; x++)
+	{
+		for (int y = 1; y < 64; y++)
+		{
+			const uint8_t level = Fire[y * 64 + x];
+			if (level == 0)
+			{
+				Fire[(y - 1) * 64 + x] = 0;
+			}
+			else
+			{
+				const int r = D64_RandomTableValue(place);
+				place = (place + 2) & 0xff;
+				Fire[(y - 1) * 64 + ((x - (r & 3) + 1) & 63)] = uint8_t(level - (r & 1));
+			}
+		}
+	}
+	FireChanged = true;
 }
 
 // Sine of Doom's fine angles (8192 a turn) in 16.16, as the table of the Kex engine (filled when it
@@ -88,6 +168,7 @@ void D64_ResetSky(FLevelLocals *Level)
 	const FDoom64SkyDef *sky = D64_FindSkyDef(Level->Doom64SkyIndex);
 	Level->Doom64SkyHigh = sky != nullptr ? sky->HighColor : PalEntry(0);
 	Level->Doom64SkyLow = sky != nullptr ? sky->LowColor : PalEntry(0);
+	if (sky != nullptr && (sky->Flags & D64_SKY_FIRE)) D64_StartFire();
 }
 
 //==========================================================================
@@ -151,6 +232,9 @@ void D64_SkyTicker(FLevelLocals *Level)
 		CloudOffsetY = ((D64_FineSine(angle) >> 13) + CloudOffsetY) & 0x3fff;
 		if (sky->Flags & D64_SKY_THUNDER) D64_ThunderTicker(Level);
 	}
+
+	// The fire spreads on the odd tics of the map (the Kex engine counts this tic already).
+	if ((sky->Flags & D64_SKY_FIRE) && ((Level->maptime + 1) & 1)) D64_SpreadFire();
 
 	if ((sky->Flags & D64_SKY_FADEINBACKGROUND) && Level->Doom64SkyFadeOn)
 	{

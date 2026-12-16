@@ -33,7 +33,11 @@
 **   by the drift of d64_sky.cpp; lightning changes the gradient colours.
 ** The Kex engine creates the sky pictures filtered smoothly (mode 2 of
 ** 1400a23e0, from 140184280), whatever r_filtering says: they use the
-** CLAMP_LINEAR samplers. Fire (step 5.1c) is not drawn yet.
+** CLAMP_LINEAR samplers.
+** - "fire" (14018c8d0): the fire of d64_sky.cpp in greys, over the top
+**   half of the screen (rows 0 to 120), 240 x aspect / 64 repeats across,
+**   16 a turn (u = -angle / 22.5 degrees), v from 0.01 to 1, times a
+**   gradient from the high colour (top) to the low colour (row 120).
 ** Written for UZDoom: no code is copied.
 **
 */
@@ -208,6 +212,42 @@ static void SkyClouds(HWDrawInfo *di, FRenderState &state, const FDoom64SkyDef *
 
 //==========================================================================
 //
+// The burning sky: the texture D64FIRE, sent again to the GPU at the start
+// of each frame after the fire moved (D64_RefreshSkyTextures).
+//
+//==========================================================================
+
+static FTextureID D64FireTexture()
+{
+	return TexMan.CheckForTexture("D64FIRE", ETextureType::Override);
+}
+
+void D64_RefreshSkyTextures()
+{
+	if (!D64_TakeFireChanged()) return;
+	auto tex = TexMan.GetGameTexture(D64FireTexture(), false);
+	if (tex != nullptr) tex->CleanHardwareData();
+}
+
+static void SkyFire(FRenderState &state, float width, const FDoom64SkyDef *sky, double yaw)
+{
+	auto tex = TexMan.GetGameTexture(D64FireTexture(), false);
+	if (tex == nullptr || !tex->isValid()) return;
+
+	double u0 = -yaw / 22.5;
+	u0 -= floor(u0);
+
+	state.SetObjectColor(sky->HighColor);
+	state.SetObjectColor2(PalEntry(255, sky->LowColor.r, sky->LowColor.g, sky->LowColor.b));
+	state.SetGradientPlanes(FVector4(0, 0, 1, 0), FVector4(0, 0, 1, D64_SKYROWS / 2));
+	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR_Y, 0, -1, nullptr);
+	SkyQuad(state, 0, 0, width, D64_SKYROWS / 2, float(u0), 0.01f, float(u0) + width / 64.f, 1.f);
+	state.SetObjectColor(0xffffffff);
+	state.SetObjectColor2(0);
+}
+
+//==========================================================================
+//
 // D64_DrawSky
 //
 //==========================================================================
@@ -266,6 +306,11 @@ bool D64_DrawSky(HWDrawInfo *di, FRenderState &state, bool background)
 		{
 			SkyPicture(state, width, sky->PicTexture, 128.f, yaw);
 		}
+	}
+
+	if (sky->Flags & D64_SKY_FIRE)
+	{
+		SkyFire(state, width, sky, yaw);
 	}
 
 	if (sky->BackPicTexture.isValid())

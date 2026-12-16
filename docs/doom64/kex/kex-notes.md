@@ -2701,6 +2701,27 @@ les images nettes de l'intermission le mode 1. Le réglage `r_filtering` ne touc
 3 points du shader du monde : le ciel est toujours lissé. UZDoom-64 ajoute pour cela quatre modes
 d'échantillonnage `CLAMP_LINEAR…` (OpenGL, Vulkan, GLES), utilisés par le ciel seulement.
 
+### Étape 5.1c dans UZDoom-64 : ciel de feu (16/12/2026)
+**Revérifié dans Kex** (décompilation, constantes lues dans l'exécutable) :
+- `14018b360` (au chargement d'une carte ou d'une partie, par `14018d260`) : index de la palette du
+  lump FIRE (PNG 8 bits de 64 × 64) décalés de 4 bits (16 niveaux) ; palette grise `i × 16`, opaque.
+- `14018b5f0` (dans `P_Ticker`, quand le ciel était vu et que le temps de la carte, déjà augmenté
+  de 1, est impair ; temps remis à 0 par `14017eb30`, gardé par les sauvegardes) : un tirage de
+  `M_Random` donne une place `s` dans la table du hasard ; colonnes de gauche à droite, lignes 1 à
+  63 de haut en bas : pixel nul → la ligne du dessus, même colonne, devient 0 ; sinon
+  `r = table[s]`, `s += 2`, et la ligne du dessus reçoit, à la colonne `(x − (r & 3) + 1) & 63`,
+  le niveau moins `r & 1`.
+- `14018cc80` remplit chaque image une texture 64 × 64 avec la palette ; `14018c8d0` la dessine
+  sur la moitié haute de l'écran (lignes 0 à 120 de 240), `u` de `−angle / 2^28` (16 répétitions
+  par tour) sur `240 × rapport / 64`, `v` de 0,01 à 1, couleurs par sommet haute (en haut) et
+  basse (ligne 120) du ciel (pas les couleurs de travail des éclairs), mélange `SRC_ALPHA`.
+- Filtrage de la texture du feu : créée par un pointeur que je n'ai pas retrouvé ; lissée comme
+  les autres images du ciel (à confirmer par la comparaison avec Kex).
+**Fait** : feu dans `d64_sky.cpp` (lecture des index bruts du PNG par `M_ReadIDAT`), texture
+procédurale `D64FIRE` (`d64_textures.cpp`), renvoyée à la carte graphique au début de chaque image
+où le feu a bougé (`D64_RefreshSkyTextures`, `hw_entrypoint.cpp`), dessin dans `hw_d64sky.cpp`
+(dégradé par les plans de dégradé du shader).
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des

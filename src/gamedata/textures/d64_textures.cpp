@@ -21,6 +21,8 @@
 */
 
 #include "d64_textures.h"
+#include "bitmap.h"
+#include "d64_sky.h"
 #include "c_dispatch.h"
 #include "filesystem.h"
 #include "gi.h"
@@ -31,6 +33,37 @@
 #include "textures.h"
 
 FImageSource *PNGImage_TryCreate(FileReader &data, int lumpnum);
+
+//==========================================================================
+//
+// D64FIRE: the fire of the burning skies (d64_sky.cpp), 64 x 64, in greys
+// level x 16, opaque, as the Kex engine shows it. Read again each time the
+// renderer drops its copy (hw_d64sky.cpp).
+//
+//==========================================================================
+
+class FDoom64FireTexture : public FTexture
+{
+public:
+	FDoom64FireTexture()
+	{
+		SetSize(64, 64);
+	}
+
+	FBitmap GetBgraBitmap(const PalEntry *remap, int *trans) override
+	{
+		const uint8_t *fire = D64_FirePixels();
+		FBitmap bitmap;
+		bitmap.Create(64, 64);
+		uint32_t *pixels = (uint32_t *)bitmap.GetPixels();
+		for (int i = 0; i < 64 * 64; i++)
+		{
+			const uint8_t grey = uint8_t(fire[i] << 4);
+			pixels[i] = PalEntry(255, grey, grey, grey);
+		}
+		return bitmap;
+	}
+};
 
 FDoom64Textures Doom64Textures;
 
@@ -202,6 +235,7 @@ void FDoom64Textures::Init()
 			TexMan.AddGameTexture(MakeGameTexture(new FImageTexture(image), "D64SKY", ETextureType::Flat));
 		}
 	}
+	TexMan.AddGameTexture(MakeGameTexture(new FDoom64FireTexture(), "D64FIRE", ETextureType::Override));
 }
 
 //==========================================================================

@@ -4059,3 +4059,38 @@ DOOM64RR sans erreur ; MAP01 ne change que dans la fenêtre de ciel, MAP02 et MA
 pixel, MAP12 change (nuages lissés) ; autres jeux : écarts habituels, CE, SVE et Unseen Evil
 identiques au pixel ; sélecteur et noms OK.
 - Test de l'utilisateur : validé (« Test OK », 16/12/2026).
+
+### Étape 5.1c — Ciel de feu (16/12/2026)
+
+Demandée par l'utilisateur (« tu peux passer à l'étape 5.1c ciel de feu »).
+
+**Revérifié dans Kex** (décompilation, constantes lues dans l'exécutable) : départ `14018b360`,
+propagation `14018b5f0`, texture et palette dans `14018cc80`, dessin `14018c8d0`, tic `14017f4c0`
+(temps de la carte remis à 0 par `14017eb30`). Détail dans les notes Kex, « Étape 5.1c dans
+UZDoom-64 ». RE (feu 8 bits, deux tampons), Doom64EX (d'après RE), DZDoom, CE et Unseen Evil : voir
+l'analyse de la phase 5. Non trouvé : la création de la texture du feu dans Kex (par un pointeur) ;
+le feu est lissé comme les autres images du ciel, à confirmer en comparant avec Kex.
+
+**Fait**
+- `d64_sky.cpp` : feu de 64 × 64 (index bruts du PNG FIRE lus par `M_ReadIDAT`, décalés de 4 bits),
+  remis au départ au chargement d'une carte ou d'une partie, propagé comme Kex aux tics impairs
+  de la carte quand le ciel était vu (un tirage de `M_Random`, puis la table du hasard de 2 en 2).
+- `d64_textures.cpp` : texture procédurale `D64FIRE` (gris niveau × 16), renvoyée à la carte
+  graphique au début de chaque image où le feu a bougé (`D64_RefreshSkyTextures`).
+- `hw_d64sky.cpp` : moitié haute de l'écran, 16 répétitions par tour, dégradé de la couleur haute à
+  la couleur basse du ciel.
+
+**Tests**
+- MAP22 et MAP23 : l'index de `M_Random` avance d'un tous les deux tics quand le ciel est vu (29
+  puis 30 après 60 tics) ; MAP32 : ciel invisible au départ, le feu ne bouge pas.
+- Captures : feu vert de MAP23, qui bouge entre deux captures, en Vulkan, OpenGL et GLES
+  (configuration de test remise en Vulkan).
+- Compilation : 0 erreur, 0 avertissement.
+- Non-régression (Vulkan) : `modcheck` ; 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01,
+  MAP02, MAP05 jouées 900 tics identiques au pixel à la 5.1b ; MAP12 non reproductible (déjà noté) ;
+  Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, CE : écarts habituels ; SVE et Unseen Evil
+  identiques au pixel ; sélecteur et noms OK.
+
+**À comparer dans Kex par l'utilisateur** : le feu de MAP23 (vert) et d'une carte à ciel `F_SKYD`
+(rouge-orangé, MAP22, MAP24, MAP28), y compris son lissage.
+- Test de l'utilisateur : validé (« Test OK », 16/12/2026).
