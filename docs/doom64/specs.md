@@ -378,7 +378,7 @@ feu 17).
   gris `min(r, 1) × 255` couvre l'écran avec le mélange `couleur_écran × gris + couleur_écran`, soit
   **× (1 + r)** (deux passes au-delà de 1) ; par défaut, l'image 3D est donc **deux fois plus
   claire** (saturée à 255).
-- **Brouillard** : noir, « FogNear » 985 (ciel E : 975, couleur (48, 16, 8) ; ciel G : 995 ; ciel H :
+- **Brouillard** (UZDoom-64 : formule de Kex, étape 5.2a) : noir, « FogNear » 985 (ciel E : 975, couleur (48, 16, 8) ; ciel G : 995 ; ciel H :
   975, couleur (0, 64, 64)). Courbe N64 :
   `f = clamp(((1.004211 − 16.0337 / z) × 500 + 500 − FogNear) / (1000 − FogNear), 0, 1)`, plein à 3808.
   **Kex** [données] : `f = smoothstep(near, far, −z_vue / zFar)` sur la profondeur plane, puis

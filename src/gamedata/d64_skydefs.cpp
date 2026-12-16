@@ -220,5 +220,7 @@ CCMD(d64_skydefs)
 		Printf("D64SKY clouds offset %d %d thunder tics %d flash %d high %06x low %06x mrandom %d\n",
 			int(offx * 4096), int(offy * 4096), Level->Doom64ThunderTics, Level->Doom64ThunderFlash,
 			Level->Doom64SkyHigh.d & 0xffffff, Level->Doom64SkyLow.d & 0xffffff, D64_MRandomIndex());
+		Printf("D64SKY fog near %.6f (%.0f to %.0f units) colour %06x\n", Level->Doom64FogNear,
+			Level->Doom64FogNear * 3808, min(Level->Doom64FogNear * 10.f, 1.f) * 3808, Level->Doom64FogColor.d & 0xffffff);
 	}
 }

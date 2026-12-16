@@ -169,6 +169,13 @@ void D64_ResetSky(FLevelLocals *Level)
 	Level->Doom64SkyHigh = sky != nullptr ? sky->HighColor : PalEntry(0);
 	Level->Doom64SkyLow = sky != nullptr ? sky->LowColor : PalEntry(0);
 	if (sky != nullptr && (sky->Flags & D64_SKY_FIRE)) D64_StartFire();
+
+	// The fog of the Kex engine (14018a830): the sky's fogfactor f (985 without a sky) and fog
+	// colour (black without a sky); start 2f / ((1000 - f)(1000 + f)) of the depth / 3808, end
+	// 10 times further, at most 1 (the shader takes min). A fogfactor of 1000 or more leaves no fog.
+	const double f = sky != nullptr ? sky->FogFactor : 985;
+	Level->Doom64FogNear = f < 1000 ? float(max(2 * f / ((1000 - f) * (1000 + f)), 1e-6)) : 2.f;
+	Level->Doom64FogColor = sky != nullptr ? PalEntry(255, sky->FogColor.r, sky->FogColor.g, sky->FogColor.b) : PalEntry(255, 0, 0, 0);
 }
 
 //==========================================================================

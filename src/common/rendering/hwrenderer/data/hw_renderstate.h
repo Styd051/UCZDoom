@@ -574,6 +574,16 @@ public:
 		mStreamData.uTextureBlendColor.SetFlt(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
 	}
 
+	// [UZDoom-64] The fog of the DOOM 64 Kex engine: smoothstep from nearz to min(10 nearz, 1) of
+	// the depth / 3808, towards the colour c (fog mode 3, shader fog -4).
+	void SetD64Fog(PalEntry c, float nearz)
+	{
+		mFogEnabled = 3;
+		mFogColor = c;
+		mStreamData.uFogColor = mFogColor;
+		mLightParms[2] = nearz;
+	}
+
 	void SetFog(PalEntry c, float d)
 	{
 		const float LOG2E = 1.442692f;	// = 1/log(2)

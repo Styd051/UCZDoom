@@ -102,6 +102,12 @@ possible jusqu'à l'écriture finale. RE décrit une saturation à cette étape 
 le brouillard va de 252 à 2 520 unités (détail dans [kex-notes.md](kex-notes.md), « Ciels, brouillard
 et effets »). Rappel : `smoothstep(a, b, x) = t² × (3 − 2t)` avec `t = clamp((x − a) / (b − a), 0, 1)`.
 
+**Portage (étape 5.2a)** : mode de brouillard `-4` du shader principal (`main.fp`, OpenGL et Vulkan ;
+`DEF_FOG_D64` pour GLES), réglé par `FRenderState::SetD64Fog` (`mFogEnabled` = 3) : `uFogDensity`
+porte `uFogNear`, `uFogFar = min(10 × uFogNear, 1)` est calculé dans le shader, la profondeur est
+`pixelpos.w / 3808` et le mélange va vers `uFogColor` après la lumière. Le flash (étape 3) reste
+pour l'instant une couche sur toute la vue (étape 5.2b).
+
 Avec `HAS_MRT`, le shader écrit aussi la profondeur et la vélocité de chaque pixel (pour le flou de
 mouvement de Kex) ; sans intérêt pour UZDoom-64.
 

@@ -4094,3 +4094,44 @@ le feu est lissé comme les autres images du ciel, à confirmer en comparant ave
 **À comparer dans Kex par l'utilisateur** : le feu de MAP23 (vert) et d'une carte à ciel `F_SKYD`
 (rouge-orangé, MAP22, MAP24, MAP28), y compris son lissage.
 - Test de l'utilisateur : validé (« Test OK », 16/12/2026).
+
+### Étape 5.2 — Brouillard et flash : découpage (16/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 5.2 »). Découpée en deux : **5.2a** le brouillard de Kex
+dans les shaders ; **5.2b** le flash d'écran déplacé dans le shader, avant le brouillard (il faut
+un réglage de plus dans les trois rendus), et la courbe N64 en option.
+
+### Étape 5.2a — Brouillard de Kex (16/12/2026)
+
+**Revérifié dans Kex** : formule `14018a830` (notes Kex, « Brouillard ») et plan lointain 3 808
+(`140189330`) ; `14018a6d0`, qui reçoit le drapeau `fadeinbackground`, ne règle que la taille de
+l'image de rendu. RE (brouillard matériel de la N64), Doom64EX (brouillard d'OpenGL), DZDoom
+(linéaire approché), CE et Unseen Evil (brouillards de GZDoom) : voir l'analyse de la phase 5.
+
+**Fait**
+- `d64_sky.cpp` : début du brouillard `2f / ((1000 − f)(1000 + f))` et couleur, tirés du ciel de la
+  carte (985 et noir sans ciel), dans le niveau ; un `fogfactor` de 1 000 ou plus ne donne aucun
+  brouillard.
+- `hw_setcolor.cpp` : `SetFog` applique ce brouillard à tout ce que la scène dessine dans une carte
+  Doom 64, même en pleine lumière (noir pour le rendu additif) ; le ciel reste sans brouillard.
+- Shaders : mode de brouillard `-4` (`main.fp`, OpenGL et Vulkan) et variante `DEF_FOG_D64` (GLES),
+  `smoothstep` de Kex sur `pixelpos.w / 3808`, réglé par `FRenderState::SetD64Fog` ; formule du
+  shader de Kex (GPL v2+, Samuel Villarreal, attribution dans le code).
+- `d64_skydefs` affiche le brouillard de la carte.
+
+**Tests**
+- Distances : MAP01 252 à 2 519 (noir), MAP17 et MAP25 150 à 1 504 (`301008`, `004040`), MAP33 760
+  à 3 808 : comme le tableau des notes.
+- Captures : fond du couloir de MAP25 dans le brouillard bleu-vert ; lettres DOOM du titre
+  assombries comme sur la capture Kex de l'utilisateur ; même rendu en OpenGL, Vulkan et GLES
+  (configuration de test remise en Vulkan).
+- Compilation : 0 erreur, 0 avertissement.
+- Non-régression (Vulkan) : `modcheck` ; 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01,
+  MAP02, MAP05 et MAP12 jouées 900 tics changent (brouillard ; au plus 17 de différence de couleur
+  sur MAP01) ; Strife, SVE et Unseen Evil identiques au pixel ; Doom, Doom II (+ `-fast`), Heretic,
+  CE : écarts habituels ; Hexen : autre classe tirée au hasard et éclair au moment de la capture ;
+  sélecteur et noms OK.
+
+**À comparer dans Kex par l'utilisateur** : l'écran-titre (lettres), le brouillard d'une grande
+salle de MAP01 et le brouillard coloré de MAP25 ou MAP17.
+- Test de l'utilisateur : validé (« Test OK », 16/12/2026).

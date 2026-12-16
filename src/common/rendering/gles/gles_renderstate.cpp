@@ -160,9 +160,14 @@ bool FGLRenderState::ApplyShader()
 	flavour.fogEnabled = false;
 	flavour.colouredFog = false;
 
+	flavour.d64Fog = false;
 	if (mFogEnabled)
 	{
-		if (mFogEnabled == 2)
+		if (mFogEnabled == 3)
+		{
+			flavour.d64Fog = true;	// [UZDoom-64] the fog of the DOOM 64 Kex engine (SetD64Fog)
+		}
+		else if (mFogEnabled == 2)
 		{
 			flavour.twoDFog = true;
 		}

@@ -167,4 +167,11 @@ void SetFog(FRenderState &state, FLevelLocals* Level, ELightMode lightmode, int 
 			state.SetSoftLightLevel(255);
 		}
 	}
+
+	// [UZDoom-64] DOOM 64 maps: the fog of the Kex engine, from the map's sky (d64_sky.cpp), on
+	// everything the scene draws, fullbright or not; black for additive rendering, as above.
+	if (Level->maptype == MAPTYPE_DOOM64 && r_distance_cull_type < 2)
+	{
+		state.SetD64Fog(isadditive ? PalEntry(255, 0, 0, 0) : Level->Doom64FogColor, Level->Doom64FogNear);
+	}
 }

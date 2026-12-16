@@ -357,7 +357,11 @@ void VkRenderState::ApplyPushConstants()
 	int fogset = 0;
 	if (mFogEnabled)
 	{
-		if (mFogEnabled == 2)
+		if (mFogEnabled == 3)
+		{
+			fogset = -4;	// [UZDoom-64] the fog of the DOOM 64 Kex engine (SetD64Fog)
+		}
+		else if (mFogEnabled == 2)
 		{
 			fogset = -3;	// 2D rendering with 'foggy' overlay.
 		}

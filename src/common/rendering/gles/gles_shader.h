@@ -254,6 +254,7 @@ public:
 	bool fogEnabled;
 	bool fogEquationRadial;
 	bool colouredFog;
+	bool d64Fog;	// [UZDoom-64] the fog of the DOOM 64 Kex engine
 	bool doDesaturate;
 	bool dynLightsMod;
 	bool dynLightsSub;
@@ -424,6 +425,7 @@ public:
 		tag |= (flavour.paletteInterpolate & 1) << 24;
 		tag |= ((flavour.texFlags >> 4) & 3) << 25;	// [UZDoom-64] TEXF_MirrorS, TEXF_MirrorT
 		tag |= ((flavour.texFlags >> 6) & 1) << 27;	// [UZDoom-64] TEXF_D64Nightmare
+		tag |= (flavour.d64Fog & 1) << 28;	// [UZDoom-64] DOOM 64 fog
 
 		return tag;
 	}

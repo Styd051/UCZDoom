@@ -2722,6 +2722,18 @@ procédurale `D64FIRE` (`d64_textures.cpp`), renvoyée à la carte graphique au 
 où le feu a bougé (`D64_RefreshSkyTextures`, `hw_entrypoint.cpp`), dessin dans `hw_d64sky.cpp`
 (dégradé par les plans de dégradé du shader).
 
+### Étape 5.2a dans UZDoom-64 : brouillard (16/12/2026)
+**Revérifié dans Kex** : `14018a830` (formule ci-dessus, « Brouillard ») ; `14018a6d0`, qui reçoit
+le drapeau `fadeinbackground`, règle seulement la taille de l'image de rendu (pas le brouillard).
+Sur le titre, Kex ne dessine rien au-delà de son plan lointain (3 808) : les lettres sont donc
+dans le brouillard du ciel `F_SKYG` (995, de 760 à 3 808), ce qui les assombrit (capture de
+l'utilisateur).
+**Fait** : `Level->Doom64FogNear` et `Doom64FogColor` calculés avec le ciel (`D64_ResetSky`) ;
+`SetFog` (`hw_setcolor.cpp`) les applique à tout ce que la scène dessine dans une carte Doom 64,
+même en pleine lumière (noir pour le rendu additif, comme UZDoom) ; mode de brouillard `-4` des
+shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans brouillard. Un
+`fogfactor` de 1 000 ou plus ne donne aucun brouillard.
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des

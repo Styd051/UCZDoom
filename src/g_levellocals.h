@@ -573,6 +573,8 @@ public:
 	PalEntry Doom64SkyHigh = 0, Doom64SkyLow = 0;	// colours of the cloud gradient, changed by the lightning
 	int Doom64ThunderTics = 0;				// countdown of the lightning (- 2 a tic)
 	int Doom64ThunderFlash = 0;				// flash of the current lightning (0 to 6)
+	float Doom64FogNear = 0;				// start of the fog, in 1/3808 of the depth (the end is 10 times further, at most 1)
+	PalEntry Doom64FogColor = 0;			// colour of the fog (the sky's)
 
 	// Maintain single and multi player starting spots.
 	TArray<FPlayerStart> deathmatchstarts;

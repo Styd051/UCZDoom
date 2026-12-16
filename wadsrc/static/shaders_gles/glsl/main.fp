@@ -544,7 +544,15 @@ void main()
 		//
 		// calculate fog factor
 		//
-		#if (DEF_FOG_ENABLED == 1)
+		#if (DEF_FOG_D64 == 1)
+		{
+			// [UZDoom-64] The fog of the DOOM 64 Kex engine (progs/doomSceneMain.shader of Doom64.kpf,
+			// Copyright (C) 2015-2019 Samuel Villarreal, GNU GPL version 2 or later): smoothstep on the
+			// planar depth over its far plane, 3808, from uFogDensity to min(10 uFogDensity, 1).
+			fogdist = pixelpos.w;
+			fogfactor = uFogDensity >= 1.0 ? 1.0 : 1.0 - smoothstep(uFogDensity, min(uFogDensity * 10.0, 1.0), pixelpos.w / 3808.0);
+		}
+		#elif (DEF_FOG_ENABLED == 1)
 		{
 			#if (DEF_FOG_RADIAL == 0)
 				fogdist = max(16.0, pixelpos.w);
@@ -570,7 +578,7 @@ void main()
 			//
 			// colored fog
 			//
-			#if (DEF_FOG_ENABLED == 1) && (DEF_FOG_COLOURED == 1)
+			#if ((DEF_FOG_ENABLED == 1) && (DEF_FOG_COLOURED == 1)) || (DEF_FOG_D64 == 1)
 			{
 				frag = applyFog(frag, fogfactor);
 			}
