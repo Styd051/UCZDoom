@@ -4207,3 +4207,72 @@ DOOM 64 CE et Unseen Evil (ces deux derniers sont des mods, lus en mémoire seul
 - l'arme, qui prend la couleur du flash ;
 - facultatif : `d64_n64fog 1` dans la console, pour voir la courbe de la N64 (à remettre à 0).
 - Test de l'utilisateur : validé (« Test OK », 16/12/2026).
+
+### Correction avant la 5.3 — Le ciel ne cache plus la géométrie (16/12/2026)
+
+**Signalé par l'utilisateur** (captures UZDoom-64 / Kex, avant de lancer la 5.3) :
+- MAP01 : au départ, au-dessus des quatre plateformes volantes du trou du plafond, le ciel cache
+  le rebord du trou ;
+- MAP09 : les quatre piliers du centre s'arrêtent à mi-hauteur ;
+- MAP31 : sur le pont de poutres, le mur grillagé du fond est coupé en haut et en bas.
+
+Kex, Doom64EX et la N64 montrent toute cette géométrie. L'utilisateur pensait que la texture
+`BLANK` était en cause. Ce n'est pas le cas : MAP01 n'a aucun côté `BLANK`.
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Correction avant la 5.3 ») :
+- **Kex** :
+  - le ciel n'est qu'un fond, dessiné si un sous-secteur parcouru a un sol ou un plafond de ciel
+    (`R_Subsector` `140182090`) ;
+  - sections haute et basse à pleine hauteur (`1401854a0`) ;
+  - occlusion (`R_AddLine` `140181e30`) : aucune avec `0x200` / `0x400` ou si l'un des quatre plans
+    est le ciel, sinon ligne fermée, sans regarder les textures.
+- **Doom64EX** : même chose (`R_AddClipLine`, `R_Generate…SegPlane`, `bRenderSky`).
+- **RE** : fond ; sections à pleine hauteur ; occlusion sans la règle du ciel.
+- **DZDoom** : portails de ciel, aplatis par le drapeau de secteur `sky_hack_console`, et drapeau
+  de ligne `no_occlusion` (idées seulement).
+- **CE** : `drawfullheight` sur toutes les lignes, `noskywalls` posé ligne par ligne par son propre
+  post-traitement. **Unseen Evil** : sans objet (cartes de Doom II).
+- **Cause dans UZDoom-64** :
+  - les murs de ciel d'UZDoom (`SkyNormal`, `SkyTop`, `SkyBottom`), dessinés comme des portails
+    jusqu'à ± 32 768, masquaient tout ce qui était derrière eux. Exemple : MAP01, lignes 408 à
+    417, au-dessus des plateformes ;
+  - les sections étaient coupées au plafond ou au sol avant. Exemple : MAP09, piliers du
+    secteur 24, hauts de 520, coupés à 256, le plafond de ciel de la cour ;
+  - l'occlusion d'UZDoom ne suivait pas celle de Kex. Sur les 40 cartes : 611 lignes fermées
+    touchent un ciel, et 95 lignes à une face portent `0x200` / `0x400`.
+
+**Fait**
+- `HWWall::SkyPlane` (`hw_sky.cpp`) : plus de portail de ciel dans une carte Doom 64. Le ciel
+  n'est plus que le fond de la 5.1a.
+- `HWDrawInfo::DoSubsector` (`hw_bsp.cpp`) : `Doom64SkyVisible` posé comme `140182090`. Le crochet
+  de `HWSkyPortal::DrawContents` est retiré (`hw_skyportal.cpp` revient à l'amont), et
+  `D64_DrawSky` n'a plus que le dessin du fond.
+- `D64_TranslateLineFlags` : `ML_DRAWFULLHEIGHT` sur toutes les lignes.
+- `D64_CheckClip` (`hw_fakeflat.cpp`) : règle d'occlusion de Kex, appelée par `hw_CheckClip` pour
+  une carte Doom 64 et par les lignes à une face de `HWDrawInfo::AddLine`.
+
+**Tests**
+- Compilation : 0 erreur, 0 avertissement.
+- Captures avant / après, aux vues de l'utilisateur (événement `d64place` du mod de test) :
+  - MAP01 au départ : le rebord du trou se voit au-dessus des plateformes, comme dans Kex ;
+  - MAP09 depuis la cour (nord-ouest et nord) : piliers entiers jusqu'en haut de l'écran ;
+  - MAP31 sur le pont (secteur 149) : mur du fond entier, en haut et en bas.
+- Même géométrie en OpenGL, Vulkan et GLES. Les écarts restants viennent des sprites animés et des
+  nuages.
+- Ciel vu (`d64_skydefs`) :
+  - `visible 0` face à un mur de MAP01 (ligne 762), `1` face au trou ;
+  - nuages de MAP12 qui défilent, éclairs (tirages `M_Random`) ;
+  - fondu du titre MAP33 à 255 après 1 500 tics.
+- Configuration de test : Vulkan, rendu matériel.
+- Non-régression (Vulkan) :
+  - `modcheck` OK ; 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP02 et MAP05 identiques au pixel à la 5.2b ; MAP01 ne change que dans le trou du
+    plafond (la correction) ; MAP12 change (hasard, comme depuis la 4.5b) ;
+  - Strife, SVE et Unseen Evil identiques au pixel. Doom, Doom II (+ `-fast`), Heretic et CE :
+    écarts habituels. Hexen : éclair au moment de la capture ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À comparer dans Kex par l'utilisateur** : les trois vues de ses captures (MAP01, MAP09, MAP31).
+- Test de l'utilisateur : validé (16/12/2026). MAP01, MAP09 et MAP31 rendent comme dans Kex.
+  Il a aussi vu sur MAP31 que le ciel coupe le haut de deux poutres volantes. Sa capture de Kex au
+  même endroit montre exactement le même défaut : c'est le rendu de Kex, gardé tel quel.

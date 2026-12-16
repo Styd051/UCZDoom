@@ -406,7 +406,10 @@ feu 17).
   DRAWMASKED et se répète verticalement sur toute l'ouverture.
 - **Sections de mur** (Kex, `1401854a0`) [Ghidra] : haut dessiné si le plafond arrière est plus bas,
   sauf si les deux plafonds sont des ciels ; bas si le sol arrière est plus haut (sans exception pour
-  le ciel). Une section dont la texture est l'entrée 1 (`BLANK`) **n'est pas dessinée** : on voit ce
+  le ciel). Les deux sont **à pleine hauteur** (haut : du plafond avant au plafond arrière ; bas :
+  du sol arrière au sol avant), jamais coupées par l'autre plan du secteur avant, ce qui se voit
+  au-dessus d'un plafond de ciel (piliers de MAP09) ; UZDoom-64 pose `ML_DRAWFULLHEIGHT` depuis la
+  correction faite avant la 5.3. Une section dont la texture est l'entrée 1 (`BLANK`) **n'est pas dessinée** : on voit ce
   qui est derrière (le plus souvent le ciel, dessiné en fond). Le milieu d'une ligne à une face est
   toujours dessiné en mode opaque, sauf `BLANK`, que le décodeur ne rend jamais opaque
   (`140183ab0`) : il reste invisible et laisse voir le ciel du fond, comme sur la N64 (RE ne dessine
@@ -442,16 +445,24 @@ feu 17).
   la texture a une entrée SKYDEFS (n'importe quel nom), et seul ce numéro de texture est du ciel ;
   nuages `dégradé × 2` puis `CLOUD × base` à l'alpha 0x60 en perspective 74° ; éclairs ± 8 sur le
   rouge et le vert ; feu à 16 niveaux. Le ciel est un fond dessiné sur tout l'écran avant le
-  monde quand une surface de ciel était visible : le vide d'une carte et les murs `BLANK` le
-  montrent ; fond en fondu (EVIL) à la hauteur de l'écran, centré, sous un voile noir de même
-  opacité. Détail : [kex/kex-notes.md](kex/kex-notes.md), « Ciels, brouillard et effets ».
+  monde quand un sous-secteur parcouru à l'image précédente avait un sol ou un plafond de ciel
+  (`140182090`) : le vide d'une carte et les murs `BLANK` le montrent ; fond en fondu (EVIL) à la
+  hauteur de l'écran, centré, sous un voile noir de même opacité. **Le ciel ne cache rien** : il
+  n'y a pas de surface de ciel, et le monde se dessine par-dessus le fond, même au-dessus d'un
+  plafond de ciel ou sous un sol de ciel. **Occlusion** (`140181e30`, comme Doom64EX) : une ligne
+  ne masque jamais ce qui est derrière elle avec `0x200` ou `0x400`, ni si l'un des quatre plans de
+  ses deux secteurs est le ciel ; sinon seulement si elle est à une face ou fermée (secteur arrière
+  fermé, plafond arrière ≤ sol avant, ou sol arrière ≥ plafond avant), quelles que soient ses
+  textures. Détail : [kex/kex-notes.md](kex/kex-notes.md), « Ciels, brouillard et effets ».
   **UZDoom-64** : SKYDEFS, choix du ciel, vide, image, fond et fondu faits à l'étape 5.1a
   (`d64_skydefs.cpp`, `d64_sky.cpp`, `hw_d64sky.cpp`) ; nuages et éclairs à l'étape 5.1b (plan en
   perspective 74°, du haut de l'écran à l'horizon ; défilement selon la vue ; éclairs tirés par
   `M_Random`, sons `SFX_113` / `SFX_114`) ; images du ciel toujours lissées comme dans Kex (modes
   `CLAMP_LINEAR…`, quel que soit le filtrage choisi) ; feu à l'étape 5.1c (lump FIRE à 16 niveaux,
   propagation un tic sur deux avec `M_Random` et la table du hasard, moitié haute de l'écran avec un
-  dégradé des couleurs haute et basse).
+  dégradé des couleurs haute et basse). Correction avant la 5.3 : plus de portails de ciel d'UZDoom
+  (`HWWall::SkyPlane`), ciel vu posé par `HWDrawInfo::DoSubsector`, occlusion de Kex
+  (`D64_CheckClip`) et sections à pleine hauteur.
 - **Transition** : RE : « melt » teinté de rouge sur 40 px, puis fondu de 248 à 0 par pas de 8.
   Kex : aucune transition de fin de carte trouvée (à confirmer en jeu, phase 6).
 - **Objets nightmare** [Ghidra] : silhouette verte calculée pixel par pixel (HSV : teinte 0,35556,

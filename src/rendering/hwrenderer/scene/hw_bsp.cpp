@@ -24,6 +24,7 @@
 #include "m_fixed.h"
 #include "ctpl.h"
 #include "texturemanager.h"
+#include "r_sky.h"
 #include "hwrenderer/scene/hw_fakeflat.h"
 #include "hwrenderer/scene/hw_clipper.h"
 #include "hwrenderer/scene/hw_drawstructs.h"
@@ -332,7 +333,11 @@ void HWDrawInfo::AddLine (seg_t *seg, bool portalclip)
 
 		if (startAngleR - endAngleR >= ANGLE_180)
 		{
-			if (!seg->backsector) clipperr.SafeAddClipRange(startAngleR - paddingR, endAngleR + paddingR);
+			if (!seg->backsector)
+			{
+				if (Level->maptype != MAPTYPE_DOOM64 || seg->linedef == nullptr || D64_CheckClip(seg->linedef, currentsector, nullptr))	// [UZDoom-64]
+					clipperr.SafeAddClipRange(startAngleR - paddingR, endAngleR + paddingR);
+			}
 			else if((seg->sidedef != nullptr) && !uint8_t(seg->sidedef->Flags & WALLF_POLYOBJ) && (currentsector->sectornum != seg->backsector->sectornum))
 			{
 				if (in_area == area_default) in_area = hw_CheckViewArea(seg->v1, seg->v2, seg->frontsector, seg->backsector);
@@ -397,7 +402,9 @@ void HWDrawInfo::AddLine (seg_t *seg, bool portalclip)
 	// later tries to remove the flag from a line.
 	if (!seg->backsector || (seg->sidedef->Flags & WALLF_BLOCKRENDERING))
 	{
-		if(!doOob)
+		// [UZDoom-64] a one-sided DOOM 64 line with DRAWMASKED or DONTOCCLUDE hides nothing (Kex engine)
+		const bool d64open = !seg->backsector && Level->maptype == MAPTYPE_DOOM64 && !D64_CheckClip(seg->linedef, currentsector, nullptr);
+		if(!doOob && !d64open)
 			if (!(seg->sidedef->Flags & WALLF_DITHERTRANS_MID)) clipper.SafeAddClipRange(startAngle, endAngle);
 	}
 	else if (!ispoly)	// Two-sided polyobjects never obstruct the view
@@ -880,6 +887,14 @@ void HWDrawInfo::DoSubsector(subsector_t * sub)
 	if (sector->validcount != validcount)
 	{
 		CheckUpdate(screen->mVertexData, sector);
+	}
+
+	// [UZDoom-64] As in the Kex engine (R_Subsector 140182090), reaching a subsector whose floor
+	// or ceiling is the sky makes the DOOM 64 sky drawn behind the next frame (hw_d64sky.cpp).
+	if (Level->maptype == MAPTYPE_DOOM64 &&
+		(sector->GetTexture(sector_t::floor) == skyflatnum || sector->GetTexture(sector_t::ceiling) == skyflatnum))
+	{
+		Level->Doom64SkyVisible = true;
 	}
 
 	// [RH] Add particles

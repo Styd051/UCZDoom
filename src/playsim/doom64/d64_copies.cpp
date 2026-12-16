@@ -139,7 +139,11 @@ void D64_ApplySideTextures(FLevelLocals *Level, side_t *side)
 // The wall rules follow the Kex engine (docs/doom64/specs.md, section 12):
 // a masked middle texture repeats over the whole opening, and DONTPEGTOP
 // without DONTPEGBOTTOM aligns the middle texture to height 0 instead of the
-// ceiling. The UZDoom flags that do not come from the DOOM 64 ones are kept.
+// ceiling. The upper and lower sections are drawn at their full height
+// (1401854a0): from the back floor to the front floor, and from the front
+// ceiling to the back ceiling, even past the other plane of the front
+// sector, which UZDoom would cut (seen above a sky ceiling). The UZDoom flags
+// that do not come from the DOOM 64 ones are kept.
 //
 //==========================================================================
 
@@ -150,7 +154,7 @@ void D64_TranslateLineFlags(FLevelLocals *Level, line_t *line)
 	const uint32_t d64flags = Level->Doom64LineFlags[linenum];
 
 	uint32_t flags = line->flags & ~(D64_ML_DOOMFLAGS | ML_BLOCKEVERYTHING | ML_WRAP_MIDTEX);
-	flags |= d64flags & D64_ML_DOOMFLAGS;
+	flags |= (d64flags & D64_ML_DOOMFLAGS) | ML_DRAWFULLHEIGHT;
 	if (d64flags & D64_ML_BLOCKALL) flags |= ML_BLOCKEVERYTHING;
 	if ((d64flags & D64_ML_DRAWMASKED) || (Level->flags2 & LEVEL2_WRAPMIDTEX)) flags |= ML_WRAP_MIDTEX;
 	line->flags = flags;

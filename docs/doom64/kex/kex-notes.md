@@ -2488,7 +2488,11 @@ Comparé à :
 
 ### Dessin du ciel [Ghidra]
 Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni flash :
-- il n'est dessiné que si une surface de ciel était visible à l'image précédente ;
+- il n'est dessiné que si une surface de ciel était visible à l'image précédente : précisément,
+  si un sous-secteur parcouru avait un sol ou un plafond de ciel (`R_Subsector` `140182090`,
+  revérifié avant la 5.3) ;
+- les sols et plafonds de ciel ne sont pas dessinés, et rien d'autre ne représente le ciel : le
+  monde se dessine par-dessus le fond, même au-dessus d'un plafond de ciel ;
 - l'image suivant le chargement est sautée ;
 - coordonnées dans un écran virtuel de 240 lignes de haut et de 240 × (largeur / hauteur) de large.
 
@@ -2657,7 +2661,8 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - **Dessin** (`hw_d64sky.cpp`) : écran virtuel de 240 lignes, sans brouillard ni flash ; en fond
   de toute la vue avant le monde si une surface de ciel était visible à l'image précédente, et
   dans le portail de ciel d'UZDoom (qui marque le ciel comme vu). Le fond plein écran remplace le
-  « vide » d'UZDoom, comme dans Kex.
+  « vide » d'UZDoom, comme dans Kex. (Le portail est retiré avant la 5.3 : il cachait de la
+  géométrie, voir « Correction avant la 5.3 ».)
 - **`BLANK`** : n'est plus dessiné en noir sur les murs à une face (lecture fausse de la 2.2,
   corrigée par `140183ab0`).
 - **Pas encore** : nuages et éclairs (5.1b), feu (5.1c) : ces ciels restent noirs ; l'image qui
@@ -2784,6 +2789,68 @@ shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans bro
 - Option `d64_n64fog` (0 par défaut) : la courbe N64 ci-dessus à la place de celle de Kex (mode de
   brouillard `-5`, variante `DEF_FOG_D64 2` en GLES), avec le même `fogfactor` et la même couleur.
   `d64_skydefs` affiche ses distances.
+
+### Correction avant la 5.3 dans UZDoom-64 : le ciel ne cache plus la géométrie (16/12/2026)
+**Signalé par l'utilisateur** (captures UZDoom-64 / Kex) :
+- MAP01 : au départ, le rebord du trou du plafond est caché au-dessus des quatre plateformes
+  volantes ;
+- MAP09 : les quatre piliers du centre s'arrêtent à mi-hauteur ;
+- MAP31 : le mur grillagé au bout du pont de poutres est coupé en haut et en bas.
+
+Dans les trois cas, UZDoom-64 montrait le ciel à la place. Dans Kex, Doom64EX et sur la N64, on voit
+toute la géométrie. La texture `BLANK` n'est pas en cause : MAP01 n'en a aucune.
+
+**Revérifié dans Kex** :
+- `R_Subsector` (`140182090`) : un sous-secteur parcouru dont le sol ou le plafond est le ciel
+  (`sector + 8` / `+ 10` = texture du ciel) pose le drapeau `140669017`. Ce drapeau, remis à 0 avec
+  la projection (`140189330`), décide si `14018cc80` dessine le fond. Rien d'autre ne dessine le ciel.
+- `R_AddLine` (`140181e30`) : coupe par les angles, comme Doom64EX. Une ligne ne masque jamais ce
+  qui est derrière elle quand :
+  - elle porte `0x200` ou `0x400` ;
+  - ou l'un des quatre plans (sols et plafonds des deux côtés) est le ciel.
+  Sinon, elle masque si elle est à une face, ou fermée : secteur arrière fermé, plafond arrière ≤
+  sol avant, ou sol arrière ≥ plafond avant. Les textures ne comptent pas.
+- `1401854a0` (murs) :
+  - section basse du sol arrière au sol avant ;
+  - section haute du plafond avant au plafond arrière, sauf si les deux plafonds sont du ciel ;
+  - aucune n'est coupée par l'autre plan du secteur avant.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Ciel | fond seulement ; dessiné si un sous-secteur parcouru a un sol ou un plafond de ciel (image suivante) ; aucune surface de ciel | fond ; `rendersky` si le plafond avant d'une ligne vue est du ciel (`R_AddLine`) | fond (`R_DrawSky`) ; `bRenderSky` posé par un sous-secteur à sol ou plafond de ciel | portails de ciel ; drapeau de secteur `sky_hack_console` (GEC) : murs de ciel aplatis | ciel d'UZDoom ; `noskywalls` posé ligne par ligne par son propre post-traitement (265 lignes) | cartes de Doom II : sans objet |
+| Murs | jamais coupés ; pas de section haute entre deux plafonds de ciel | jamais coupés ; pas de section haute si le plafond arrière est du ciel (`R_WallPrep`) | comme Kex (`R_GenerateLowerSegPlane`, `R_GenerateUpperSegPlane`) | coupés comme dans GZDoom, sauf entre deux secteurs `sky_hack_console` | `drawfullheight` sur toutes les lignes | sans objet |
+| Occlusion | rien avec `0x200` / `0x400` ou un plan de ciel ; sinon ligne fermée | `0x200` / `0x400`, puis ligne fermée, sans règle du ciel | comme Kex (`R_AddClipLine`) | règle de GZDoom + drapeau de ligne `no_occlusion` (GEC) | règle d'UZDoom | sans objet |
+
+Sur les 40 cartes :
+- 1 344 côtés (27 cartes) ont une section qui dépasse le plafond ou le sol avant ;
+- 611 lignes fermées touchent un ciel ;
+- 95 lignes à une face portent `0x200` ou `0x400` (MAP02, MAP10, MAP20, MAP22, MAP24, MAP28,
+  MAP33).
+
+Aucun milieu masqué n'a de section haute ou basse `BLANK` : la hauteur du milieu masqué d'UZDoom
+donne le même résultat que Kex.
+
+**Ce qui cachait la géométrie dans UZDoom-64** :
+- les murs de ciel d'UZDoom (`SkyNormal`, `SkyTop`, `SkyBottom`, jusqu'à ± 32 768), dessinés
+  comme des portails qui masquent ce qui est derrière eux. Dans MAP01, les lignes 408 à 417
+  (secteur 79, ciel à 192 / plateforme 80, à 176) en dressaient un au-dessus des plateformes ;
+- les sections coupées au plafond ou au sol avant. Dans MAP09, les piliers (secteur 24, fermé à
+  520) étaient coupés à 256, le plafond de ciel de la cour.
+
+**Fait** :
+- `HWWall::SkyPlane` (`hw_sky.cpp`) ne crée plus de portail pour un plan de ciel d'une carte
+  Doom 64 : le ciel n'est plus que le fond de la 5.1a.
+- `HWDrawInfo::DoSubsector` (`hw_bsp.cpp`) pose `Doom64SkyVisible` comme `140182090`. Le crochet du
+  portail de ciel (`hw_skyportal.cpp`) est retiré.
+- `D64_TranslateLineFlags` pose `ML_DRAWFULLHEIGHT` sur toutes les lignes : sections à pleine
+  hauteur.
+- `D64_CheckClip` (`hw_fakeflat.cpp`) applique la règle de `140181e30` : `hw_CheckClip` l'appelle
+  pour une carte Doom 64, et une ligne à une face `0x200` / `0x400` ne masque plus rien
+  (`HWDrawInfo::AddLine`).
+
+**Test de l'utilisateur** (16/12/2026) : MAP01, MAP09 et MAP31 comme dans Kex. Sur MAP31, le ciel
+coupe le haut de deux poutres volantes. La capture de Kex au même endroit montre le même défaut :
+c'est le comportement de Kex, gardé.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

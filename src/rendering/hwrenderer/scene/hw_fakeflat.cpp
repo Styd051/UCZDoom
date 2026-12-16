@@ -26,10 +26,42 @@
 #include "hw_cvars.h"
 #include "r_utility.h"
 #include "texturemanager.h"
+#include "d64_defs.h"
 
 static sector_t **fakesectorbuffer;
 
 extern thread_local bool isWorkerThread;
+
+//==========================================================================
+//
+// [UZDoom-64] Whether a line of a DOOM 64 map hides what lies behind it, as
+// in the Kex engine (R_AddLine 140181e30; Doom64EX R_AddClipLine):
+// - never with DRAWMASKED (0x200) or DONTOCCLUDE (0x400);
+// - a one-sided line (no back sector) always otherwise;
+// - a two-sided line never when one of the four planes is the sky, else
+//   only when it is closed: back sector closed, back ceiling at or under
+//   the front floor, or back floor at or over the front ceiling.
+// The textures do not matter, unlike in hw_CheckClip: a closed line with
+// BLANK sections still hides what is behind it.
+//
+//==========================================================================
+
+bool D64_CheckClip(line_t *linedef, sector_t *frontsector, sector_t *backsector)
+{
+	FLevelLocals *Level = linedef->GetLevel();
+	const unsigned index = linedef->Index();
+	if (index < Level->Doom64LineFlags.Size() && (Level->Doom64LineFlags[index] & (D64_ML_DRAWMASKED | D64_ML_DONTOCCLUDE))) return false;
+	if (backsector == nullptr) return true;
+
+	if (frontsector->GetTexture(sector_t::floor) == skyflatnum || frontsector->GetTexture(sector_t::ceiling) == skyflatnum ||
+		backsector->GetTexture(sector_t::floor) == skyflatnum || backsector->GetTexture(sector_t::ceiling) == skyflatnum) return false;
+
+	const double ff1 = frontsector->floorplane.ZatPoint(linedef->v1), ff2 = frontsector->floorplane.ZatPoint(linedef->v2);
+	const double fc1 = frontsector->ceilingplane.ZatPoint(linedef->v1), fc2 = frontsector->ceilingplane.ZatPoint(linedef->v2);
+	const double bf1 = backsector->floorplane.ZatPoint(linedef->v1), bf2 = backsector->floorplane.ZatPoint(linedef->v2);
+	const double bc1 = backsector->ceilingplane.ZatPoint(linedef->v1), bc2 = backsector->ceilingplane.ZatPoint(linedef->v2);
+	return (bc1 <= bf1 && bc2 <= bf2) || (bc1 <= ff1 && bc2 <= ff2) || (bf1 >= fc1 && bf2 >= fc2);
+}
 
 //==========================================================================
 //
@@ -40,6 +72,9 @@ extern thread_local bool isWorkerThread;
 bool hw_CheckClip(side_t * sidedef, sector_t * frontsector, sector_t * backsector)
 {
 	line_t *linedef = sidedef->linedef;
+
+	// [UZDoom-64] the rule of the Kex engine on a DOOM 64 map
+	if (frontsector->Level->maptype == MAPTYPE_DOOM64) return D64_CheckClip(linedef, frontsector, backsector);
 	double bs_floorheight1;
 	double bs_floorheight2;
 	double bs_ceilingheight1;

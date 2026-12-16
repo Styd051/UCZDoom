@@ -138,6 +138,11 @@ void HWWall::SkyPlane(HWWallDispatcher *di, sector_t *sector, int plane, bool al
 	FSectorPortal *sportal = sector->ValidatePortal(plane);
 	if (sportal != nullptr && sportal->mFlags & PORTSF_INSKYBOX) sportal = nullptr;	// no recursions, delete it here to simplify the following code
 
+	// [UZDoom-64] A DOOM 64 map has no sky surfaces: as in the Kex engine, its sky is only the
+	// background drawn behind the whole view (hw_d64sky.cpp), and it hides nothing. A sky
+	// portal here would cover the walls that rise above a sky ceiling or go below a sky floor.
+	if (sportal == nullptr && sector->GetTexture(plane) == skyflatnum && di->Level->maptype == MAPTYPE_DOOM64) return;
+
 	// Either a regular sky or a skybox with skyboxes disabled
 	if ((sportal == nullptr && sector->GetTexture(plane) == skyflatnum) || (gl_noskyboxes && sportal != nullptr && sportal->mType == PORTS_SKYVIEWPOINT))
 	{

@@ -13,9 +13,12 @@
 **
 ** Behaviour of the Kex engine (notes in docs/doom64/kex, "Ciels"): the sky
 ** is not a dome but a background drawn over the whole screen before the
-** world, when a sky surface was seen in the last frame (so the void of a
-** map shows it too), in a virtual screen 240 rows high and 240 x aspect
-** ratio wide, without fog or flash:
+** world, when a subsector with a sky floor or ceiling was reached in the
+** last frame (R_Subsector 140182090; so the void of a map shows it too).
+** Sky floors and ceilings are not drawn, and nothing else is: the world is
+** drawn over the background, also above a sky ceiling (HWWall::SkyPlane).
+** It is drawn in a virtual screen 240 rows high and 240 x aspect ratio
+** wide, without fog or flash:
 ** - "void": the base colour over the whole screen;
 ** - "pic": the picture, rows (128 - height) to 128, repeated 4 times a
 **   turn (u = -angle / 90 degrees), 240 x aspect texels across;
@@ -252,23 +255,16 @@ static void SkyFire(FRenderState &state, float width, const FDoom64SkyDef *sky, 
 //
 //==========================================================================
 
-bool D64_DrawSky(HWDrawInfo *di, FRenderState &state, bool background)
+bool D64_DrawSky(HWDrawInfo *di, FRenderState &state)
 {
 	FLevelLocals *Level = di->Level;
 	if (Level->maptype != MAPTYPE_DOOM64) return false;
 	const FDoom64SkyDef *sky = D64_FindSkyDef(Level->Doom64SkyIndex);
 	if (sky == nullptr) return false;
 
-	if (background)
-	{
-		// Behind the whole view, only if a sky surface was seen in the last frame.
-		if (!Level->Doom64SkyWasVisible) return false;
-	}
-	else
-	{
-		// A sky surface is seen: the sky effects tick (D64_SkyTicker).
-		Level->Doom64SkyVisible = true;
-	}
+	// Behind the whole view, only if a subsector with a sky floor or ceiling was reached in the
+	// last frame (HWDrawInfo::DoSubsector; the sky effects tick then too, D64_SkyTicker).
+	if (!Level->Doom64SkyWasVisible) return false;
 
 	// Screen space: the virtual screen of the Kex engine over the 3D view.
 	const float aspect = float(screen->mSceneViewport.width) / float(max(screen->mSceneViewport.height, 1));

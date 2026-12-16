@@ -568,8 +568,8 @@ public:
 	int Doom64SkyIndex = -1;				// texture list entry of the map's sky (SKYDEFS), -1 if none (d64_sky.cpp)
 	int Doom64SkyFade = 0;					// opacity of the background faded in by special 254 (0 to 255)
 	bool Doom64SkyFadeOn = false;			// special 254 started the fade
-	bool Doom64SkyVisible = false;			// a sky surface is drawn in this frame (set by the renderer)
-	bool Doom64SkyWasVisible = false;		// a sky surface was drawn in the last finished frame
+	bool Doom64SkyVisible = false;			// a subsector with a sky floor or ceiling was reached in this frame (set by the renderer)
+	bool Doom64SkyWasVisible = false;		// the same for the last finished frame
 	PalEntry Doom64SkyHigh = 0, Doom64SkyLow = 0;	// colours of the cloud gradient, changed by the lightning
 	int Doom64ThunderTics = 0;				// countdown of the lightning (- 2 a tic)
 	int Doom64ThunderFlash = 0;				// flash of the current lightning (0 to 6)
