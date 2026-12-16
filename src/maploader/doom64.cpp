@@ -160,12 +160,12 @@ void MapLoader::LoadDoom64Sectors(MapData *map)
 	// entry gives the map's sky; that texture list entry alone is the sky, on ceilings and floors
 	// (d64_sky.cpp). Other sky flats stay ordinary flats.
 	Level->Doom64SkyIndex = -1;
-	D64_ResetSky(Level);
 	for (unsigned i = 0; i < numsectors; i++)
 	{
 		const unsigned index = Doom64Textures.FindHash(LittleShort(ms[i].ceilingpic) & 0xffff);
 		if (D64_FindSkyDef(int(index)) != nullptr) Level->Doom64SkyIndex = int(index);
 	}
+	D64_ResetSky(Level);
 
 	for (unsigned i = 0; i < numsectors; i++, ss++, ms++)
 	{

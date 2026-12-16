@@ -34,6 +34,8 @@
 
 #include "d64_skydefs.h"
 #include "c_dispatch.h"
+#include "d64_random.h"
+#include "d64_sky.h"
 #include "d64_textures.h"
 #include "filesystem.h"
 #include "g_levellocals.h"
@@ -210,8 +212,13 @@ CCMD(d64_skydefs)
 	if (Level != nullptr && Level->maptype == MAPTYPE_DOOM64)
 	{
 		const auto *sky = D64_FindSkyDef(Level->Doom64SkyIndex);
+		float offx, offy;
+		D64_GetCloudOffsets(offx, offy);
 		Printf("D64SKY map %s sky %s entry %d fade %d%s visible %d\n", Level->MapName.GetChars(),
 			sky != nullptr ? sky->Name.GetChars() : "none", Level->Doom64SkyIndex,
 			Level->Doom64SkyFade, Level->Doom64SkyFadeOn ? " (fading in)" : "", int(Level->Doom64SkyVisible));
+		Printf("D64SKY clouds offset %d %d thunder tics %d flash %d high %06x low %06x mrandom %d\n",
+			int(offx * 4096), int(offy * 4096), Level->Doom64ThunderTics, Level->Doom64ThunderFlash,
+			Level->Doom64SkyHigh.d & 0xffffff, Level->Doom64SkyLow.d & 0xffffff, D64_MRandomIndex());
 	}
 }

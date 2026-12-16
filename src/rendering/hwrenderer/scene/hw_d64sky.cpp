@@ -24,12 +24,22 @@
 ** - "fadeinbackground": the picture again down to row 240, then a black
 **   veil and the background picture fitted to the screen height and
 **   centred, both with the opacity counted by special 254 (d64_sky.cpp).
-** Clouds and thunder (step 5.1b) and fire (step 5.1c) are not drawn yet.
+** - "cloud" (14018c0e0, 14018c380): on a plane in perspective (vertical
+**   field 74 degrees), from 160 units ahead and 121 up (top of the screen)
+**   to 300 ahead on the horizon, 225 x aspect wide at each side, first the
+**   gradient from the high colour to the low colour, each doubled (bytes
+**   that wrap), then CLOUD times the base colour at the opacity 0x60,
+**   1.125 x aspect pictures across and 2 deep, moved by the view angle and
+**   by the drift of d64_sky.cpp; lightning changes the gradient colours.
+** The Kex engine creates the sky pictures filtered smoothly (mode 2 of
+** 1400a23e0, from 140184280), whatever r_filtering says: they use the
+** CLAMP_LINEAR samplers. Fire (step 5.1c) is not drawn yet.
 ** Written for UZDoom: no code is copied.
 **
 */
 
 #include "hw_d64sky.h"
+#include "d64_sky.h"
 #include "d64_skydefs.h"
 #include "flatvertices.h"
 #include "g_levellocals.h"
@@ -84,7 +94,7 @@ static void SkyPicture(FRenderState &state, float width, FTextureID texid, float
 	u0 -= floor(u0);
 	const float u1 = float(u0) + width / texwidth;
 
-	state.SetMaterial(tex, UF_Texture, 0, CLAMP_Y, 0, -1, nullptr);
+	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR_Y, 0, -1, nullptr);
 	SkyQuad(state, 0, row - texheight, width, row, float(u0), 0, u1, 1);
 }
 
@@ -108,8 +118,91 @@ static void SkyFittedPicture(FRenderState &state, float width, FTextureID texid,
 	const float x = (width - w) * 0.5f;
 
 	state.SetColor(1.f, 1.f, 1.f, alpha);
-	state.SetMaterial(tex, UF_Texture, 0, CLAMP_XY, 0, -1, nullptr);
+	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR_XY, 0, -1, nullptr);
 	SkyQuad(state, x, 0, x + w, h, 0, 0, 1, 1);
+	state.ResetColor();
+}
+
+//==========================================================================
+//
+// The viewpoint of the virtual screen.
+//
+//==========================================================================
+
+static void SkyScreenView(HWDrawInfo *di, FRenderState &state, float width)
+{
+	HWViewpointUniforms vp = di->VPUniforms;
+	vp.ViewMatrix.loadIdentity();
+	vp.ProjectionMatrix.ortho(0, width, D64_SKYROWS, 0, -1.0f, 1.0f);
+	vp.mClipLine.X = -10000000.0f;
+	vp.mClipHeightDirection = 0.f;
+	vp.CalcDependencies();
+	screen->mViewpoints->SetViewpoint(state, &vp);
+}
+
+//==========================================================================
+//
+// The cloudy sky: gradient, then clouds, on the same plane in perspective.
+// The Kex engine builds it at (x, -160, 121) and (x, -300, 0) and turns it
+// by pi and -pi/2: in view space (y up, looking down -z), the far edge is
+// at height 0, 300 ahead, the near edge at height 121, 160 ahead.
+//
+//==========================================================================
+
+static PalEntry DoubledColor(PalEntry c)
+{
+	return PalEntry(255, uint8_t(c.r * 2), uint8_t(c.g * 2), uint8_t(c.b * 2));
+}
+
+static void SkyCloudPlane(FRenderState &state, float aspect, float u0, float v0)
+{
+	const float x = 225.f * aspect;
+	const float u1 = u0 + 1.125f * aspect;
+	const float v1 = v0 + 2.f;
+	auto vert = screen->mVertexData->AllocVertices(4);
+	auto vp = vert.first;
+	// The texture runs from right to left on the screen, as in the Kex engine.
+	vp[0].Set(-x, 121.f, -160.f, u1, v0);
+	vp[1].Set(x, 121.f, -160.f, u0, v0);
+	vp[2].Set(-x, 0.f, -300.f, u1, v1);
+	vp[3].Set(x, 0.f, -300.f, u0, v1);
+	state.Draw(DT_TriangleStrip, vert.second, 4);
+}
+
+static void SkyClouds(HWDrawInfo *di, FRenderState &state, const FDoom64SkyDef *sky, float aspect)
+{
+	auto tex = TexMan.GetGameTexture(sky->PicTexture, true);
+	if (tex == nullptr || !tex->isValid()) return;
+	FLevelLocals *Level = di->Level;
+
+	HWViewpointUniforms vp = di->VPUniforms;
+	vp.ViewMatrix.loadIdentity();
+	vp.ProjectionMatrix.perspective(74.f, aspect, 0.1f, 1000.f);
+	vp.mClipLine.X = -10000000.0f;
+	vp.mClipHeightDirection = 0.f;
+	vp.CalcDependencies();
+	screen->mViewpoints->SetViewpoint(state, &vp);
+
+	float offx, offy;
+	D64_GetCloudOffsets(offx, offy);
+	const unsigned fineangle = unsigned(di->Viewpoint.Angles.Yaw.BAMs()) >> 19;
+	const float u0 = 2.f * fineangle / 8192.f - offx;
+
+	// Gradient: high colour at the near edge (height 121), low colour on the horizon (height 0).
+	state.EnableTexture(false);
+	state.SetObjectColor(DoubledColor(Level->Doom64SkyHigh));
+	state.SetObjectColor2(DoubledColor(Level->Doom64SkyLow));
+	state.SetGradientPlanes(FVector4(0, 0, 1, 121.f), FVector4(0, 0, 1, 0));
+	SkyCloudPlane(state, aspect, u0, offy);
+	state.SetObjectColor(0xffffffff);
+	state.SetObjectColor2(0);
+	state.EnableTexture(true);
+
+	// Clouds: CLOUD times the base colour, at the opacity 0x60 over the gradient.
+	const PalEntry base = sky->BaseColor;
+	state.SetColor(base.r / 255.f, base.g / 255.f, base.b / 255.f, 0x60 / 255.f);
+	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR, 0, -1, nullptr);
+	SkyCloudPlane(state, aspect, u0, offy);
 	state.ResetColor();
 }
 
@@ -138,14 +231,9 @@ bool D64_DrawSky(HWDrawInfo *di, FRenderState &state, bool background)
 	}
 
 	// Screen space: the virtual screen of the Kex engine over the 3D view.
-	const float width = D64_SKYROWS * float(screen->mSceneViewport.width) / float(max(screen->mSceneViewport.height, 1));
-	HWViewpointUniforms vp = di->VPUniforms;
-	vp.ViewMatrix.loadIdentity();
-	vp.ProjectionMatrix.ortho(0, width, D64_SKYROWS, 0, -1.0f, 1.0f);
-	vp.mClipLine.X = -10000000.0f;
-	vp.mClipHeightDirection = 0.f;
-	vp.CalcDependencies();
-	screen->mViewpoints->SetViewpoint(state, &vp);
+	const float aspect = float(screen->mSceneViewport.width) / float(max(screen->mSceneViewport.height, 1));
+	const float width = D64_SKYROWS * aspect;
+	SkyScreenView(di, state, width);
 
 	state.EnableDepthTest(false);
 	state.SetDepthMask(false);
@@ -167,9 +255,17 @@ bool D64_DrawSky(HWDrawInfo *di, FRenderState &state, bool background)
 	{
 		SkyColor(state, width, sky->BaseColor, 1.f);
 	}
-	else if (sky->PicTexture.isValid() && !(sky->Flags & D64_SKY_CLOUD))
+	else if (sky->PicTexture.isValid())
 	{
-		SkyPicture(state, width, sky->PicTexture, 128.f, yaw);
+		if (sky->Flags & D64_SKY_CLOUD)
+		{
+			SkyClouds(di, state, sky, aspect);
+			SkyScreenView(di, state, width);
+		}
+		else
+		{
+			SkyPicture(state, width, sky->PicTexture, 128.f, yaw);
+		}
 	}
 
 	if (sky->BackPicTexture.isValid())

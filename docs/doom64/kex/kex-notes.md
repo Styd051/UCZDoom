@@ -2671,6 +2671,36 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - Les lettres du titre sont plus sombres dans Kex que chez nous : sans doute le brouillard (ciel
   `F_SKYG`, `fogfactor` 995, caméra à plus de 9 000 unités), à voir à l'étape 5.2.
 
+### Étape 5.1b dans UZDoom-64 : nuages et éclairs (16/12/2026)
+**Revérifié dans Kex** (décompilation, code machine, constantes lues dans l'exécutable) :
+- `14018c0e0` / `14018c380` : quadrilatère construit en `(±225 × rapport, −160, 121)` et
+  `(±225 × rapport, −300, 0)`, tourné par `Rz(π)` puis `Rx(−π/2)` (`14006ff80`, `14006fe70`),
+  projeté en perspective 74°, proche 0,1, loin 1 000 (`1400706d0`). Vu par la caméra : bord proche
+  à 160 unités devant et 121 au-dessus (haut de l'écran), bord lointain à 300 devant, sur
+  l'horizon ; la moitié basse de l'écran reste noire. Les sommets de droite à l'écran portent `u0`,
+  ceux de gauche `u0 + 1,125 × rapport` ; `v` va de `Y` (bord proche) à `Y + 2`.
+- Passe 1 : dégradé sans texture, sans mélange, couleurs par sommet haut = haute × 2, bas =
+  basse × 2 (octets qui débordent), interpolées en perspective. Passe 2 : CLOUD × base, alpha
+  0x60, mélange `SRC_ALPHA` / `ONE_MINUS_SRC_ALPHA`.
+- `u0 = 2 × (angle >> 19) / 8192 − X`, `X` et `Y` en 1 / 4 096 : à chaque tic où le ciel était
+  vu, `X = (X − (viewcos >> 14)) & 0x3fff`, `Y = (Y + (viewsin >> 13)) & 0x3fff` (`viewsin` et
+  `viewcos` tirés de la table `finesine` en `140669a70`, remplie au démarrage) ; jamais remis à 0.
+- Éclairs `14018b9e0` (détail dans « Dessin du ciel ») : sons 81 / 82 = `SFX_113` / `SFX_114`,
+  facteur de volume 1 (table `1403ec9f0`), joués sans origine ; le premier éclair consomme trois
+  tirages de `M_Random` (son, un perdu, délai), les suivants un ; couleurs de travail remises à
+  celles du ciel par `14018d260`.
+**Fait** : `d64_sky.cpp` (défilement, éclairs, couleurs de travail dans le niveau), `hw_d64sky.cpp`
+(dégradé par les plans de dégradé du shader d'UZDoom, interpolés au sommet comme la couleur par
+sommet de Kex ; nuages en perspective), sons `doom64/sky/thunder1` / `thunder2`. Table `finesine`
+recalculée par la formule de Doom (celle de Kex n'est pas dans le fichier).
+**Filtrage du ciel** (vérifié après la comparaison de l'utilisateur sur MAP12 : nuages lisses dans
+Kex, pixelisés chez nous) : les images du ciel sont chargées par `140184280(nom, 0, 1)` ; la
+texture est créée par `140184340`, qui appelle `1400a23e0(…, 2 − (param_2 ≠ 0), param_3)` ; ce
+mode est rangé dans la texture (`1400a0ca0`, `+0x40`). Le ciel reçoit le mode 2 (filtrage lissé),
+les images nettes de l'intermission le mode 1. Le réglage `r_filtering` ne touche que le filtre
+3 points du shader du monde : le ciel est toujours lissé. UZDoom-64 ajoute pour cela quatre modes
+d'échantillonnage `CLAMP_LINEAR…` (OpenGL, Vulkan, GLES), utilisés par le ciel seulement.
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des

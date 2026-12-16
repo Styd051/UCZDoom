@@ -570,6 +570,9 @@ public:
 	bool Doom64SkyFadeOn = false;			// special 254 started the fade
 	bool Doom64SkyVisible = false;			// a sky surface is drawn in this frame (set by the renderer)
 	bool Doom64SkyWasVisible = false;		// a sky surface was drawn in the last finished frame
+	PalEntry Doom64SkyHigh = 0, Doom64SkyLow = 0;	// colours of the cloud gradient, changed by the lightning
+	int Doom64ThunderTics = 0;				// countdown of the lightning (- 2 a tic)
+	int Doom64ThunderFlash = 0;				// flash of the current lightning (0 to 6)
 
 	// Maintain single and multi player starting spots.
 	TArray<FPlayerStart> deathmatchstarts;

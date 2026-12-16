@@ -29,8 +29,12 @@ FTextureID D64_PlaneTexture(FLevelLocals *Level, unsigned index);
 // loaded, as in the Kex engine.
 void D64_ResetSky(FLevelLocals *Level);
 
-// Once a tic, while the sky is seen: the fade-in of the background.
+// Once a tic, while the sky is seen: the drift of the clouds, the
+// lightning and the fade-in of the background.
 void D64_SkyTicker(FLevelLocals *Level);
+
+// Offsets of the clouds, in pictures (for the renderer).
+void D64_GetCloudOffsets(float &x, float &y);
 
 // Special 254: starts the fade-in of the sky's background picture (the
 // logo of the title map); the special fails, as in the Kex engine.

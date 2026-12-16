@@ -4010,3 +4010,52 @@ sélecteur et noms OK.
 
 **Noté pour la 5.2** : les lettres du titre sont plus sombres dans Kex (brouillard probable).
 - Test de l'utilisateur : validé (« Test OK », 16/12/2026).
+
+### Étape 5.1b — Nuages et éclairs (16/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 5.1b »).
+
+**Revérifié dans Kex** (décompilation, code machine, constantes lues dans l'exécutable) : dessin
+`14018c0e0` / `14018c380`, rotations `14006ff80` / `14006fe70`, perspective `1400706d0`, éclairs
+`14018b9e0`, tic `14017f4c0`, `viewsin` / `viewcos` (`140189330`), remise à zéro `14018d260`,
+volume des sons 81 et 82 (table `1403ec9f0` : facteur 1). Détail dans les notes Kex, « Étape 5.1b
+dans UZDoom-64 ». RE (dégradé additif, éclairs + 17 sur les trois couleurs), Doom64EX (comme Kex,
+éclairs + 17), DZDoom, CE et Unseen Evil : voir l'analyse de la phase 5.
+
+**Fait**
+- `d64_sky.cpp` : défilement des nuages à chaque tic où le ciel était vu (jamais remis à 0, comme
+  Kex), éclairs avec `M_Random` (sons `doom64/sky/thunder1` / `thunder2` = `SFX_113` / `SFX_114`,
+  sans origine), couleurs de travail du dégradé dans le niveau, remises à celles du ciel au
+  chargement d'une carte ou d'une partie.
+- `hw_d64sky.cpp` : plan en perspective de Kex, dégradé (plans de dégradé du shader d'UZDoom,
+  interpolés au sommet comme la couleur par sommet de Kex), puis CLOUD × base à l'alpha 0x60 ;
+  les montagnes restent dessinées par-dessus.
+- `d64_skydefs` affiche aussi le défilement, le compteur et l'éclair en cours, les couleurs de
+  travail et l'index de `M_Random`.
+
+**Tests**
+- MAP12 (`F_SKYJ`), suivi tic par tic : compteur 180 − 2 par tic ; premier éclair au tic 90 avec
+  `thunder1` (`M_Random` = 8, pair), index 3 après le premier éclair ; rouge et vert + 8 puis − 8 sur
+  6 éclairs (`080800` / `080815` puis retour à `000000` / `000015`) ; puis 60 tics d'attente
+  (index 9) ; défilement + 3 et + 5 par tic dans cette direction.
+- MAP11 : ciel invisible au départ, rien ne bouge (règle de Kex).
+- Captures : nuages violets de MAP12, nuages orangés de MAP10 par les ouvertures du plafond ;
+  OpenGL, Vulkan et GLES montrent les mêmes nuages (configuration de test remise en Vulkan).
+- Compilation : 0 erreur, 0 avertissement.
+- Non-régression (Vulkan) : `modcheck` ; 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01,
+  MAP02, MAP05 jouées 900 tics identiques au pixel à la 5.1a-bis ; MAP12 change (ses nuages) ;
+  Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, SVE, Unseen Evil : écarts habituels ; CE
+  identique au pixel ; sélecteur et noms OK.
+
+**Comparaison de l'utilisateur** (captures MAP12, Kex et UZDoom-64) : nuages pixelisés chez nous,
+lisses dans Kex, Doom64EX et sur la N64. **Vérifié dans Kex** : les images du ciel sont créées en
+filtrage lissé (mode 2 de `1400a23e0`, par `140184280` / `140184340`), quel que soit `r_filtering`.
+**Fait** : quatre modes d'échantillonnage `CLAMP_LINEAR…` (toujours lissés, sans mipmap) dans
+`textures.h` et les échantillonneurs OpenGL, Vulkan et GLES, sur le modèle de `CLAMP_NOFILTER…` ;
+le ciel Doom 64 les utilise (images, nuages, fond en fondu). **Tests** : MAP12 lissée avec
+`gl_texture_filter` 6 et 0, en Vulkan, OpenGL et GLES ; étoiles de MAP01 et logo EVIL de MAP33
+lissés ; configuration de test remise en Vulkan et filtrage 6. Compilation sans avertissement ; non-régression : 40 cartes,
+DOOM64RR sans erreur ; MAP01 ne change que dans la fenêtre de ciel, MAP02 et MAP05 identiques au
+pixel, MAP12 change (nuages lissés) ; autres jeux : écarts habituels, CE, SVE et Unseen Evil
+identiques au pixel ; sélecteur et noms OK.
+- Test de l'utilisateur : validé (« Test OK », 16/12/2026).

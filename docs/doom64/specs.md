@@ -442,7 +442,10 @@ feu 17).
   montrent ; fond en fondu (EVIL) à la hauteur de l'écran, centré, sous un voile noir de même
   opacité. Détail : [kex/kex-notes.md](kex/kex-notes.md), « Ciels, brouillard et effets ».
   **UZDoom-64** : SKYDEFS, choix du ciel, vide, image, fond et fondu faits à l'étape 5.1a
-  (`d64_skydefs.cpp`, `d64_sky.cpp`, `hw_d64sky.cpp`) ; nuages, éclairs et feu : 5.1b et 5.1c.
+  (`d64_skydefs.cpp`, `d64_sky.cpp`, `hw_d64sky.cpp`) ; nuages et éclairs à l'étape 5.1b (plan en
+  perspective 74°, du haut de l'écran à l'horizon ; défilement selon la vue ; éclairs tirés par
+  `M_Random`, sons `SFX_113` / `SFX_114`) ; images du ciel toujours lissées comme dans Kex (modes
+  `CLAMP_LINEAR…`, quel que soit le filtrage choisi) ; feu : 5.1c.
 - **Transition** : RE : « melt » teinté de rouge sur 40 px, puis fondu de 248 à 0 par pas de 8.
   Kex : aucune transition de fin de carte trouvée (à confirmer en jeu, phase 6).
 - **Objets nightmare** [Ghidra] : silhouette verte calculée pixel par pixel (HSV : teinte 0,35556,

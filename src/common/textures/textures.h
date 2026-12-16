@@ -52,6 +52,12 @@ enum
 	CLAMP_NOFILTER_Y,
 	CLAMP_NOFILTER_XY,
 	CLAMP_CAMTEX,
+	// [UZDoom-64] Always filtered smoothly (bilinear, no mipmap), whatever gl_texture_filter says:
+	// the sky pictures of DOOM 64, which the Kex engine always draws filtered.
+	CLAMP_LINEAR,
+	CLAMP_LINEAR_X,
+	CLAMP_LINEAR_Y,
+	CLAMP_LINEAR_XY,
 	NUMSAMPLERS
 };
 

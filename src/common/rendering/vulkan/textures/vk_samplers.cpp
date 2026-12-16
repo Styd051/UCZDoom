@@ -129,6 +129,19 @@ void VkSamplerManager::CreateHWSamplers()
 			.Create(fb->device.get());
 	}
 
+	// [UZDoom-64] Always filtered smoothly, without mipmap (DOOM 64 skies).
+	for (int i = CLAMP_LINEAR; i <= CLAMP_LINEAR_XY; i++)
+	{
+		mSamplers[i] = SamplerBuilder()
+			.MagFilter(VK_FILTER_LINEAR)
+			.MinFilter(VK_FILTER_LINEAR)
+			.AddressMode(TexClamp[i - CLAMP_LINEAR].clamp_u, TexClamp[i - CLAMP_LINEAR].clamp_v, VK_SAMPLER_ADDRESS_MODE_REPEAT)
+			.MipmapMode(VK_SAMPLER_MIPMAP_MODE_NEAREST)
+			.MaxLod(0.25f)
+			.DebugName("VkSamplerManager.mSamplers")
+			.Create(fb->device.get());
+	}
+
 	// CAMTEX is repeating with texture filter and no mipmap
 	mSamplers[CLAMP_CAMTEX] = SamplerBuilder()
 		.MagFilter(TexFilter[filter].magFilter)

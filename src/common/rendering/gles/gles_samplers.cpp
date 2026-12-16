@@ -167,6 +167,19 @@ uint8_t FSamplerManager::Bind(int texunit, int num, int lastval)
 		if (anisoAvailable)
 			glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 1.0);
 		break;
+
+	// [UZDoom-64] Always filtered smoothly, without mipmap (DOOM 64 skies).
+	case CLAMP_LINEAR:
+	case CLAMP_LINEAR_X:
+	case CLAMP_LINEAR_Y:
+	case CLAMP_LINEAR_XY:
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, (num == CLAMP_LINEAR_X || num == CLAMP_LINEAR_XY) ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, (num == CLAMP_LINEAR_Y || num == CLAMP_LINEAR_XY) ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		if (anisoAvailable)
+			glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 1.0);
+		break;
 	}
 	glActiveTexture(GL_TEXTURE0);
 	return 255;
