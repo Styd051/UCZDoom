@@ -366,7 +366,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   décalée en X du compteur des liquides (`DAT_1406690d4`, + 0,5 par tic, repli à 64), puis la
   texture suivante (+ 1) à l'alpha 160 / 255, décalée en Y du même compteur en sens inverse ; avec
   `0x800`, les décalages du secteur s'ajoutent. RE : couches inversées (texture + 1 opaque, puis la
-  texture du sol à l'alpha 160). Prévu en phase 5.
+  texture du sol à l'alpha 160). Fait à l'étape 5.3 (voir « Étape 5.3 dans UZDoom-64 »).
 
 ## Luminosité (étape 2.4)
 
@@ -2602,8 +2602,10 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - Avec `0x800`, les décalages du secteur s'ajoutent aux deux couches.
 - Compteur : + 0x8000 par tic (0,5 unité), replié à 64 (`& 0x3fffff`), remis à 0 au chargement de la
   carte, gardé par les sauvegardes.
-- RE : couches inversées. Doom64EX : comme Kex. DZDoom (`gl_flats.cpp`, LGPL) : le sol traité deux
-  fois, la seconde à l'alpha 0,627 (0xA0). CE : un shader de matériau qui mêle les deux textures.
+- RE : couches inversées. Doom64EX : ordre de RE (corrigé à l'étape 5.3 : sa liste est triée par
+  numéro de texture décroissant, donc la texture + 1 est dessinée d'abord, opaque). DZDoom
+  (`gl_flats.cpp`, LGPL) : le sol traité deux fois, la seconde à l'alpha 0,627 (0xA0). CE : un shader
+  de matériau qui mêle les deux textures.
 - Données : 283 secteurs dans 25 cartes.
 
 ### `cyclepalettes` [Ghidra] [données]
@@ -2645,7 +2647,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 | Images | lignes 128 / 170 / 240 d'un écran de 240, 4 répétitions par tour | idem | idem, ou en dôme | idem | idem | — |
 | Brouillard | `smoothstep` de Kex, profondeur / 3808 | brouillard matériel N64 | linéaire ou exponentiel d'OpenGL | linéaire approché | GZDoom | GZDoom |
 | Flash et brouillard | flash avant le brouillard, pas sur le ciel | flash avant le brouillard, ciel compris | flash avant le brouillard, pas sur le ciel | additif, atténué par le brouillard | couches d'UZDoom sur toute la vue | couches d'UZDoom sur toute la vue |
-| Sols liquides | sol opaque + texture suivante à 0xA0 | inversé | comme Kex | comme EX | shader | shader |
+| Sols liquides | sol opaque + texture suivante à 0xA0 | inversé | comme RE (corrigé à la 5.3) | comme RE | shader | shader |
 | `cyclepalettes` | palette = image | `texture << 4 \| palette` | `GL_SetNewPalette` | — | animations | — |
 | Transition de fin de carte | aucune trouvée | « melt » puis fondu | option `r_wipe` | `Melt64` | shader facultatif | — |
 
@@ -2851,6 +2853,45 @@ donne le même résultat que Kex.
 **Test de l'utilisateur** (16/12/2026) : MAP01, MAP09 et MAP31 comme dans Kex. Sur MAP31, le ciel
 coupe le haut de deux poutres volantes. La capture de Kex au même endroit montre le même défaut :
 c'est le comportement de Kex, gardé.
+
+### Étape 5.3 dans UZDoom-64 : sols liquides, textures des sols sur 64 unités (17/12/2026)
+**Revérifié dans Kex** (`140186e40`, dessin des sols et plafonds d'un sous-secteur) :
+- couche 1 : la texture du sol après animation (`DAT_1406692f8`), opaque (alpha 0xFF), `u + compteur`
+  (en 1/64) ;
+- couche 2 : l'entrée suivante de la liste (`DAT_140669300 + 1 + image courante`), donc l'image
+  courante + 1, sans nouvelle animation ; même palette que le sol ; alpha 0xA0 ; `v − compteur` ;
+- avec `0x800`, les décalages du secteur (`+0x20`, `+0x24`) s'ajoutent aux deux couches ;
+- pas de couche 2 sur un sol de ciel (le sol de ciel n'est pas dessiné du tout) ;
+- compteur `DAT_1406690d4` : `+ 0x8000 & 0x3fffff` à la fin de `P_UpdateSpecials` (`14017d950`),
+  remis à 0 par `P_SpawnSpecials` (`14017e3c0`), sauvegardé ; lu tel quel au dessin, sans
+  interpolation (Kex a `cl_interpolation`, mais pas pour ce compteur) ;
+- **textures des sols et plafonds** : `u = x / 64`, `v = −y / 64` (en répétitions), que le shader
+  multiplie par la taille de la texture (attribut 4 de `doomSceneMain`). Une texture couvre donc
+  toujours 64 × 64 unités, même en 128 × 128 ou 16 × 128. Plafonds : même calcul (`+0x98`, `0x400`).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Couche opaque | le sol, X + compteur | la texture + 1, X + compteur (ou les décalages du secteur à la place) | la texture + 1 (tri décroissant des numéros), X + compteur | la texture + 1, X + compteur | le sol, X (shader de matériau) | une seule texture qui défile (`liquid.fp`) |
+| Couche à 0xA0 | la texture + 1, Y − compteur | le sol, à 160 | le sol, Y − compteur | le sol, relevé de 0,5 | la texture suivante, mêlée à 0,627 dans le shader | — |
+| Compteur | + 0,5 / tic, repli à 64, sauvegardé | + 0,5 / tic | + 0,5 / tic, remis à 0 | + 0,5 / tic | temps en secondes | temps |
+| Taille des textures | 64 × 64 unités, quelle que soit la texture | 64 × 64 (N64) | taille de la texture | taille de la texture | taille de la texture | taille de la texture |
+
+Données :
+- IWAD : 283 secteurs liquides dans 25 cartes (BLOODA 121, WATERA 86, SLIMEA 59, SLUDGEA 7…), 34
+  avec `0x800` (fleuve de sang de MAP17). La texture suivante est toujours 64 × 64, sauf C53 → C54
+  (16 × 128, MAP23, deux secteurs de 8 × 8 unités). Tous les autres sols et plafonds sont en 64 × 64.
+- DOOM64RR : 876 secteurs liquides dans 46 cartes (BLOODA1A → BLOODA1B, WATERA1 → WATERB2… en
+  128 × 128) et environ 2 000 sols et plafonds en 128 × 128 ou 256 × 256.
+
+**Fait** :
+- `D64_UpdateLiquids` (`d64_scroll.cpp`, appelée après `P_UpdateSpecials`), remise à 0 dans
+  `D64_SpawnScrollers`, sauvegarde dans `D64_SerializeLevel` ; commande `d64_liquid`.
+- `HWFlat::ProcessSector` (`hw_flats.cpp`) : couche 1 = le sol ; couche 2 = l'entrée suivante de
+  `Doom64Textures` après l'image courante, alpha × 160 / 255, dans la liste translucide des plans.
+- `HWFlat::DrawFlat` : pour une carte Doom 64, `D64_FlatTexturePlane` règle l'échelle (taille / 64,
+  une texture par 64 unités) et ajoute le compteur (X couche 1, − Y couche 2) ; la couche 2 est
+  avancée d'un rien dans la profondeur (`SetDepthBias`) pour passer devant la couche 1.
+- Choix de l'utilisateur : la règle des 64 unités vaut pour tous les sols et plafonds Doom 64.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

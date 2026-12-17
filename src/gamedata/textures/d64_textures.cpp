@@ -78,6 +78,7 @@ void FDoom64Textures::Clear()
 	Lumps.Clear();
 	Textures.Clear();
 	Hashes.Clear();
+	Indices.Clear();
 	firstSwitch = -1;
 }
 
@@ -108,11 +109,8 @@ int FDoom64Textures::FindName(const char *name) const
 int FDoom64Textures::IndexOf(FTextureID texture) const
 {
 	if (!texture.isValid()) return -1;
-	for (unsigned i = 0; i < Textures.Size(); i++)
-	{
-		if (Textures[i] == texture) return int(i);
-	}
-	return -1;
+	const unsigned *index = Indices.CheckKey(texture.GetIndex());
+	return index != nullptr ? int(*index) : -1;
 }
 
 //==========================================================================
@@ -215,6 +213,7 @@ void FDoom64Textures::Init()
 	{
 		const char *name = fileSystem.GetFileShortName(Lumps[i]);
 		Textures[i] = TexMan.CheckForTexture(name, ETextureType::Wall, flags);
+		if (Textures[i].isValid() && Indices.CheckKey(Textures[i].GetIndex()) == nullptr) Indices[Textures[i].GetIndex()] = i;
 		if (firstSwitch < 0 && !strnicmp(name, "SWX", 3)) firstSwitch = int(i);
 		const unsigned hash = NameHash(name);
 		if (Hashes.CheckKey(hash) == nullptr) Hashes[hash] = i;

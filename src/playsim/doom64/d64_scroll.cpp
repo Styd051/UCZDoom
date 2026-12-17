@@ -18,6 +18,11 @@
 ** - A player standing on a scrolling floor gets 0.125 unit per tic of speed
 **   (0.375 with the fast flag) in the scroll direction. Monsters and items
 **   are not pushed.
+** - Liquid floors (sector flag 4): one counter for the whole map, + 0.5 unit
+**   a tic at the end of P_UpdateSpecials, back to 0 at 64 units (& 0x3fffff),
+**   set to 0 when the map starts (P_SpawnSpecials 14017e3c0) and saved. The
+**   renderer reads it as it is, without interpolation, as the Kex engine does
+**   (hw_flats.cpp draws the two layers).
 **
 ** UZDoom's scrollers do the moving: they are interpolated and saved with the
 ** game.
@@ -41,6 +46,7 @@
 #include "gstrings.h"
 #include "printf.h"
 #include "c_cvars.h"
+#include "c_dispatch.h"
 
 #include "d64_defs.h"
 #include "d64_random.h"
@@ -92,6 +98,8 @@ static DVector2 D64_FlatScrollSpeed(uint16_t flags)
 
 void D64_SpawnScrollers(FLevelLocals *Level)
 {
+	Level->Doom64LiquidScroll = 0;
+
 	const unsigned numlines = min(Level->lines.Size(), Level->Doom64LineFlags.Size());
 	for (unsigned i = 0; i < numlines; i++)
 	{
@@ -265,4 +273,34 @@ void D64_PlayerInSpecialSector(player_t *player)
 	const double push = (flags & D64_MS_SCROLLFAST) ? D64_FLOORPUSH_FAST : D64_FLOORPUSH;
 	mo->Vel.X += push * D64_ScrollDir(flags, D64_MS_SCROLLRIGHT, D64_MS_SCROLLLEFT);
 	mo->Vel.Y += push * D64_ScrollDir(flags, D64_MS_SCROLLUP, D64_MS_SCROLLDOWN);
+}
+
+//==========================================================================
+//
+// D64_UpdateLiquids (end of the Kex engine's P_UpdateSpecials 14017d950)
+//
+//==========================================================================
+
+void D64_UpdateLiquids(FLevelLocals *Level)
+{
+	if (Level->maptype != MAPTYPE_DOOM64) return;
+	Level->Doom64LiquidScroll = (Level->Doom64LiquidScroll + 0x8000) & 0x3fffff;
+}
+
+//==========================================================================
+//
+// d64_liquid
+//
+// Shows the scroll of the liquid floors.
+//
+//==========================================================================
+
+CCMD(d64_liquid)
+{
+	if (primaryLevel == nullptr || primaryLevel->maptype != MAPTYPE_DOOM64)
+	{
+		Printf("d64_liquid: only available on a DOOM 64 map.\n");
+		return;
+	}
+	Printf("D64 liquid scroll %.4f (%d tics into the map)\n", primaryLevel->Doom64LiquidScroll / 65536., primaryLevel->maptime);
 }

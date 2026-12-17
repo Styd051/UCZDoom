@@ -342,6 +342,7 @@ public:
 	bool ceiling;
 	uint8_t renderflags;
 	uint8_t hacktype;
+	uint8_t d64liquid;	// [UZDoom-64] layer of a DOOM 64 liquid floor: 0 none, 1 the floor, 2 the next texture (hw_flats.cpp)
 	int iboindex;
 	//int vboheight;
 

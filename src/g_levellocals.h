@@ -576,6 +576,7 @@ public:
 	float Doom64FogNear = 0;				// start of the fog, in 1/3808 of the depth (the end is 10 times further, at most 1)
 	float Doom64FogFactor = 985;			// the sky's fogfactor (FogNear of DOOM64-RE), for the curve of the N64 (d64_n64fog)
 	PalEntry Doom64FogColor = 0;			// colour of the fog (the sky's)
+	int Doom64LiquidScroll = 0;				// scroll of the liquid floors, 16.16: + 0.5 a tic, back to 0 at 64 (d64_scroll.cpp)
 
 	// Maintain single and multi player starting spots.
 	TArray<FPlayerStart> deathmatchstarts;

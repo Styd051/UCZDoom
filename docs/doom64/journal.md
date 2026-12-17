@@ -4276,3 +4276,61 @@ Kex, Doom64EX et la N64 montrent toute cette géométrie. L'utilisateur pensait 
 - Test de l'utilisateur : validé (16/12/2026). MAP01, MAP09 et MAP31 rendent comme dans Kex.
   Il a aussi vu sur MAP31 que le ciel coupe le haut de deux poutres volantes. Sa capture de Kex au
   même endroit montre exactement le même défaut : c'est le rendu de Kex, gardé tel quel.
+
+### Étape 5.3 — Sols liquides, textures des sols sur 64 unités (17/12/2026)
+
+Demandée par l'utilisateur (« Lancer la 5.3 »).
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Étape 5.3 dans UZDoom-64 ») :
+- **Kex** (`140186e40`) :
+  - couche 1 : la texture du sol après animation, opaque, décalée en X d'un compteur ;
+  - couche 2 : l'entrée suivante de la liste après l'image courante, alpha 0xA0, décalée en − Y ;
+  - avec `0x800`, les décalages du secteur s'ajoutent aux deux ;
+  - compteur : + 0,5 par tic, repli à 64 (`14017d950`), remis à 0 au début de la carte
+    (`14017e3c0`), sauvegardé, lu sans interpolation ;
+  - **une texture de sol ou de plafond couvre toujours 64 × 64 unités**, quelle que soit sa taille
+    (`u = x / 64`, multiplié par la taille de la texture dans le shader).
+- **RE** : couches inversées (texture + 1 opaque, sol à 160).
+- **Doom64EX** : ordre de RE, car sa liste est triée par numéro de texture décroissant. Les notes
+  de la phase 5 disaient « comme Kex » : corrigé.
+- **DZDoom** (`gl_flats.cpp`, LGPL, idées) : ordre de RE, seconde couche relevée de 0,5.
+- **CE** (indicatif) : shader de matériau par paire de textures, ordre de Kex.
+- **Unseen Evil** (indicatif) : une seule texture qui défile (shader).
+- Données :
+  - IWAD : 283 secteurs liquides dans 25 cartes ; texture suivante toujours en 64 × 64, sauf C54
+    (16 × 128) pour deux petits secteurs de MAP23 ; tous les autres plans en 64 × 64 ;
+  - DOOM64RR : 876 secteurs liquides et environ 2 000 sols et plafonds en 128 × 128 ou 256 × 256.
+- **Choix de l'utilisateur** : la règle des 64 unités vaut pour tous les sols et plafonds Doom 64.
+
+**Fait**
+- `D64_UpdateLiquids` (`d64_scroll.cpp`), appelée après `P_UpdateSpecials` ; compteur
+  `Doom64LiquidScroll` remis à 0 dans `D64_SpawnScrollers`, sauvegardé ; commande `d64_liquid`.
+- `HWFlat::ProcessSector` (`hw_flats.cpp`) : seconde couche dans la liste translucide des plans.
+- `HWFlat::DrawFlat` : `D64_FlatTexturePlane` (une texture par 64 unités, défilement des deux
+  couches) ; la seconde couche passe devant la première par un léger décalage de profondeur.
+- `FDoom64Textures::IndexOf` : table au lieu d'une recherche (même résultat).
+
+**Tests**
+- Compilation : 0 erreur, 0 avertissement.
+- Compteur : 29,5 au tic 59, 39 au tic 78 ; sauvegarde au tic 59 puis chargement : 31 trois tics
+  plus tard (gardé).
+- Captures avant / après (événement `d64place` du mod de test) :
+  - MAP12 (boue, secteur 103) et MAP10 (eau) : deux couches qui bougent entre deux captures prises
+    à 16 tics d'écart ; le changement ne touche que le sol ;
+  - MAP17 (fleuve de sang, liquide et défilement `0x2805`) : décalages du secteur et compteur ;
+  - DOOM64RR MAP24 : le sol en 128 × 128 a le grain plus fin de Kex.
+- Même image en Vulkan, OpenGL et GLES (écarts de 0,05 % ; 2 % sur MAP17, lumières qui clignotent).
+- Configuration de test remise en Vulkan.
+- Non-régression (Vulkan) :
+  - `modcheck` OK ; 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02 et MAP05 identiques au pixel à la correction précédente (aucun liquide) ;
+    MAP12 change (hasard, et elle a des liquides) ;
+  - SVE, Unseen Evil et Doom II `-fast` identiques au pixel ; Doom, Doom II, Heretic, CE : écarts
+    habituels ; Hexen : éclair ; Strife : l'Acolyte qui marche est dans une autre image de son
+    animation, décor identique ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : un liquide de MAP07, MAP10 ou
+MAP12 (deux couches qui glissent en sens croisés), le fleuve de sang de MAP17, et un sol de
+DOOM64RR en 128 × 128.
+- Test de l'utilisateur : validé (« Test OK », 17/12/2026).

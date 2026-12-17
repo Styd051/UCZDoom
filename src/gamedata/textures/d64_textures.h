@@ -53,6 +53,7 @@ public:
 private:
 	TArray<int> Lumps;
 	TMap<unsigned, unsigned> Hashes;
+	TMap<int, unsigned> Indices;	// texture manager index -> first entry with that texture (IndexOf)
 	TArray<FTextureID> Textures;
 	int firstSwitch = -1;
 };

@@ -37,6 +37,7 @@
 #include "d64_macros.h"
 #include "d64_colors.h"
 #include "d64_sky.h"
+#include "d64_scroll.h"
 
 extern gamestate_t wipegamestate;
 extern uint8_t globalfreeze, globalchangefreeze;
@@ -275,6 +276,7 @@ void P_Ticker (void)
 		if (!Level->isFrozen())
 		{
 			P_UpdateSpecials(Level);
+			D64_UpdateLiquids(Level);	// [UZDoom-64] the DOOM 64 liquid floors
 		}
 
 		// for par times

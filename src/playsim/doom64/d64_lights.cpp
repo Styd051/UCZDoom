@@ -756,7 +756,8 @@ void D64_SerializeLevel(FSerializer &arc, FLevelLocals *Level)
 		("d64sectorlights", Level->Doom64SectorLights)
 		("d64lights", Level->Doom64Lights)
 		("d64sidetextures", Level->Doom64SideTextures)
-		("d64skyindex", Level->Doom64SkyIndex);
+		("d64skyindex", Level->Doom64SkyIndex)
+		("d64liquidscroll", Level->Doom64LiquidScroll);
 
 	// The sky effects start again when a game is loaded, as in the Kex engine.
 	if (arc.isReading()) D64_ResetSky(Level);

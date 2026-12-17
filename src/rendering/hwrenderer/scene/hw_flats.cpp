@@ -39,6 +39,8 @@
 #include "texturemanager.h"
 #include "hw_viewpointbuffer.h"
 #include "m_round.h"
+#include "d64_defs.h"
+#include "d64_textures.h"
 
 #ifdef _DEBUG
 CVAR(Int, gl_breaksec, -1, 0)
@@ -89,6 +91,28 @@ void SetPlaneTextureRotation(FRenderState &state, HWSectorPlane* plane, FGameTex
 	{
 		state.EnableTextureMatrix(true);
 	}
+}
+
+//==========================================================================
+//
+// [UZDoom-64] Texture placing of the floors and ceilings of DOOM 64 maps,
+// as in the Kex engine (140186e40, docs/doom64/kex/kex-notes.md):
+// - every texture covers 64 x 64 units, whatever its size: the engine gives
+//   u = x / 64 and v = -y / 64, which its shader multiplies by the size of
+//   the texture;
+// - the two layers of a liquid floor scroll by one counter for the whole map
+//   (Level->Doom64LiquidScroll, d64_scroll.cpp), over the sector's own
+//   offsets: the floor along x, the next texture along -y.
+//
+//==========================================================================
+
+static void D64_FlatTexturePlane(HWSectorPlane &texplane, FGameTexture *texture, FLevelLocals *Level, int liquidlayer)
+{
+	const float scroll = Level->Doom64LiquidScroll / 65536.f;
+	if (liquidlayer == 1) texplane.Offs.X += scroll;
+	else if (liquidlayer == 2) texplane.Offs.Y -= scroll;
+	texplane.Scale.X *= texture->GetDisplayWidth() / 64.f;
+	texplane.Scale.Y *= texture->GetDisplayHeight() / 64.f;
 }
 
 
@@ -301,6 +325,10 @@ void HWFlat::DrawFlat(HWDrawInfo *di, FRenderState &state, bool translucent)
 
 	int rel = getExtraLight();
 
+	// [UZDoom-64] DOOM 64 maps place their flat textures as the Kex engine does.
+	HWSectorPlane texplane = plane;
+	if (di->Level->maptype == MAPTYPE_DOOM64 && texture != nullptr) D64_FlatTexturePlane(texplane, texture, di->Level, d64liquid);
+
 	state.SetNormal(plane.plane.Normal().X, plane.plane.Normal().Z, plane.plane.Normal().Y);
 
 	SetColor(state, di->Level, di->lightmode, lightlevel, rel, di->isFullbrightScene(), Colormap, alpha);
@@ -323,7 +351,7 @@ void HWFlat::DrawFlat(HWDrawInfo *di, FRenderState &state, bool translucent)
 		if (sector->special != GLSector_Skybox)
 		{
 			state.SetMaterial(texture, UF_Texture, 0, CLAMP_NONE, NO_TRANSLATION, -1, nullptr);
-			SetPlaneTextureRotation(state, &plane, texture);
+			SetPlaneTextureRotation(state, &texplane, texture);
 			DrawSubsectors(di, state);
 			state.EnableTextureMatrix(false);
 		}
@@ -351,8 +379,11 @@ void HWFlat::DrawFlat(HWDrawInfo *di, FRenderState &state, bool translucent)
 			if (!texture->GetTranslucency()) state.AlphaFunc(Alpha_GEqual, gl_mask_threshold);
 			else state.AlphaFunc(Alpha_GEqual, 0.f);
 			state.SetMaterial(texture, UF_Texture, 0, CLAMP_NONE, NO_TRANSLATION, -1, nullptr);
-			SetPlaneTextureRotation(state, &plane, texture);
+			SetPlaneTextureRotation(state, &texplane, texture);
+			// [UZDoom-64] The second layer of a DOOM 64 liquid floor lies on the first, at the same height.
+			if (d64liquid == 2) state.SetDepthBias(-1, -128);
 			DrawSubsectors(di, state);
+			if (d64liquid == 2) state.ClearDepthBias();
 			state.EnableTextureMatrix(false);
 		}
 		state.SetRenderStyle(DefaultRenderStyle());
@@ -494,6 +525,7 @@ void HWFlat::ProcessSector(HWDrawInfo *di, sector_t * frontsector, int which)
 	extsector_t::xfloor &x = sector->e->XFloor;
 	dynlightindex = -1;
 	hacktype = (which & (SSRF_PLANEHACK|SSRF_FLOODHACK));
+	d64liquid = 0;
 
 	uint8_t sink;
 	uint8_t &srf = hacktype? sink : di->section_renderflags[di->Level->sections.SectionIndex(section)];
@@ -553,7 +585,29 @@ void HWFlat::ProcessSector(HWDrawInfo *di, sector_t * frontsector, int which)
 				CopyFrom3DLight(Colormap, light);
 			}
 			renderstyle = STYLE_Translucent;
+
+			// [UZDoom-64] A DOOM 64 liquid floor (sector flag 4) is drawn twice, as in the Kex
+			// engine (140186e40): the floor, then over it the next entry of the DOOM 64 texture
+			// list after the floor's current animation frame, at alpha 0xA0.
+			const auto &d64flags = di->Level->Doom64SectorFlags;
+			const unsigned secnum = unsigned(frontsector->sectornum);
+			if (di->Level->maptype == MAPTYPE_DOOM64 && !hacktype && secnum < d64flags.Size() && (d64flags[secnum] & D64_MS_LIQUIDFLOOR)) d64liquid = 1;
+
 			Process(di, frontsector, sector_t::floor, false);
+
+			if (d64liquid != 0 && texture != nullptr && texture->isValid())
+			{
+				const int index = Doom64Textures.IndexOf(texture->GetID());
+				FGameTexture *next = index >= 0 ? TexMan.GetGameTexture(Doom64Textures.Texture(index + 1), false) : nullptr;
+				if (next != nullptr && next->isValid())
+				{
+					texture = next;
+					alpha *= 160.f / 255.f;
+					d64liquid = 2;
+					PutFlat(di, false);
+				}
+			}
+			d64liquid = 0;
 		}
 	}
 

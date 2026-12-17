@@ -35,3 +35,7 @@ void D64_UpdateSectorScrollers(FLevelLocals *Level, sector_t *sec, uint16_t oldf
 // Pushes a player standing on a scrolling floor. Called each tic for every
 // player; does nothing outside DOOM 64 maps.
 void D64_PlayerInSpecialSector(player_t *player);
+
+// Moves the two layers of the liquid floors (Level->Doom64LiquidScroll). Called
+// each tic; does nothing outside DOOM 64 maps.
+void D64_UpdateLiquids(FLevelLocals *Level);

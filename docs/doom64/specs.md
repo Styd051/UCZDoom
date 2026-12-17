@@ -436,9 +436,17 @@ feu 17).
   dégradé. RE la place 2 unités devant le mur, Kex sans décalage (pas de tampon de profondeur).
   Dans les cartes [données] : 348 lignes à plaque (209 milieu, 129 basses, 9 hautes, 1 milieu
   double face). Doom64EX et DZDoom placent la plaque autrement (d'après `SWITCHMASK`).
-- **Sols liquides** : Kex [Ghidra] : la texture du sol, opaque, décalée en X d'un compteur
-  (+ 0,5 par tic), puis la texture + 1 à l'alpha 160 décalée en Y du même compteur en sens inverse.
-  RE : couches inversées (texture + 1 opaque, puis le sol à l'alpha 160).
+- **Sols liquides** : Kex [Ghidra] (`140186e40`) : la texture du sol (après animation), opaque,
+  décalée en X d'un compteur (+ 0,5 par tic, repli à 64, remis à 0 au début de la carte, sauvegardé,
+  sans interpolation), puis l'entrée suivante de la liste (image courante + 1) à l'alpha 160, décalée
+  en Y du même compteur en sens inverse ; avec `0x800`, les décalages du secteur s'ajoutent aux deux.
+  RE, Doom64EX et DZDoom : couches inversées (texture + 1 opaque, puis le sol à l'alpha 160).
+  UZDoom-64 depuis l'étape 5.3 : comme Kex (seconde couche dans la liste translucide des plans).
+- **Taille des textures des sols et plafonds** : Kex [Ghidra] (`140186e40`) donne `u = x / 64`,
+  `v = −y / 64` en répétitions, que le shader multiplie par la taille de la texture : une texture
+  couvre toujours 64 × 64 unités, quelle que soit sa taille (128 × 128 et 256 × 256 de DOOM64RR,
+  C54 de 16 × 128 en seconde couche d'un liquide de MAP23). UZDoom-64 depuis l'étape 5.3 : pareil
+  pour tous les sols et plafonds des cartes Doom 64 (choix de l'utilisateur).
 - **Ciels** (SKYDEFS) : nuages 64×64 `couleur × texture + dégradé`, avec tonnerre ; images 256 de
   large répétées 4 fois par tour ; feu 64×64 mis à jour un tic sur deux ; vide = couleur unie ;
   fondu du logo EVIL pour MAP33. **Kex** [Ghidra] : le ciel d'une carte est le dernier plafond dont
