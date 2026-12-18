@@ -68,6 +68,7 @@ const int TEXF_ClampY = 0x80000;
 const int TEXF_MirrorS = 0x100000;	// [UZDoom-64] DOOM 64 mirrored repeat (HMIRROR)
 const int TEXF_MirrorT = 0x200000;	// [UZDoom-64] DOOM 64 mirrored repeat (VMIRROR)
 const int TEXF_D64Nightmare = 0x400000;	// [UZDoom-64] DOOM 64 nightmare thing
+const int TEXF_D64Filter = 0x800000;	// [UZDoom-64] DOOM 64 world: 3-point filter of the N64
 
 //===========================================================================
 //
@@ -82,6 +83,45 @@ vec2 mirrorTexCoord(vec2 st)
 {
 	vec2 flip = vec2((uTextureMode & TEXF_MirrorS) != 0 ? 1.0 : 0.0, (uTextureMode & TEXF_MirrorT) != 0 ? 1.0 : 0.0);
 	return st + ((vec2(1.0) - abs(fract(st * 0.5) * 2.0 - vec2(1.0))) - st) * flip;
+}
+
+//===========================================================================
+//
+// [UZDoom-64] The 3-point filter of the N64, as the DOOM 64 Kex engine
+// emulates it on the world (r_filtering, on by default). Algorithm of
+// progs/doomSceneMain.shader with USE_FILTERING of the Kex engine
+// (Doom64.kpf), Copyright (C) 2015-2019 Samuel Villarreal, GNU GPL
+// version 2 or later. The point moves back by three quarters of a texel,
+// four texels are read from the first level of the texture, each one
+// mirrored like the coordinate, and three of them are mixed, those of the
+// triangle that holds the point.
+// A texel the image leaves transparent is read black: the Kex engine mixes
+// in the colour its palette gives that texel, black in DOOM64.WAD, where
+// UZDoom recolours it from its neighbours (FTexture::SmoothEdges).
+//
+//===========================================================================
+
+vec4 d64FetchTexel(vec2 st, vec2 size)
+{
+	if ((uTextureMode & (TEXF_MirrorS | TEXF_MirrorT)) != 0) st = mirrorTexCoord(st);
+	vec4 texel = textureLod(tex, (floor(st * size) + 0.5) / size, 0.0);
+	if (texel.a < 0.002) texel.rgb = vec3(0.0);
+	return texel;
+}
+
+vec4 d64Filter3Point(vec2 st)
+{
+	vec2 size = vec2(textureSize(tex, 0));
+	vec2 texelSize = 1.0 / size;
+	if ((uTextureMode & (TEXF_MirrorS | TEXF_MirrorT)) != 0) st = mirrorTexCoord(st);
+	vec2 pos = st - texelSize * 0.75;
+	vec4 p00 = d64FetchTexel(pos, size);
+	vec4 p10 = d64FetchTexel(pos + vec2(texelSize.x, 0.0), size);
+	vec4 p01 = d64FetchTexel(pos + vec2(0.0, texelSize.y), size);
+	vec4 p11 = d64FetchTexel(pos + texelSize, size);
+	vec2 f = fract(pos * size);
+	if (f.x + f.y < 1.0) return p00 + f.x * (p10 - p00) + f.y * (p01 - p00);
+	return p11 + (1.0 - f.x) * (p01 - p11) + (1.0 - f.y) * (p10 - p11);
 }
 
 //===========================================================================
@@ -216,7 +256,9 @@ const int Tex_Blend_Hardlight = 4;
 
 vec4 getTexel(vec2 st)
 {
-	vec4 texel = texture(tex, (uTextureMode & (TEXF_MirrorS | TEXF_MirrorT)) != 0 ? mirrorTexCoord(st) : st);
+	vec4 texel;
+	if ((uTextureMode & TEXF_D64Filter) != 0) texel = d64Filter3Point(st);	// [UZDoom-64]
+	else texel = texture(tex, (uTextureMode & (TEXF_MirrorS | TEXF_MirrorT)) != 0 ? mirrorTexCoord(st) : st);
 
 	// [UZDoom-64] Green silhouette of the DOOM 64 nightmare things, the palette 16 the Kex engine builds
 	// for them (r_data.cpp, 1401825d0): value v = max(r, g, b) raised to 0.816 ((v^3)^0.272), then hue

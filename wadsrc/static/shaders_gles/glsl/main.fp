@@ -174,9 +174,59 @@ const int Tex_Blend_Hardlight = 4;
 //
 //===========================================================================
 
+#if (DEF_TEXTURE_FLAGS & 0x80) && __VERSION__ >= 130
+//===========================================================================
+//
+// [UZDoom-64] The 3-point filter of the N64, as the DOOM 64 Kex engine
+// emulates it on the world (TEXF_D64Filter 0x80 once shifted). Algorithm of
+// progs/doomSceneMain.shader with USE_FILTERING of the Kex engine
+// (Doom64.kpf), Copyright (C) 2015-2019 Samuel Villarreal, GNU GPL
+// version 2 or later. Same code as the main shader: three quarters of a
+// texel back, four texels of the first level, each one mirrored like the
+// coordinate, three of them mixed; a transparent texel is read black.
+// GLSL 1.00 has neither textureSize nor textureLod here: no filter there.
+//
+//===========================================================================
+
+vec2 d64MirrorTexCoord(vec2 st)
+{
+	vec2 flip = vec2(0.0);
+	#if (DEF_TEXTURE_FLAGS & 0x10)
+	flip.x = 1.0;
+	#endif
+	#if (DEF_TEXTURE_FLAGS & 0x20)
+	flip.y = 1.0;
+	#endif
+	return st + ((vec2(1.0) - abs(fract(st * 0.5) * 2.0 - vec2(1.0))) - st) * flip;
+}
+
+vec4 d64FetchTexel(vec2 st, vec2 size)
+{
+	vec4 texel = textureLod(tex, (floor(d64MirrorTexCoord(st) * size) + 0.5) / size, 0.0);
+	if (texel.a < 0.002) texel.rgb = vec3(0.0);
+	return texel;
+}
+
+vec4 d64Filter3Point(vec2 st)
+{
+	vec2 size = vec2(textureSize(tex, 0));
+	vec2 texelSize = 1.0 / size;
+	vec2 pos = d64MirrorTexCoord(st) - texelSize * 0.75;
+	vec4 p00 = d64FetchTexel(pos, size);
+	vec4 p10 = d64FetchTexel(pos + vec2(texelSize.x, 0.0), size);
+	vec4 p01 = d64FetchTexel(pos + vec2(0.0, texelSize.y), size);
+	vec4 p11 = d64FetchTexel(pos + texelSize, size);
+	vec2 f = fract(pos * size);
+	if (f.x + f.y < 1.0) return p00 + f.x * (p10 - p00) + f.y * (p01 - p00);
+	return p11 + (1.0 - f.x) * (p01 - p11) + (1.0 - f.y) * (p10 - p11);
+}
+#endif
+
 vec4 getTexel(vec2 st)
 {
-#if (DEF_TEXTURE_FLAGS & 0x30)
+#if (DEF_TEXTURE_FLAGS & 0x80) && __VERSION__ >= 130
+	vec4 texel = d64Filter3Point(st);	// [UZDoom-64]
+#elif (DEF_TEXTURE_FLAGS & 0x30)
 	// [UZDoom-64] Mirrored repeat of the DOOM 64 Kex engine (TEXF_MirrorS 0x10, TEXF_MirrorT 0x20
 	// once shifted): every other repeat is flipped. Formula of progs/doomSceneMain.shader of the
 	// Kex engine (Doom64.kpf), Copyright (C) 2015-2019 Samuel Villarreal, GNU GPL version 2 or later.

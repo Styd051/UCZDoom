@@ -84,6 +84,9 @@ void HWDrawInfo::DrawPSprite(HUDSprite *huds, FRenderState &state)
 	state.EnableBrightmap(!(huds->RenderStyle.Flags & STYLEF_ColorIsFixed));
 	// [UZDoom-64] The DOOM 64 screen flash colours the weapon too (Kex engine 140191220).
 	state.SetD64Flash(Level->maptype == MAPTYPE_DOOM64 && !(huds->RenderStyle.Flags & STYLEF_FadeToBlack) ? D64SceneFlash : PalEntry(0));
+	// [UZDoom-64] Never the 3-point filter of the DOOM 64 world on the weapon: the Kex engine draws
+	// it with its unfiltered shader whatever r_filtering is (140191d20).
+	state.SetD64Filter(false);
 
 	if (huds->mframe)
 	{

@@ -242,6 +242,7 @@ protected:
 	int mTextureModeFlags;
 	int mTextureMirror;		// [UZDoom-64] TEXF_MirrorS / TEXF_MirrorT
 	int mD64Nightmare;		// [UZDoom-64] TEXF_D64Nightmare
+	int mD64Filter;			// [UZDoom-64] TEXF_D64Filter
 	int mSoftLight;
 	float mLightParms[4];
 
@@ -285,6 +286,7 @@ public:
 		mTextureModeFlags = 0;
 		mTextureMirror = 0;
 		mD64Nightmare = 0;
+		mD64Filter = 0;
 		mStreamData.uDesaturationFactor = 0.0f;
 		mAlphaThreshold = 0.5f;
 		mModelMatrixEnabled = false;
@@ -389,6 +391,12 @@ public:
 		mD64Nightmare = on ? TEXF_D64Nightmare : 0;
 	}
 
+	// [UZDoom-64] The 3-point filter of the N64 on the DOOM 64 world (Kex engine r_filtering).
+	void SetD64Filter(bool on)
+	{
+		mD64Filter = on ? TEXF_D64Filter : 0;
+	}
+
 	void SetTextureMode(int mode)
 	{
 		mTextureMode = mode;
@@ -420,7 +428,7 @@ public:
 		int f = mTextureModeFlags;
 		if (!mBrightmapEnabled) f &= ~(TEXF_Brightmap | TEXF_Glowmap);
 		if (mTextureClamp) f |= TEXF_ClampY;
-		f |= mTextureMirror | mD64Nightmare;
+		f |= mTextureMirror | mD64Nightmare | mD64Filter;
 		return (mTextureMode == TM_NORMAL && tempTM == TM_OPAQUE ? TM_OPAQUE : mTextureMode) | f;
 	}
 

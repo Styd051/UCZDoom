@@ -123,7 +123,9 @@ défaut** ; sa description indique qu'à 0 le filtrage « au plus proche » est 
 `progs/doomSceneFilter` (filtre 3 points de la N64) et `progs/doomSceneNoFilter` sont chargés en
 `140032580` et `140032660`. `st_hudlinearfilter` (`140033610`) vaut 0 : HUD sans filtrage linéaire.
 **Par défaut, Kex dessine donc le monde avec le filtre 3 points.** Les sources de ces shaders, sous
-GPL v2+, sont décrites dans [kex-shaders.md](kex-shaders.md).
+GPL v2+, sont décrites dans [kex-shaders.md](kex-shaders.md). Le rappel de `r_filtering`,
+`140187f30`, choisit le shader ; l'arme est toujours dessinée sans filtre (`140191d20`). Vérifié et
+porté à l'étape 5.5 (section « Étape 5.5 dans UZDoom-64 »).
 
 ### 8. Textures : liste, mods, décodage, animations
 
@@ -3003,6 +3005,75 @@ et le monstre derrière.
   alpha), comme un milieu masqué. Une texture à moitié transparente est mélangée dans la passe
   translucide, comme Kex la mélange.
 - Les sections opaques de Kex ne changent pas : UZDoom les dessinait déjà opaques.
+
+### Étape 5.5 dans UZDoom-64 : filtre 3 points de la N64 (18/12/2026)
+Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut choisi par l'utilisateur :
+« Activé comme Kex ».
+
+**Vérifié dans Kex** [Ghidra] [données] :
+- `r_filtering` (défaut 1, enregistrée en `140032e20`) a pour rappel `140187f30`. Ce rappel range
+  dans `140541518` le shader `progs/doomSceneFilter` (objet `140542500`, chargé par `140032580`)
+  si la valeur est vraie, sinon `progs/doomSceneNoFilter` (objet `1405423f0`, `140032660`). Le lien
+  que l'étape 0.6 avait déduit des noms est confirmé.
+- La scène (`140189cc0`, appelée par `14018a830`) dessine avec ce shader : murs (`1401854a0`),
+  sols et plafonds (`140186e40`), plaques d'interrupteur (`140184e10`), sprites (`14018fe90`). La
+  carte automatique l'utilise aussi (`140136700`, `14013fbb0`, phase 6).
+- L'arme (`140191220`) est dessinée par `140191d20`, qui lie toujours `doomSceneNoFilter`
+  (`140542418` = objet `1405423f0` + `0x28`) : **l'arme n'est jamais filtrée**.
+- Le ciel a ses propres images lissées (mode 2, étape 5.1b). Le HUD n'est pas filtré
+  (`st_hudlinearfilter` 0).
+- Shader (`doomSceneMain.shader` avec `USE_FILTERING`, GPL v2+) :
+  - la coordonnée est repliée en miroir si besoin, puis reculée de 0,75 texel ;
+  - quatre texels sont lus au niveau 0 (le point, à droite, en bas, en diagonale), chacun replié ;
+  - trois d'entre eux sont mélangés, ceux du triangle qui contient le point (`fx + fy < 1` ou non).
+  - Sans filtre : texel au plus proche, après un recul de 0,25 texel.
+- Les texels transparents gardent la couleur de leur palette, et le filtre la mélange :
+  - DOOM64.WAD : noire pour les 18 textures à trous et pour 944 des 947 sprites (les 3 autres sont
+    gris très foncé, 12 à 15) ;
+  - DOOM64RR : noire pour 97 % des pixels transparents des images RVBA (566 images entièrement
+    noires sur 760) et pour 270 entrées de palette sur 277.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Filtre des murs, sols et sprites | 3 points de la N64 dans le shader ; `r_filtering`, **activé par défaut** (`140187f30`) | 3 points du RDP (`G_TF_BILERP`, `i_main.c`), toujours, sauf la triche [GEC] `CF_FILTER` | bilinéaire d'OpenGL par défaut (`r_filter` 0, `gl_main.cc`), ou au plus proche | filtres de GZDoom ; son `doom64.ini` met `gl_texture_filter=2` (bilinéaire) ; pas de 3 points | 3 points tiré de mupen64plus-libretro (`shaders/64.fp`), réglage `ce_filter`, **désactivé par défaut** | pas de 3 points ; bilinéaire sur des images de menu (`shaders/d64ue/bilinear.fp`) |
+| Arme | jamais filtrée (`140191d20`) | filtrée comme le reste | comme le monde | comme le monde | non vérifié | sans objet |
+| Position du point lu | −0,75 texel avec le filtre, −0,25 sans | matériel de la N64 | — | — | −0,5 texel | — |
+| Texels transparents | couleur de la palette (noire), mélangée par le filtre | palette | non vérifié | non vérifié | non vérifié | sans objet |
+
+**Fait** :
+- Réglage `d64_filtering` (défaut 1, enregistré, `hw_setcolor.cpp`), nommé d'après `r_filtering`.
+  À 0, UZDoom reprend son propre filtrage (`gl_texture_filter`).
+- Drapeau de texture `TEXF_D64Filter` (`0x800000`, `textures.h`), posé par
+  `FRenderState::SetD64Filter` :
+  - `SetFog` le pose pour chaque surface d'une carte Doom 64 (murs, sols, plafonds, plaques,
+    sprites, laser) ;
+  - l'arme (`hw_weapon.cpp`), le ciel (`hw_d64sky.cpp`), le 2D (`hw_draw2d.cpp`) et la fin de la
+    scène (`hw_entrypoint.cpp`) le retirent.
+- Shader : `d64Filter3Point` dans `getTexel`, avec l'algorithme de Kex (attribution Samuel
+  Villarreal, GPL v2+) :
+  - `main.fp` pour OpenGL et Vulkan ;
+  - `shaders_gles/glsl/main.fp` pour GLES (variante `DEF_TEXTURE_FLAGS & 0x80`, bit 30 de la clé
+    des variantes).
+  - Les texels sont lus en leur centre par `textureLod(…, 0)` : l'échantillonneur d'UZDoom garde la
+    répétition ou le blocage aux bords, sans mipmap. Un filtrage linéaire de la carte graphique
+    (`gl_texture_filter` 4) change le résultat de 1 ou 2 / 255 au plus.
+  - Un texel d'alpha 0 est lu noir, la couleur de Kex. UZDoom le recolore avec ses voisins
+    (`FTexture::SmoothEdges`).
+- GLES en GLSL 1.00 (vrais appareils GLES 2, sans `textureSize` ni `textureLod`) : pas de filtre.
+
+**Écarts restants (notés)** :
+- Kex mélange l'alpha des bords (pas de tampon de profondeur). UZDoom garde son test alpha sur les
+  sprites et les grilles : bords nets au seuil de 0,5. À revoir avec l'étape facultative 5.6
+  (sprites comme Kex).
+- Sans filtre, Kex lit le texel au plus proche après un recul d'un quart de texel. UZDoom-64 garde
+  son propre filtrage (`d64_filtering 0`, et toujours pour l'arme) : écart d'un quart de texel,
+  invisible.
+- Kex tronque vers 0 un indice de texel négatif (`GetRemappedCoordinates`) ; UZDoom-64 répète
+  normalement la texture.
+- La silhouette verte des objets nightmare est calculée après le filtre ; Kex filtre la palette 16
+  déjà appliquée. Léger écart sur les bords.
+- Avec une texture agrandie par UZDoom (`gl_texture_hqresizemode`), le filtre porte sur les texels
+  agrandis.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

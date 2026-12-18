@@ -275,6 +275,7 @@ bool D64_DrawSky(HWDrawInfo *di, FRenderState &state)
 	state.SetDepthMask(false);
 	state.EnableFog(false);
 	state.SetD64Flash(0);	// no screen flash on the sky either (its own shader in the Kex engine)
+	state.SetD64Filter(false);	// nor the 3-point filter of the world: the sky is smoothed (CLAMP_LINEAR...)
 	state.SetObjectColor(0xffffffff);
 	state.SetObjectColor2(0);
 	state.SetAddColor(0);

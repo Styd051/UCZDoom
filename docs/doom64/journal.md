@@ -4463,3 +4463,83 @@ la cage et son monstre à travers la grille.
   (`C47`, secteur 24) doivent avoir des trous noirs dans les deux moteurs.
 
 - Test de l'utilisateur : validé (« Test OK », 18/12/2026).
+
+### Étape 5.5 — Filtre 3 points de la N64 (18/12/2026)
+
+Demande de l'utilisateur : « vas-y lance étape 5.5 ».
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Étape 5.5 dans UZDoom-64 ») :
+- **Kex** : le rappel de `r_filtering` (`140187f30`) choisit le shader de la scène,
+  `doomSceneFilter` (filtre 3 points) ou `doomSceneNoFilter`. `r_filtering` vaut 1 par défaut. La
+  scène (`140189cc0`) dessine avec lui les murs, sols, plafonds, plaques et sprites. L'arme
+  (`140191d20`) est toujours dessinée sans filtre. Le lien entre le réglage et les shaders, déduit
+  des noms à l'étape 0.6, est confirmé.
+- **Shader de Kex** (GPL v2+) : recul de 0,75 texel, quatre texels lus au niveau 0, chacun replié
+  en miroir, trois mélangés selon le triangle qui contient le point.
+- **Texels transparents** : Kex mélange leur couleur de palette, noire pour les 18 textures à trous
+  et 944 des 947 sprites de DOOM64.WAD, et pour 97 % des pixels transparents de DOOM64RR. UZDoom
+  recolore ces texels avec leurs voisins (`SmoothEdges`).
+- **RE** : filtre 3 points de la console (`G_TF_BILERP`), toujours. **Doom64EX** : bilinéaire
+  d'OpenGL par défaut. **DZDoom** : filtres de GZDoom, bilinéaire dans son `doom64.ini`.
+  **CE** : filtre 3 points en option (`ce_filter`), désactivé par défaut (idée seulement).
+  **Unseen Evil** : pas de filtre 3 points.
+- **Choix de l'utilisateur** pour le réglage par défaut : « Activé comme Kex ».
+
+**Fait** :
+- Réglage `d64_filtering` (défaut 1, enregistré), nommé d'après `r_filtering` ; à 0, le filtrage
+  d'UZDoom (`gl_texture_filter`).
+- Drapeau `TEXF_D64Filter` (`textures.h`), `FRenderState::SetD64Filter` : posé par `SetFog` pour
+  chaque surface d'une carte Doom 64 ; retiré pour l'arme, le ciel, le 2D et à la fin de la scène.
+- `d64Filter3Point` dans `getTexel` (`main.fp` pour OpenGL et Vulkan, copie GLES) : algorithme du
+  shader de Kex, texels lus en leur centre au niveau 0 avec l'échantillonneur d'UZDoom, texel
+  transparent lu noir. GLES en GLSL 1.00 : pas de filtre (ni `textureSize` ni `textureLod`).
+- Docs : notes Kex (nouvelle section, § 7), notes des shaders de Kex, specs § 12, provenance.
+
+**Tests** :
+- Compilation : 0 erreur, 0 avertissement.
+- **Problème de compilation trouvé et corrigé** : les premières captures montraient le monde net,
+  filtre activé. Le drapeau était bien posé, mais `GetTextureModeAndFlags` le perdait. Ninja
+  n'avait enregistré aucune dépendance d'en-tête pour `gles_renderstate.cpp` et `gles_shader.cpp`
+  (compilés le 16/12, à la 5.2b). Ces deux objets n'étaient donc pas recompilés, et l'éditeur de
+  liens gardait leur ancienne version de la fonction pour tous les rendus. Objets supprimés puis
+  recompilés : le filtre agit. `hw_renderstate.h`, `textures.h` et les en-têtes GLES n'avaient pas
+  changé entre la 5.2b et la 5.5 : les étapes déjà commitées ne sont pas touchées.
+- `d64_filtering 0` : mêmes pixels que le build précédent (MAP16, MAP09, MAP17 ; seuls le texte de
+  la console et l'eau de MAP10 varient, comme d'habitude).
+- Filtre activé, captures placées avec `d64_viewline` (MAP01 : départ, porte 54 de près, grille
+  1062, plaque 762 ; MAP09, MAP10, MAP16, MAP17 ; DOOM64RR MAP06 et MAP08) :
+  - murs, sols et sprites lissés, avec les facettes en diagonale du filtre 3 points (porte de
+    MAP01 de près) ;
+  - l'arme et le HUD restent nets, comme dans Kex ;
+  - OpenGL et GLES identiques à Vulkan à 1 / 255 près.
+- Avec le filtre, `gl_texture_filter` 0 donne la même scène au pixel près que le réglage de test
+  (6). Avec 4 (linéaire), la scène change de 1 ou 2 / 255 au plus (précision de la carte
+  graphique), et l'arme suit ce réglage d'UZDoom.
+- Non-régression (la première passe a été refaite : un essai avait laissé `gl_texture_filter` à 4
+  dans la config de test) :
+  - `modcheck` OK ; 40 cartes et 61 cartes de DOOM64RR sans erreur, filtre activé ;
+  - 900 tics, filtre désactivé : MAP01, MAP02 et MAP05 identiques au pixel à la 5.4 ; MAP12 change
+    (hasard, comme avant) ;
+  - Strife et SVE identiques au pixel ; Doom, Doom II (+ `-fast`), Heretic, Hexen et Unseen Evil
+    varient dans les mêmes zones qu'entre deux lancements du même build (monstres, visage de la
+    barre d'état) ;
+  - DOOM 64 CE : 826 pixels changent de 5 / 255 au plus, au bord de la lumière verte d'un objet
+    sur le sol, et à l'identique d'un lancement à l'autre. Le filtre n'est pas actif hors des cartes
+    Doom 64. La cause probable, non vérifiée : le shader principal, recompilé avec la nouvelle
+    branche, arrondit autrement certains calculs. Invisible à l'œil ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex, filtrage activé) :
+- MAP01 au départ, puis de près contre un mur et contre la porte de départ : textures lissées avec
+  les facettes en diagonale du filtre 3 points ; l'arme reste nette ;
+- les sprites (monstres, objets) : lissés ; leurs bords restent nets (test alpha d'UZDoom), alors
+  que Kex les adoucit (étape facultative 5.6) ;
+- MAP17, la porte à grille de la clé bleue : barreaux lissés, bordés de sombre comme dans Kex ;
+- dans la console, `d64_filtering 0` : retour aux textures nettes (filtrage d'UZDoom), puis
+  `d64_filtering 1`.
+
+- Test de l'utilisateur : validé (« à œil on dirait que tout semble correct », 18/12/2026). Quatre
+  captures au même endroit dans les deux moteurs : MAP01 au départ (porte, trou du plafond),
+  la cage du terminal avec le zombie derrière la grille, un Demon dans un couloir, une porte à
+  grille avec un monstre derrière. Murs, sols, grilles et sprites lissés de la même façon ; l'arme
+  reste nette dans les deux. Seul le HUD diffère (phase 6).

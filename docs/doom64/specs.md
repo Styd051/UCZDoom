@@ -401,7 +401,13 @@ feu 17).
 - **Filtrage des textures** [données] [Ghidra] : Kex émule le **filtre 3 points de la N64**
   (interpolation sur un triangle de trois texels, départ décalé de −0,75 texel) ; actif par défaut
   (`r_filtering` = 1), sinon texel le plus proche (décalé de −0,25 texel). HUD sans filtrage par
-  défaut (`st_hudlinearfilter` = 0). Détail : [kex/kex-shaders.md](kex/kex-shaders.md).
+  défaut (`st_hudlinearfilter` = 0). Détail : [kex/kex-shaders.md](kex/kex-shaders.md). Le monde
+  (murs, sols, plafonds, plaques, sprites) suit `r_filtering` (rappel `140187f30`) ; l'arme est
+  toujours dessinée sans filtre (`140191d20`) [Ghidra]. Les texels transparents gardent leur couleur
+  de palette (noire dans DOOM64.WAD), mélangée par le filtre. Fait dans UZDoom-64 à l'étape 5.5 :
+  réglage `d64_filtering` (activé par défaut, choix de l'utilisateur), filtre de Kex dans le shader
+  (OpenGL, Vulkan, GLES), arme, ciel et 2D sans ce filtre ; à 0, le filtrage d'UZDoom
+  (`gl_texture_filter`).
 - **Miroirs** (HMIRROR / VMIRROR) [données] : répétition en miroir de la coordonnée de texture,
   `uv += ((1 − |fract(uv / 2) × 2 − 1|) − uv) × flip`. En miroir vertical, Kex ajoute une hauteur
   de texture au décalage Y de la section haute et du milieu ancré en bas [Ghidra].

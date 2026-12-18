@@ -86,6 +86,7 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 	state.SetVertexBuffer(&vb);
 	state.EnableFog(false);
 	state.SetD64Flash(0);	// [UZDoom-64] no DOOM 64 screen flash on 2D
+	state.SetD64Filter(false);	// [UZDoom-64] nor the 3-point filter of the DOOM 64 world
 
 	for(auto &cmd : commands)
 	{

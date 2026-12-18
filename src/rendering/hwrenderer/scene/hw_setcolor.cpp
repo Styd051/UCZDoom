@@ -28,6 +28,10 @@ EXTERN_CVAR(Int, r_distance_cull_type)
 // [UZDoom-64] DOOM 64 maps: the fog with the curve of the N64 (DOOM64-RE) instead of the Kex engine's.
 CVAR(Bool, d64_n64fog, false, CVAR_ARCHIVE)
 
+// [UZDoom-64] DOOM 64 maps: the 3-point filter of the N64 on the world, as the Kex engine draws it
+// (r_filtering, on by default, 140187f30); off, UZDoom's own texture filter (gl_texture_filter).
+CVAR(Bool, d64_filtering, true, CVAR_ARCHIVE)
+
 PalEntry D64SceneFlash;	// [UZDoom-64] see hw_drawinfo.h
 
 //==========================================================================
@@ -177,6 +181,8 @@ void SetFog(FRenderState &state, FLevelLocals* Level, ELightMode lightmode, int 
 	// everything the scene draws, fullbright or not, or with the curve of the N64 (d64_n64fog);
 	// black for additive rendering, as above. Before it, the shader adds the screen flash of the
 	// view, as in the Kex engine; not to additive rendering either, which would add it twice.
+	// The textures of the scene get the 3-point filter of the Kex engine (d64_filtering), which
+	// draws the world with it, its weapon without it (140189cc0, 140191d20).
 	if (Level->maptype == MAPTYPE_DOOM64)
 	{
 		if (r_distance_cull_type < 2)
@@ -186,9 +192,11 @@ void SetFog(FRenderState &state, FLevelLocals* Level, ELightMode lightmode, int 
 			else state.SetD64Fog(color, Level->Doom64FogNear);
 		}
 		state.SetD64Flash(isadditive ? PalEntry(0) : D64SceneFlash);
+		state.SetD64Filter(d64_filtering);
 	}
 	else
 	{
 		state.SetD64Flash(0);
+		state.SetD64Filter(false);
 	}
 }

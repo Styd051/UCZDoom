@@ -130,10 +130,10 @@ mouvement de Kex) ; sans intérêt pour UZDoom-64.
 | `st_hudlinearfilter` | 0 | « Applies linear filter to HUD graphics » |
 
 `r_filtering` est enregistrée en `140032e20` ; `progs/doomSceneFilter` et `progs/doomSceneNoFilter`
-sont chargés en `140032580` et `140032660`, `progs/doomSimpleNoAlpha` en `140033950`. Le lien entre
-la variable et les deux shaders est déduit de sa description et de leurs noms (le code qui choisit
-n'a pas été localisé). **Par défaut, Kex dessine donc le monde avec le filtre 3 points de la N64**,
-et le HUD sans filtrage.
+sont chargés en `140032580` et `140032660`, `progs/doomSimpleNoAlpha` en `140033950`. Le rappel de
+la variable, `140187f30`, choisit le shader de la scène (vérifié à l'étape 5.5). L'arme est toujours
+dessinée avec `doomSceneNoFilter` (`140191d20`). **Par défaut, Kex dessine donc le monde avec le
+filtre 3 points de la N64**, l'arme et le HUD sans filtrage.
 
 ## Compatibilité avec UZDoom
 
@@ -156,7 +156,7 @@ nécessaire.
 | Flash additif (étape 3) | absent : les flashs d'UZDoom sont un voile sur tout l'écran | nouvelle variable du shader (5) |
 | Brouillard Kex | brouillard exponentiel seulement (`exp2(uFogDensity × distance)`) ; profondeur plane déjà disponible (`pixelpos.w`) | mode Doom 64 : `smoothstep` de Kex par défaut, courbe N64 de RE en option (5) |
 | Miroirs | aucun échantillonneur en miroir | **fait (2.6b)** : formule de Kex dans `getTexel` (`mirrorTexCoord`, bits `TEXF_MirrorS` / `TEXF_MirrorT` de `uTextureMode`, variantes GLES par `DEF_TEXTURE_FLAGS`), murs Doom 64 seulement |
-| Filtre 3 points | filtres classiques (net, bilinéaire, trilinéaire…) | lecture des quatre texels avec `texelFetch` et `textureSize` au niveau 0, répétition ou miroir calculés à la main, sans mise à l'échelle des textures ; en GLES 2, lecture des quatre texels au plus proche avec `texture2D` (5) |
+| Filtre 3 points | filtres classiques (net, bilinéaire, trilinéaire…) | **fait (5.5)** : `d64Filter3Point` dans `getTexel` (bit `TEXF_D64Filter`, réglage `d64_filtering`), quatre texels lus en leur centre au niveau 0 (`textureSize`, `textureLod`) avec l'échantillonneur d'UZDoom pour la répétition, miroir de Kex sur chaque texel, texel transparent lu noir ; murs, sols, plafonds et sprites des cartes Doom 64, pas l'arme ; GLES en GLSL 1.00 : pas de filtre |
 
 ## Comparaison avec DZDoom
 
@@ -180,5 +180,5 @@ Les shaders modifiés de DZDoom n'ont pas d'en-tête de licence : seules leurs i
 ## Points ouverts
 
 - Saturation de `texel + luminosité` : Kex (pas de saturation) ou RE (saturation) ? (étape 2.4).
-- Filtrage par défaut en mode Doom 64 : Kex active le filtre 3 points par défaut ; à décider avec
-  l'utilisateur (phase 5).
+- Filtrage par défaut en mode Doom 64 : activé comme Kex (choix de l'utilisateur, étape 5.5,
+  réglage `d64_filtering`).

@@ -199,6 +199,7 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 	}
 	D64SceneFlash = 0;	// [UZDoom-64]
 	RenderState.SetD64Flash(0);
+	RenderState.SetD64Filter(false);
 
 	return mainvp.sector;
 }

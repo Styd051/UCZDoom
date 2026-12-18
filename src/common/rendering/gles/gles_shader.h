@@ -427,6 +427,7 @@ public:
 		tag |= ((flavour.texFlags >> 4) & 3) << 25;	// [UZDoom-64] TEXF_MirrorS, TEXF_MirrorT
 		tag |= ((flavour.texFlags >> 6) & 1) << 27;	// [UZDoom-64] TEXF_D64Nightmare
 		tag |= (flavour.d64Fog & 3) << 28;	// [UZDoom-64] DOOM 64 fog
+		tag |= ((flavour.texFlags >> 7) & 1) << 30;	// [UZDoom-64] TEXF_D64Filter
 
 		return tag;
 	}
