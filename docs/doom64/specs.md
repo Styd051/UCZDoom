@@ -425,7 +425,10 @@ feu 17).
   grilles `C88` et `CASFL28` sont ajourées (fait à l'étape 5.1a-bis). Celui d'une ligne double face seulement avec
   DRAWMASKED et s'il n'est pas `BLANK`. Le haut et le bas sont opaques, sauf si la ligne a
   DRAWMASKED ou un milieu `BLANK` (et pas `?`) ; les pixels transparents d'une texture opaque
-  donnent la couleur 0 de sa palette (noire pour les 18 textures concernées).
+  donnent la couleur 0 de sa palette (noire pour les 18 textures concernées). Fait dans UZDoom-64
+  à la correction avant la 5.5 (grilles des portes de MAP10, MAP16 et MAP17) : ces sections haute
+  et basse sont dessinées avec les murs masqués (test alpha), ou mélangées dans la passe
+  translucide si leur texture a des pixels à moitié transparents (mods), comme Kex les mélange.
 - **Plaques d'interrupteur** [RE] [Ghidra] (`R_WallPrep` / `R_RenderSwitch` de RE ; Kex `1401854a0`
   et `140184e10`) : un interrupteur n'est pas une section de mur mais une **plaque de 32 × 32**
   dessinée en plus, pour chaque côté de ligne dessiné (avec les textures et secteurs de ce côté).

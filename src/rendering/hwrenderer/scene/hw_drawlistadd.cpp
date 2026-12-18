@@ -41,7 +41,8 @@ void HWDrawInfo::AddWall(HWWall *wall)
 	}
 	else
 	{
-		bool masked = HWWall::passflag[wall->type] == 1 ? false : (wall->texture && wall->texture->isMasked());
+		// [UZDoom-64] a DOOM 64 upper or lower section that keeps its holes is masked too (hw_walls.cpp)
+		bool masked = (HWWall::passflag[wall->type] == 1 && !(wall->flags & HWWall::HWF_D64MASKED)) ? false : (wall->texture && wall->texture->isMasked());
 		int list;
 
 		if (wall->flags & HWWall::HWF_SKYHACK && wall->type == RENDERWALL_M2S)

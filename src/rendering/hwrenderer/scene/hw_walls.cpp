@@ -218,6 +218,25 @@ static bool D64_VerticalMirror(HWWallDispatcher *di, const seg_t *seg)
 	return index < di->Level->Doom64LineFlags.Size() && (di->Level->Doom64LineFlags[index] & D64_ML_VMIRROR);
 }
 
+//==========================================================================
+//
+// [UZDoom-64] Whether the upper and lower sections of a seg keep the holes
+// of their texture. The Kex engine (1401854a0) draws them opaque, the holes
+// taking the colour of their palette entry (black in DOOM64.WAD), unless the
+// line has DRAWMASKED or the middle texture of the side is BLANK, that middle
+// not being entry 0 ('?'): the grids of the doors of MAP10, MAP16 and MAP17.
+//
+//==========================================================================
+
+static bool D64_SectionKeepsAlpha(HWWallDispatcher *di, const seg_t *seg)
+{
+	if (di->Level->maptype != MAPTYPE_DOOM64 || seg == nullptr || seg->linedef == nullptr || seg->sidedef == nullptr) return false;
+	const unsigned index = seg->linedef->Index();
+	if (index >= di->Level->Doom64LineFlags.Size()) return false;
+	const unsigned mid = D64_GetSideTexture(seg->sidedef, side_t::mid);
+	return mid != 0 && ((di->Level->Doom64LineFlags[index] & D64_ML_DRAWMASKED) || mid == D64_TEX_BLANK);
+}
+
 void HWWall::RenderTexturedWall(HWWallDispatcher*di, FRenderState &state, int rflags)
 {
 	int tmode = state.GetTextureMode();
@@ -591,6 +610,19 @@ const char HWWall::passflag[] = {
 //==========================================================================
 void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 {
+	// [UZDoom-64] A DOOM 64 upper or lower section may keep the transparency of its texture, as a masked
+	// middle does: its holes are drawn with the masked walls, and a translucent texture is blended, as the
+	// Kex engine blends it. DoTexture restores the flags afterwards; the render style is restored below.
+	const ERenderStyle savedstyle = RenderStyle;
+	if ((type == RENDERWALL_TOP || type == RENDERWALL_BOTTOM) && D64_SectionKeepsAlpha(di, seg))
+	{
+		flags |= HWF_D64MASKED;
+		if (texture && texture->GetTranslucency())
+		{
+			translucent = true;
+			RenderStyle = STYLE_Translucent;
+		}
+	}
 	if (texture && texture->GetTranslucency() && passflag[type] == 2)
 	{
 		translucent = true;
@@ -633,7 +665,7 @@ void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 
 
 		bool solid;
-		if (passflag[type] == 1) solid = true;
+		if (passflag[type] == 1) solid = !(flags & HWF_D64MASKED);
 		else if (type == RENDERWALL_FFBLOCK) solid = texture && !texture->isMasked();
 		else solid = false;
 
@@ -654,6 +686,7 @@ void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 
 
 	di->AddWall(this);
+	RenderStyle = savedstyle;	// [UZDoom-64]
 
 	lightlist = nullptr;
 	// make sure that following parts of the same linedef do not get this one's vertex and lighting info.

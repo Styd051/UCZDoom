@@ -4402,3 +4402,64 @@ Doom64EX, RE, DZDoom, DOOM 64 CE et Unseen Evil).
 - en pause, les textures ne bougent plus.
 
 - Test de l'utilisateur : validé (« Test OK », 18/12/2026).
+
+### Correction avant la 5.5 — Les grilles des sections haute et basse (18/12/2026)
+
+**Signalé par l'utilisateur** (avant de lancer la 5.5 ; captures UZDoom-64, Doom Builder 64 et
+Kex) : dans MAP17, la porte à grille de la ligne 1101 (`C101`, entre deux `C97` en miroir ; porte
+split 117, clé bleue) a des trous noirs dans UZDoom-64. Dans Kex, Doom64EX et sur la N64, on voit
+la cage et son monstre à travers la grille.
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Correction avant la 5.5 ») :
+- **Cause** : la grille est la section haute des lignes 698, 794 et 1100 à 1103 (secteur 63 /
+  secteur 60, porte fermée). UZDoom dessine toujours les sections haute et basse dans la passe
+  opaque, sans test alpha : les trous restaient noirs et cachaient ce qui est derrière.
+  L'occlusion était déjà juste (DRAWMASKED : `D64_CheckClip` ne cache rien derrière).
+- **Kex** (`1401854a0`) : ces sections sont opaques (`1400973d0` met l'alpha à 255 ; un trou garde
+  la couleur de sa palette), sauf si la ligne a DRAWMASKED ou si le milieu du côté est `BLANK`
+  (et pas `?`). L'alpha est mélangé, sans pixel rejeté (`doomSceneMain.shader`). Cette règle
+  était notée dans les specs depuis la 2.2, mais elle n'avait pas été codée.
+- **RE** et **Doom64EX** : toutes les sections gardent leurs trous (`G_RM_TEX_EDGE2`, test alpha
+  pour tous les murs). **DZDoom** : `NoAlphaMask` dans son MAPINFO Doom 64 (idée seulement).
+  **CE** : `user_enablealphatest` sur ses lignes, qu'UZDoom ne lit pas (non lancé).
+  **Unseen Evil** : sans objet.
+- **Données** : 21 sections hautes de l'IWAD gardent leurs trous dans Kex, toutes des grilles de
+  porte (MAP10, MAP16, MAP17). 149 autres sections à trous restent opaques dans Kex (par exemple
+  `C47` dans MAP09 et MAP14), alors que la N64 et Doom64EX montrent leurs trous : on suit Kex.
+  DOOM64RR : 857 sections gardent leur transparence (dont 500 avec des pixels à moitié
+  transparents), 39 restent opaques.
+
+**Fait** :
+- `D64_SectionKeepsAlpha` (`hw_walls.cpp`) : la règle de Kex. `HWWall::PutWall` pose
+  `HWF_D64MASKED` (`hw_drawstructs.h`) sur une telle section haute ou basse.
+- `HWDrawInfo::AddWall` (`hw_drawlistadd.cpp`) la range avec les murs masqués (test alpha), comme
+  un milieu masqué. Une texture à moitié transparente (mods) va dans la passe translucide,
+  mélangée comme dans Kex.
+- Rien ne change pour les autres jeux ni pour les sections que Kex dessine opaques.
+- Docs : notes Kex, specs § 12, provenance.
+
+**Tests** :
+- Compilation : 0 erreur, 0 avertissement.
+- Captures avant / après, placées avec `d64_viewline` :
+  - MAP17, ligne 1101 (vue de l'utilisateur) : la cage et son monstre se voient à travers la
+    grille, en Vulkan, OpenGL et GLES ;
+  - MAP10, ligne 1418 (`C88`) et MAP16, ligne 2124 (`C101`) : grilles ajourées ;
+  - MAP09, lignes 0 et 12 (`C47`, opaques dans Kex) : identiques au pixel ;
+  - DOOM64RR : grilles de MAP06 (ligne 1765) et de MAP34 (ligne 804) ajourées, section basse RVBA
+    de MAP08 (ligne 3169) mélangée. Pas de capture « avant » pour ces trois vues.
+- Non-régression :
+  - `modcheck` OK ; 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02 et MAP05 identiques au pixel à la 5.4 ; MAP12 change (hasard, comme
+    avant) ;
+  - SVE et Doom II identiques au pixel à la 5.4 ; Doom, Doom II `-fast`, Heretic, Hexen, Strife,
+    Unseen Evil et CE varient autant entre deux lancements du même build (monstres, visage de la
+    barre d'état, hasard) : le code ne touche que les cartes Doom 64 ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) :
+- MAP17 : la porte à grille de la clé bleue (ligne 1101), au même endroit que sa capture ;
+- MAP10 et MAP16 : les autres portes à grille ;
+- si possible, des sections que Kex garde opaques : les quatre piliers du centre de MAP09
+  (`C47`, secteur 24) doivent avoir des trous noirs dans les deux moteurs.
+
+- Test de l'utilisateur : validé (« Test OK », 18/12/2026).

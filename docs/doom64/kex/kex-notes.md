@@ -2963,6 +2963,47 @@ Données :
   palette 0 de l'entrée suivante au lieu de prendre la palette du sol ; palettes 16 et plus.
 - `d64_animations` affiche l'image, le sens et la pause de chaque animation.
 
+### Correction avant la 5.5 dans UZDoom-64 : les grilles des sections haute et basse (18/12/2026)
+**Signalé par l'utilisateur** (captures UZDoom-64, Doom Builder 64 et Kex) : MAP17, porte à grille
+de la ligne 1101 (`C101`, entre deux `C97` en miroir ; porte split 117, clé bleue). Dans
+UZDoom-64, les trous de la grille sont noirs ; dans Kex, Doom64EX et sur la N64, on voit la cage
+et le monstre derrière.
+
+**Vérifié dans Kex** (`1401854a0`, dessin des murs) :
+- La section haute et la section basse sont chargées « opaques » : `140183d30` → `140183ab0`, qui
+  appelle `1400973d0` sur l'image décodée (sauf pour `BLANK`). `1400973d0` met l'alpha de chaque
+  pixel à 255 : un trou garde la couleur de son entrée de palette (noire dans DOOM64.WAD).
+- Elles gardent leur transparence quand la ligne a DRAWMASKED (`0x200`), ou quand le milieu du côté
+  dessiné est `BLANK`. Le milieu ne doit pas être l'entrée 0 (`?`) : un côté sans milieu (« - »)
+  reste opaque.
+- Le milieu d'une ligne à deux faces n'est dessiné qu'avec DRAWMASKED et garde toujours sa
+  transparence. Le milieu d'une ligne à une face est opaque. UZDoom faisait déjà les deux.
+- Le shader de la scène (`doomSceneMain.shader`) ne rejette aucun pixel : l'alpha est mélangé,
+  sans tampon de profondeur, dans l'ordre de dessin.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Trous des sections haute et basse | gardés avec DRAWMASKED ou un milieu `BLANK` (sauf `?`) ; sinon opaques, couleur de la palette | toujours transparents : tous les murs en `G_RM_TEX_EDGE2` (`r_phase3.c`) | toujours transparents : test alpha pour tous les murs (`r_scene.cc`) | toujours transparents : `NoAlphaMask` dans son MAPINFO Doom 64 (test alpha des murs pleins, `gl_scene.cpp`) ; ses lignes UDMF portent aussi `enablealphatest` | ses lignes portent `user_enablealphatest`, qu'UZDoom ne lit pas ; son shader `64.fp` ne rejette pas les trous (non lancé) | cartes de Doom II : sans objet |
+| Pixels à moitié transparents (textures de mods) | mélangés | sans objet (textures de la N64) | non vérifié | non vérifié | sans objet | sans objet |
+
+**Données** :
+- IWAD : 21 sections hautes gardent leurs trous dans Kex. Ce sont toutes des grilles de porte :
+  MAP10 (8, `C88`), MAP16 (3, `C97` / `C101`), MAP17 (10, `C97` / `C101`). Aucune section basse.
+- 149 autres sections à trous restent opaques dans Kex, par exemple `C47` en bas dans MAP09 et
+  MAP14, ou `C88` en haut dans MAP17 (lignes 1067, 1072). La N64 et Doom64EX y montrent des
+  trous ; on suit Kex.
+- DOOM64RR : 857 sections gardent leur transparence (803 hautes, 54 basses, 33 cartes), dont
+  500 avec des pixels à moitié transparents (textures RVBA, dont les vitres `GLASS…`) ; 39 restent
+  opaques.
+
+**Fait** :
+- `D64_SectionKeepsAlpha` (`hw_walls.cpp`) applique la règle de Kex. `HWWall::PutWall` pose alors
+  `HWF_D64MASKED` sur la section haute ou basse.
+- `HWDrawInfo::AddWall` (`hw_drawlistadd.cpp`) range ces sections avec les murs masqués (test
+  alpha), comme un milieu masqué. Une texture à moitié transparente est mélangée dans la passe
+  translucide, comme Kex la mélange.
+- Les sections opaques de Kex ne changent pas : UZDoom les dessinait déjà opaques.
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des
