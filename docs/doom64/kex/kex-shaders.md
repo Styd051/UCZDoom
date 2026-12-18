@@ -90,6 +90,11 @@ Dans l'ordre :
    radiale), `f = smoothstep(uFogNear, uFogFar, profondeur)`, `c = mix(c, couleur_brouillard, f)` ;
 5. l'alpha écrit est celui d'avant le brouillard.
 
+Le shader ne rejette aucun pixel : l'exécutable dessine la scène avec le mélange `SRC_ALPHA`,
+`ONE_MINUS_SRC_ALPHA`, sans test ni écriture de profondeur (`1400530d0`, étape 5.6). Dans
+UZDoom-64, les sprites des cartes Doom 64 sont mélangés de la même façon (`d64_spriteblend`) ; les
+grilles gardent le test alpha d'UZDoom.
+
 Le shader ne sature pas `texel + luminosité` avant la multiplication : une somme supérieure à 1 reste
 possible jusqu'à l'écriture finale. RE décrit une saturation à cette étape (voir
 [../specs.md](../specs.md) § 12) : écart à vérifier par comparaison de captures (étape 2.4).
@@ -182,3 +187,5 @@ Les shaders modifiés de DZDoom n'ont pas d'en-tête de licence : seules leurs i
 - Saturation de `texel + luminosité` : Kex (pas de saturation) ou RE (saturation) ? (étape 2.4).
 - Filtrage par défaut en mode Doom 64 : activé comme Kex (choix de l'utilisateur, étape 5.5,
   réglage `d64_filtering`).
+- Mélange des grilles (milieux masqués, sections et sols à trous) : non fait, choix de
+  l'utilisateur à l'étape 5.6.

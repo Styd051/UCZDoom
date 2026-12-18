@@ -4543,3 +4543,80 @@ Demande de l'utilisateur : « vas-y lance étape 5.5 ».
   la cage du terminal avec le zombie derrière la grille, un Demon dans un couloir, une porte à
   grille avec un monstre derrière. Murs, sols, grilles et sprites lissés de la même façon ; l'arme
   reste nette dans les deux. Seul le HUD diffère (phase 6).
+
+### Étape 5.6 — Sprites mélangés comme Kex (facultative, 18/12/2026)
+
+Demande de l'utilisateur : « Lancer la 5.6 ».
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Étape 5.6 dans UZDoom-64 ») :
+- **Kex** : la scène (`140189cc0`) coupe le test et l'écriture de profondeur (`1400530d0`) et
+  mélange tout avec `SRC_ALPHA` / `ONE_MINUS_SRC_ALPHA` ; la table des états GL
+  (`kexRHIStateGL::vftable`) a été relue pour nommer chaque appel. Ordre : sous-secteurs de
+  l'arrière vers l'avant (`140189950`), murs, sols, plafonds, puis sprites triés. Chaque sprite est
+  découpé par les sous-secteurs qu'il traverse (`r_clipspritefragments`, `r_clipallspritetypes`,
+  activés par défaut ; `14018dd80`, `14018eec0`), sauf par un mur à une face.
+- **RE** : même ordre, sans tampon de profondeur, sprites mélangés ; sprite entier dans le plus
+  proche de trois sous-secteurs. **Doom64EX** : tampon de profondeur, sprites mélangés (seuil 0,01).
+  **DZDoom** : test alpha 0,5, `gl_spriteclip=0`. **CE**, **Unseen Evil** : réglages d'UZDoom et de
+  GZDoom (indicatif).
+- **Correction** : les 29 objets nés au-dessus du plafond (3.5a) ne restent pas visibles dans Kex.
+  `P_ZMovement` (`140153bb0`) les ramène sous le plafond dès le premier tic, comme RE et comme
+  UZDoom (lampes de MAP04 à z 202 sous un plafond à 256). La note de la 3.5a était fausse.
+- **Choix de l'utilisateur** parmi trois effets possibles : seulement « Bords des sprites » (ni le
+  mélange des grilles, ni les sprites non coupés par les murs voisins).
+
+**Fait** :
+- Réglage `d64_spriteblend` (défaut 1, enregistré). Kex n'a pas de réglage ; le nom suit
+  `gl_sprite_blend` d'UZDoom.
+- `HWSprite::Process` (`hw_sprites.cpp`) : sur une carte Doom 64, un sprite face à la caméra de
+  style normal ou translucide est mélangé sans test alpha (`STYLEHW_NoAlphaTest`) et trié avec les
+  objets translucides. Modèles, sprites plats ou muraux et autres styles : règles d'UZDoom. Aucun
+  shader changé.
+- Docs : notes Kex (nouvelle section, note des objets suspendus corrigée), notes des shaders, specs
+  § 12, analyses, provenance.
+
+**Tests** :
+- Compilation : 0 erreur, 0 avertissement ; `modcheck` OK.
+- Captures, monde figé (`freeze`), mélange activé puis désactivé :
+  - MAP01 : un Demon et un Spectre posés devant le joueur, la cage du terminal ;
+  - MAP10 : un Demon devant l'eau (seconde couche translucide) et la grille de la ligne 1418 ;
+  - MAP17 : la porte à grille de l'utilisateur, monstre derrière ;
+  - DOOM64RR MAP02 : sprites RVBA.
+  - Bords des sprites fondus dans le décor avec la frange sombre, au lieu de l'escalier du test
+    alpha ; le Spectre reste translucide ; le Demon reste devant l'eau et la grille, le monstre
+    de MAP17 derrière les barreaux. L'eau ne change que de 1 / 255 (bruit d'un lancement à l'autre).
+  - OpenGL identique à Vulkan à 1 / 255 près. GLES : écart de 1 à 4 / 255 sur tout l'écran, déjà
+    présent sans le mélange ; activé ou non, le mélange ne change que le bord des sprites, comme en
+    Vulkan.
+  - Sans le filtre 3 points (`d64_filtering 0`) : 300 pixels au plus changent (9 / 255), là où le
+    filtrage d'UZDoom adoucit déjà les bords.
+  - DOOM64RR MAP02 avec `stat fps` : 500 images par seconde (maximum de la config de test), avec ou
+    sans mélange.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur, mélange activé ;
+  - 900 tics, mélange et filtre désactivés : MAP01, MAP02 et MAP05 identiques au pixel à la 5.5 ;
+    MAP12 change (hasard, comme avant) ;
+  - SVE identique au pixel ; Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife et Unseen Evil
+    varient dans les zones habituelles (monstres, visage) ; Strife est identique à un lancement du
+    build de la correction des grilles, dont deux lancements diffèrent déjà au même endroit ;
+  - DOOM 64 CE : identique au pixel au build d'avant la 5.5 (correction des grilles). L'écart de
+    5 / 255 relevé à la 5.5 a disparu ; sa cause n'est pas élucidée, et le mélange n'agit pas hors
+    des cartes Doom 64 ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) :
+- MAP01 et une carte avec des monstres : bords des monstres et des objets adoucis, bordés de
+  sombre comme dans Kex, au lieu de l'escalier net ; le Spectre reste translucide ;
+- un monstre derrière une grille (MAP17) ou devant de l'eau (MAP10) : bien placé ;
+- dans la console, `d64_spriteblend 0` : retour aux bords nets d'UZDoom, puis
+  `d64_spriteblend 1`.
+
+- Test de l'utilisateur : validé (« pour moi tout a l'air de fonctionner correctement »,
+  18/12/2026). Captures dans les deux moteurs : un Demon dans un couloir, la porte à grille de
+  MAP17 avec un monstre derrière, des monstres dans l'eau de MAP10. Bords des sprites adoucis comme
+  dans Kex ; monstre de MAP17 caché par les barreaux pareil.
+  - Dans une première série, Kex semblait couper le haut du Demon et le côté d'un monstre de MAP10
+    par des lignes droites. L'utilisateur a refait les captures : le Demon y était sur une autre
+    image de son animation, et les monstres de MAP10 à d'autres positions. Aux mêmes images, les
+    bords droits (haut du Demon, côté du monstre) sont aussi dans UZDoom-64 : ce sont les bords des
+    images des sprites, pas une découpe de Kex. Rien à changer.

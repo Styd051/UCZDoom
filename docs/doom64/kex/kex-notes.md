@@ -497,10 +497,13 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
     luminosité du secteur restant ajoutée. C'était déjà le cas dans `hw_sprites.cpp`.
 - **Objets suspendus** (`P_SpawnMobj` `140162e70`) : z = plafond − taille, puis + z de la carte,
   comme RE.
-  - 29 objets ont un z positif (MAP04 : 16 lampes, MAP07 : 9 lampes, MAP12, MAP21, MAP23) : ils sont
-    donc **au-dessus du plafond**.
-  - Kex n'a pas de tampon de profondeur et les dessine quand même ; UZDoom les cache derrière le
-    plafond. À reprendre avec l'option « sprites comme Kex » (phase 5).
+  - 29 objets ont un z positif (MAP04 : 16 lampes, MAP07 : 9 lampes, MAP12, MAP21, MAP23) : ils
+    naissent donc **au-dessus du plafond**.
+  - Correction (étape 5.6) : ils n'y restent pas. Dès le premier tic, `P_ZMovement` (`140153bb0`,
+    appelé pour tout objet qui n'est pas sur son sol) les ramène sous le plafond (z = plafond −
+    taille), comme RE (`p_base.c`). UZDoom fait de même : les 16 lampes de MAP04 pendent sous le
+    plafond (z 202 pour un plafond à 256). L'ancienne note (« visibles dans Kex, cachés par UZDoom »)
+    était fausse.
 - **Objet solide coincé** (`P_SpawnMapThing` `140163410`) : juste après la création d'un objet
   solide qui n'est pas un joueur, test de place `140153430` (= `PB_CheckPosition` de RE).
   - Échec si la boîte coupe une ligne à une face, une ligne `0x1` / `0x2` (sauf missile) ou `0x800`,
@@ -3062,9 +3065,9 @@ Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut ch
 - GLES en GLSL 1.00 (vrais appareils GLES 2, sans `textureSize` ni `textureLod`) : pas de filtre.
 
 **Écarts restants (notés)** :
-- Kex mélange l'alpha des bords (pas de tampon de profondeur). UZDoom garde son test alpha sur les
-  sprites et les grilles : bords nets au seuil de 0,5. À revoir avec l'étape facultative 5.6
-  (sprites comme Kex).
+- Kex mélange l'alpha des bords (pas de tampon de profondeur). UZDoom gardait son test alpha sur
+  les sprites et les grilles : bords nets au seuil de 0,5. Les sprites sont mélangés depuis
+  l'étape 5.6 ; les grilles gardent le test alpha (choix de l'utilisateur).
 - Sans filtre, Kex lit le texel au plus proche après un recul d'un quart de texel. UZDoom-64 garde
   son propre filtrage (`d64_filtering 0`, et toujours pour l'arme) : écart d'un quart de texel,
   invisible.
@@ -3074,6 +3077,62 @@ Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut ch
   déjà appliquée. Léger écart sur les bords.
 - Avec une texture agrandie par UZDoom (`gl_texture_hqresizemode`), le filtre porte sur les texels
   agrandis.
+
+### Étape 5.6 dans UZDoom-64 : sprites mélangés comme Kex (18/12/2026)
+Demande de l'utilisateur : « Lancer la 5.6 ». Après la comparaison, il a choisi seulement « Bords
+des sprites » (ni les grilles, ni les sprites non coupés par les murs).
+
+**Vérifié dans Kex** [Ghidra] :
+- Table des états de rendu GL (`kexRHIStateGL::vftable`, script `DumpKexRefs.java`) : `+0x40`
+  mélange (`GL_BLEND`, `1400cdbd0`), `+0x48` test de profondeur (`GL_DEPTH_TEST`, `1400cdc20`),
+  `+0x50` fonction de profondeur, `+0x58` fonction de mélange, `+0x60` / `+0x68` faces cachées,
+  `+0x70` mode des polygones, `+0x78` écriture de profondeur (`glDepthMask`, `1400cdef0`).
+- La scène (`140189cc0`) et l'arme (`140191d20`) : faces arrière cachées, mélange activé
+  (`SRC_ALPHA`, `ONE_MINUS_SRC_ALPHA`), puis `1400530d0` : **test et écriture de profondeur
+  coupés**. Tout est dessiné en un seul appel, dans l'ordre des sommets ; le shader ne rejette
+  aucun pixel.
+- Ordre (`140189950`) : sous-secteurs visibles de l'arrière vers l'avant ; dans chacun, les murs
+  (`1401854a0`), les sols et plafonds (`140186e40`), puis ses sprites triés par distance (`qsort`),
+  sans l'objet du joueur.
+- Sprites (`14018e2d0`) : objets du secteur dont le sous-secteur est celui-ci, visibles (alpha non
+  nul, dans le champ de vue). Avec `r_clipallspritetypes` (défaut 1 : tous les objets, sinon
+  seulement les cadavres et les objets touchables) :
+  - `r_clipspritefragments` à 1 (défaut) : `14018dd80` ajoute le sprite à chaque sous-secteur
+    visible que sa boîte touche ; `14018eec0` découpe le sprite par les arêtes du sous-secteur
+    (lump LEAFS), sauf les arêtes d'un mur à une face : le sprite y passe devant le mur ;
+  - à 0 : le sprite entier va dans le plus proche de trois sous-secteurs (son centre et ses deux
+    bords), comme RE.
+- Conséquences visibles : les bords d'un sprite, adoucis par le filtre 3 points, se mélangent au
+  décor avec la frange sombre des texels transparents (noirs) ; un sprite n'est jamais coupé par
+  le sol, le plafond ou un mur à une face de son sous-secteur.
+- Objets placés au-dessus du plafond : ramenés dessous dès le premier tic (`140153bb0`), voir
+  « Objets suspendus ».
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Profondeur | aucune : ordre de dessin par sous-secteur (`1400530d0`, `140189950`) | aucune : même ordre (`R_RenderAll`, `R_RenderWorld`) | tampon de profondeur ; sprites après le monde, triés par distance (`r_scene.cc`, `r_drawlist.cc`) | tampon de GZDoom | celui d'UZDoom | celui de GZDoom |
+| Bords des sprites | mélangés, aucun pixel rejeté | mélangés (`G_RM_XLU_SURF2_CLAMP`, `r_phase3.c`) | mélangés, test alpha à 0,01 (`ALPHACLEARGLOBAL`) | test alpha 0,5 (`doom64.ini` : `gl_sprite_blend=false`) | test alpha d'UZDoom (0,5) ; shader `64.fp` sur les sprites | test alpha de GZDoom |
+| Sprite qui dépasse dans un mur | fragments par sous-secteur ; jamais coupé par un mur à une face | entier, dans le plus proche de trois sous-secteurs (cadavres et objets touchables, `R_AddSprite`) | coupé par la profondeur | coupé | coupé | coupé |
+| Sprite qui dépasse du sol ou du plafond | jamais coupé | jamais coupé | coupé | coupé (`gl_spriteclip=0`) | rapproché de la caméra (`gl_spriteclip -1` d'UZDoom) | idem |
+| Objet né au-dessus du plafond | ramené dessous au premier tic (`140153bb0`) | idem (`P_ZMovement`) | — | — | — | — |
+
+**Fait** :
+- Réglage `d64_spriteblend` (défaut 1, enregistré, `hw_sprites.cpp`). Kex n'a pas de réglage : il
+  mélange toujours. Le nom suit `gl_sprite_blend` d'UZDoom.
+- `HWSprite::Process` : sur une carte Doom 64, un sprite face à la caméra de style normal ou
+  translucide (`SRC_ALPHA` / `ONE_MINUS_SRC_ALPHA`) est mélangé sans test alpha
+  (`STYLEHW_NoAlphaTest`) et rangé avec les objets translucides, triés par UZDoom. Les modèles,
+  les sprites plats ou muraux et les autres styles gardent les règles d'UZDoom.
+- Aucun shader changé : OpenGL, Vulkan et GLES suivent le même chemin.
+
+**Écarts restants (notés)** :
+- UZDoom garde son tampon de profondeur : un sprite qui dépasse dans un mur reste coupé ; un sprite
+  qui dépasse du sol ou du plafond est rapproché de la caméra par `gl_spriteclip -1`, dans des
+  limites. Option « sprites devant les murs » écartée par l'utilisateur (risque près des angles).
+- Les grilles (milieux masqués, sections et sols à trous) gardent le test alpha à 0,5 : choix de
+  l'utilisateur.
+- Les sprites mélangés n'écrivent plus la profondeur, comme les objets translucides d'UZDoom : leur
+  ordre entre eux et avec l'eau ou les murs translucides vient du tri d'UZDoom.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
@@ -3106,8 +3165,9 @@ Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut ch
   réglée : voir « Plafonds »).
 - Musique : traitement des événements de boucle MIDI (`FF 7F`) et usage de DOOMSND.DLS — phase 7.
 - Effet exact de `p_fixlineskips` / `compat_collision` — phase 4.
-- Sprites « comme Kex » (pas de tampon de profondeur, objets au-dessus du plafond) : à étudier à
-  l'étape qui les traitera (phase 5, facultative).
+- Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UZDoom-64 »). Restent
+  ouverts, au choix de l'utilisateur : le mélange des grilles et les sprites non coupés par les
+  murs voisins.
 
 Pour une nouvelle requête sans refaire l'analyse : relancer Ghidra headless avec
 `-process DOOM64_x64.exe -noanalysis -postScript …` sur le projet `D:\UZDOOM64\ghidra\Doom64Kex`.

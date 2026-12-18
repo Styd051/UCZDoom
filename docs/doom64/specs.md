@@ -412,6 +412,15 @@ feu 17).
   `uv += ((1 − |fract(uv / 2) × 2 − 1|) − uv) × flip`. En miroir vertical, Kex ajoute une hauteur
   de texture au décalage Y de la section haute et du milieu ancré en bas [Ghidra].
 - **Projection** : 90°, 4:3, sans Z-buffer (tri de l'arrière vers l'avant).
+- **Ordre de dessin et mélange** [Ghidra] : Kex dessine la scène sans test ni écriture de
+  profondeur (`1400530d0`), avec le mélange `SRC_ALPHA` / `ONE_MINUS_SRC_ALPHA` et sans rejeter de
+  pixel. Les sous-secteurs vont de l'arrière vers l'avant (`140189950`) ; dans chacun : murs, sols et
+  plafonds, puis ses sprites triés par distance. Un sprite est découpé par chaque sous-secteur qu'il
+  traverse (`r_clipspritefragments` et `r_clipallspritetypes`, activés par défaut), mais jamais par un
+  mur à une face, ni par le sol ou le plafond de son sous-secteur. Fait dans UZDoom-64 à
+  l'étape 5.6 (choix de l'utilisateur) : réglage `d64_spriteblend` (activé par défaut), sprites
+  mélangés sans test alpha et triés avec les objets translucides. UZDoom garde son tampon de
+  profondeur ; les grilles gardent le test alpha.
 - **Alignement** [RE] [Ghidra] : comme Doom pour le haut et le bas (les hauteurs de texture divisent
   128). Milieu : avec DONTPEGBOTTOM, ancré en bas ; sinon avec DONTPEGTOP, **ancré à la hauteur 0 du
   monde** (`v = (décalage − z) / hauteur`, propre à Doom 64 ; 1 526 lignes à une face et 112

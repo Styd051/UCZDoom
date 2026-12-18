@@ -76,6 +76,9 @@ EXTERN_CVAR(Int, r_distance_cull_type)
 
 CVAR(Bool, gl_usecolorblending, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 CVAR(Bool, gl_sprite_blend, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG);
+// [UZDoom-64] DOOM 64 maps: the sprites blend their edges as in the Kex engine, which draws its
+// scene without depth test (1400530d0, called by 140189cc0) and mixes the alpha of every pixel.
+CVAR(Bool, d64_spriteblend, true, CVAR_ARCHIVE)
 CVAR(Int, gl_spriteclip, -1, CVAR_ARCHIVE)
 CVAR(Bool, r_debug_nolimitanamorphoses, false, 0)
 CVAR(Float, r_spriteclipanamorphicminbias, 0.6, CVAR_ARCHIVE)
@@ -1421,6 +1424,23 @@ void HWSprite::Process(HWDrawInfo *di, AActor* thing, sector_t * sector, area_t 
 			RenderStyle.SrcAlpha = STYLEALPHA_Src;
 			RenderStyle.DestAlpha = STYLEALPHA_InvSrc;
 		}
+		hw_styleflags = STYLEHW_NoAlphaTest;
+	}
+
+	// [UZDoom-64] The Kex engine draws its whole scene in one pass with the blend SRC_ALPHA,
+	// ONE_MINUS_SRC_ALPHA, without depth test nor alpha test (140189cc0, 1400530d0): the edges of
+	// a sprite, softened by the 3-point filter, mix with what is behind and keep the dark fringe of
+	// the transparent texels. A normal or translucent billboard of a DOOM 64 map is therefore
+	// blended without alpha test and sorted with the translucent things. Models, flat and wall
+	// sprites (UZDoom extras) and the other render styles keep the rules of UZDoom.
+	if (d64_spriteblend && di->Level->maptype == MAPTYPE_DOOM64 && modelframe == nullptr && !isSpriteShadow &&
+		(thing->renderflags & RF_SPRITETYPEMASK) == RF_FACESPRITE && RenderStyle.BlendOp == STYLEOP_Add &&
+		((RenderStyle.SrcAlpha == STYLEALPHA_One && RenderStyle.DestAlpha == STYLEALPHA_Zero) ||
+		 (RenderStyle.SrcAlpha == STYLEALPHA_Src && RenderStyle.DestAlpha == STYLEALPHA_InvSrc)) &&
+		(hw_styleflags == STYLEHW_Solid || hw_styleflags == STYLEHW_Normal))
+	{
+		RenderStyle.SrcAlpha = STYLEALPHA_Src;
+		RenderStyle.DestAlpha = STYLEALPHA_InvSrc;
 		hw_styleflags = STYLEHW_NoAlphaTest;
 	}
 
