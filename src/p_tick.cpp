@@ -38,6 +38,7 @@
 #include "d64_colors.h"
 #include "d64_sky.h"
 #include "d64_scroll.h"
+#include "animations.h"
 
 extern gamestate_t wipegamestate;
 extern uint8_t globalfreeze, globalchangefreeze;
@@ -277,6 +278,7 @@ void P_Ticker (void)
 		{
 			P_UpdateSpecials(Level);
 			D64_UpdateLiquids(Level);	// [UZDoom-64] the DOOM 64 liquid floors
+			if (Level == primaryLevel) TexAnim.TickDoom64Animations(Level->maptime);	// [UZDoom-64] and texture animations
 		}
 
 		// for par times

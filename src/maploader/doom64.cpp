@@ -37,6 +37,7 @@
 #include "d64_scroll.h"
 #include "d64_sky.h"
 #include "d64_skydefs.h"
+#include "animations.h"
 #include "d64_specials.h"
 #include "d64_textures.h"
 #include "engineerrors.h"
@@ -599,6 +600,7 @@ void MapLoader::LoadDoom64Map(MapData *map)
 	LoadDoom64Macros(map);		// the macros and their engine (idem)
 	D64_StartFadeIn(Level);		// the light comes up from black (replaced by the saved state when loading a game)
 	D64_SpawnScrollers(Level);	// scrolling walls, floors and ceilings (idem)
+	TexAnim.ResetDoom64Animations();	// the texture animations start over, also when loading a game (Kex 14017a470)
 	const int retained = LoadDoom64Things(map);
 	ForceNodeBuild = true;
 

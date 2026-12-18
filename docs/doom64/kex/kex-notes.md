@@ -143,7 +143,8 @@ GPL v2+, sont décrites dans [kex-shaders.md](kex-shaders.md).
 - **Mémoire vidéo** (`140183d30`) : 4 pages de 1024×1024 RGBA8 (tableau « DoomVirtualTexture »),
   adresse = décalage linéaire, remplacement des blocs les moins utilisés.
 - **Animations** : lecteur ANIMDEFS `140157c80` (`animpic`, `restartdelay`, `frames`, `speed`,
-  `rewind`, `cyclepalettes` ; mots inconnus ignorés) ; préparation au chargement du niveau
+  `rewind`, `cyclepalettes` ; mots inconnus ignorés ; un seul lump, le dernier ; une définition du
+  même nom remplace la précédente, voir l'étape 5.4) ; préparation au chargement du niveau
   (`14017a470`, image courante −1) ; chaque tic (`14017d950`, appelé par `P_Ticker`) : la pause
   `restartdelay` décompte d'abord, puis un pas toutes les speed + 1 tics ; image = base + n° (lumps
   consécutifs) ou, avec `cyclepalettes`, palette = n° ; en fin : pause, puis aller-retour (`rewind`)
@@ -2619,11 +2620,12 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
   | STRAKR, STRAKB, STRAKY | 16 × 128 | 5 | 5 images, aller-retour |
   | CTEL | 64 × 64 | 8 | 8 images, vitesse 3 |
 
-- DOOM64RR : 8 animations aussi.
+- DOOM64RR : ses 8 animations sont là, mais 7 sont redéfinies plus loin dans le même lump en
+  animations d'images (seul CASFL98 reste en palettes, voir l'étape 5.4).
 - Kex : le numéro de l'image devient le numéro de palette de la texture (table par texture, lue
   au dessin), avec le même rythme que les autres animations.
 - RE : `texture << 4 | palette`. Doom64EX : `GL_SetNewPalette`. DZDoom : rien (textures
-  converties). UZDoom-64 : ces 8 animations sont lues (1.3b) mais restent fixes.
+  converties). UZDoom-64 : ces 8 animations étaient lues (1.3b) mais restaient fixes jusqu'à la 5.4.
 
 ### Transitions d'écran
 - **Kex** : aucune transition « melt » ni fondu de fin de carte trouvée. Il n'y a ni code de ce
@@ -2892,6 +2894,74 @@ Données :
   une texture par 64 unités) et ajoute le compteur (X couche 1, − Y couche 2) ; la couche 2 est
   avancée d'un rien dans la profondeur (`SetDepthBias`) pour passer devant la couche 1.
 - Choix de l'utilisateur : la règle des 64 unités vaut pour tous les sols et plafonds Doom 64.
+
+### Étape 5.4 dans UZDoom-64 : palettes animées (`cyclepalettes`), animations en tics de jeu (18/12/2026)
+**Revérifié dans Kex** :
+- **Lecture** (`140157c80`) : un seul lump `ANIMDEFS`, le dernier chargé. Les définitions vont dans
+  une table par nom (`140158af0`, noms comparés à la casse près) : une définition du même nom
+  remplace la précédente.
+- **Départ** (`14017a470`, au chargement de la carte, partie sauvegardée comprise) : image −1,
+  prochain pas au tic 0, pas de pause, en avant. Les tables d'images (`DAT_1406692f8`) et de
+  palettes (`DAT_140669308`) ne sont pas remises à zéro : elles gardent la dernière image de la
+  carte précédente jusqu'au premier pas.
+- **Chaque tic** (`14017d950`, avant `leveltime + 1` dans `P_Ticker`) :
+  - une pause en cours décompte d'abord ;
+  - sinon, si le prochain pas est passé (`prochain < leveltime`) : `prochain = leveltime + speed`,
+    image ± 1, puis `image[pic] = pic + n°`, ou avec `cyclepalettes` (octet `+0x19` de la
+    définition) `palette[pic] = n°` ;
+  - à la dernière image (`frames − 1` en avant, 0 en arrière) : pause `restartdelay`, puis
+    demi-tour (`rewind`) ou image −1.
+- **Temps** : `leveltime` (`14075b1f0`), remis à 0 à chaque carte, + 1 par tic de jeu, gardé par
+  les sauvegardes. Il ne bouge ni en pause ni dans les menus.
+- **Dessin** (`1401854a0` murs et plaques, `140186e40` sols) : la texture `image[pic]` avec la
+  palette `palette[pic]`, toutes deux lues sur le numéro d'origine (`140183d30`). La seconde couche
+  d'un sol liquide prend la palette du sol.
+- **Palette n d'une image** (`1401825d0`, libpng) :
+  - PNG 4 bits : les entrées `16n` à `16n + 15` du PLTE remplacent les 16 premières ; rien ne
+    change si le PLTE n'a pas plus de `16n` entrées ;
+  - PNG 8 bits, n de 1 à 15 : le lump `PAL` + les 4 premières lettres du lump de l'image + n
+    (`PALSPOR1`) s'il existe, dont les 768 octets remplacent les couleurs. Sinon les entrées `16n` à
+    `16n + 15` remplacent les 16 premières, sans contrôle : au-delà du PLTE, elles sont noires (la
+    palette de libpng a 256 entrées mises à zéro). Un nom de plus de 8 caractères (n ≥ 10) n'est
+    jamais trouvé ;
+  - la transparence (`tRNS`) ne change pas ;
+  - n = 16 donne la silhouette « nightmare » ; au-delà, `140183ab0` ne donne aucune texture.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Palette animée | image n = palette n de la texture, lue au dessin | `textures[pic] = (lump << 4) \| n`, palette n de la texture dans la ROM (`(texture & 15) << 5`) | `palettetranslation[pic] = n`, texture rechargée pour chaque palette (`GL_SetNewPalette`) | images précalculées à part (`SPORTAB` à `SPORTAI`…) dans son `DOOM64.pk3`, ANIMDEFS de ZDoom | images précalculées à part (`SPORT1`…, reprises de Retribution), ANIMDEFS de GZDoom | textures fixes, une seule image |
+| Palette n, PNG 4 bits | entrées `16n` à `16n + 15`, rien si le PLTE est trop court | palettes de la ROM | entrées `16n` à `16n + 15`, sans contrôle | — | — | — |
+| Palette n, PNG 8 bits | lump `PAL…n`, sinon entrées `16n` à `16n + 15` | — | lump `PAL…n`, sinon une palette de 16 couleurs | — | — | — |
+| Rythme | tics de la carte : un pas toutes les speed + 1, pause `restartdelay`, remis à 0 au chargement, arrêté en pause | `!(gametic & speed)` (masque), pause `delay` | comme Kex (`leveltime`) | durées en tics (C307B : 50 au lieu de 51) | durées converties à 35 Hz | — |
+| Plusieurs définitions | dernier lump ; même nom = remplacement | table écrite dans le code | dernier lump ; les doublons tournent tous les deux | — | — | — |
+
+Données :
+- IWAD : 8 animations en palettes, toutes en PNG 4 bits dont le PLTE a autant de palettes que
+  d'images : SPORTA (9), CTEL (8), SMONF, STRAKR, STRAKB, STRAKY, C307B, CASFL98 (5). Utilisées
+  dans 30 cartes ; SPORTA (téléporteurs) et STRAKB dès MAP01, CTEL dans 16 cartes. Aucun sol
+  liquide ne les utilise. Aucun PNG 4 bits de l'IWAD n'a un PLTE qui ne soit pas un multiple de 16.
+- DOOM64RR : son ANIMDEFS reprend les 15 animations de l'IWAD, puis redéfinit SPORTA, SMONF,
+  STRAKR, STRAKB, STRAKY, C307B et CTEL en animations d'images (ses propres textures, dont 5 en PNG
+  8 bits). Dans Kex, ces secondes définitions remplacent les premières : seul CASFL98 (PNG 4 bits,
+  5 palettes) change de palette. 76 animations au total. Un sol liquide de MAP53 est en CASFL98 :
+  sa seconde couche, CASFL99, n'a qu'une palette.
+
+**Fait** :
+- Animations Doom 64 en tics de jeu, hors des animations d'UZDoom (qui suivent le temps réel) :
+  `ResetDoom64Animations` au chargement de la carte (`doom64.cpp`, partie sauvegardée comprise) et
+  `TickDoom64Animations` à chaque tic, avec `P_UpdateSpecials` (`p_tick.cpp`). La règle de Kex est
+  reprise telle quelle (état image / prochain pas / pause / sens). Différence : au premier tic
+  d'une carte, UZDoom-64 montre l'image 0 au lieu de la dernière image de la carte précédente.
+- `cyclepalettes` : au démarrage, chaque palette qui change l'image devient une texture à part
+  (`D64_PaletteImage`, `d64_sprites.cpp`, règle de `1401825d0` ci-dessus), sans nom recherchable ;
+  l'animation passe d'une palette à l'autre. `Doom64Textures.AddAlias` rattache ces textures à leur
+  entrée (sols liquides : l'entrée suivante).
+- Un seul ANIMDEFS au format de Kex est lu, le dernier ; même nom = remplacement. Les ANIMDEFS au
+  format d'UZDoom sont tous lus, comme avant.
+- Précache : toutes les images de ces animations (`MarkDoom64AnimationFrames`).
+- Pas fait (aucun cas dans l'IWAD ni dans DOOM64RR) : la seconde couche d'un sol liquide garde la
+  palette 0 de l'entrée suivante au lieu de prendre la palette du sol ; palettes 16 et plus.
+- `d64_animations` affiche l'image, le sens et la pause de chaque animation.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

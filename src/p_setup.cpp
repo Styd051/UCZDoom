@@ -109,6 +109,7 @@ static void AddToList(uint8_t *hitlist, FTextureID texid, int bitmask)
 	};
 
 	addAnimations(texid);
+	TexAnim.MarkDoom64AnimationFrames(texid, hitlist, (uint8_t)bitmask);	// [UZDoom-64] counted in game tics
 
 	auto switchdef = TexAnim.FindSwitch(texid);
 	if (switchdef)

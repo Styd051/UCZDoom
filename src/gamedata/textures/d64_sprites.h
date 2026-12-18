@@ -15,7 +15,15 @@
 
 #pragma once
 
+class FImageSource;
+
 // Creates, in DOOM 64 mode, the sprites recoloured by the PAL<sprite><n>
 // lumps (POS1 for PALPOSS1...). Called once the textures are loaded and
 // before the sprite definitions are built.
 void D64_AddRecoloredSprites();
+
+// The paletted PNG of a lump drawn with palette palnum (1 or more), as the Kex
+// engine decodes it; nullptr if that palette leaves the image unchanged or the
+// lump is not a paletted PNG of 4 or 8 bits. Used by the "cyclepalettes"
+// animations (animations.cpp).
+FImageSource *D64_PaletteImage(int lumpnum, int palnum);

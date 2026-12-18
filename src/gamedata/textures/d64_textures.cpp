@@ -115,6 +115,24 @@ int FDoom64Textures::IndexOf(FTextureID texture) const
 
 //==========================================================================
 //
+// FDoom64Textures :: AddAlias
+//
+// The palettes of a "cyclepalettes" animation are textures of their own in
+// UZDoom, but the same entry for the Kex engine (the liquid floors use the
+// entry after the one drawn).
+//
+//==========================================================================
+
+void FDoom64Textures::AddAlias(FTextureID texture, unsigned index)
+{
+	if (texture.isValid() && index < Lumps.Size() && Indices.CheckKey(texture.GetIndex()) == nullptr)
+	{
+		Indices[texture.GetIndex()] = index;
+	}
+}
+
+//==========================================================================
+//
 // FDoom64Textures :: Name
 //
 //==========================================================================

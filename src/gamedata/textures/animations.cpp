@@ -34,6 +34,7 @@
 #include "texturemanager.h"
 #include "image.h"
 #include "d64_textures.h"
+#include "d64_sprites.h"
 #include "c_dispatch.h"
 
 // MACROS ------------------------------------------------------------------
@@ -292,14 +293,19 @@ void FTextureAnimator::InitAnimated (void)
 //
 //   animpic "NAME" { restartdelay = N  frames = N  speed = N  [rewind]  [cyclepalettes] }
 //
-// Behaviour of the Kex engine and Doom64EX (see docs/doom64/kex/kex-notes.md):
-// the frames are the textures following NAME in the DOOM 64 texture list,
-// and only NAME itself is animated. Counted in 30 Hz tics, a frame lasts
-// speed + 1 tics; at the end of the sequence the last frame lasts
-// 1 + max(restartdelay, speed) tics, then the animation starts over at the
-// first frame, or with "rewind" plays back to the first one (which then
-// gets the same pause). "cyclepalettes" changes the palette of NAME
-// instead of the texture; it is not supported yet.
+// Behaviour of the Kex engine (reader 140157c80, start 14017a470, ticker
+// 14017d950; see docs/doom64/kex/kex-notes.md), close to Doom64EX's:
+// - only the last ANIMDEFS lump is read; a later block of the same name
+//   replaces an earlier one (Doom64EX keeps both);
+// - frame n of NAME is the texture n places after NAME in the DOOM 64 texture
+//   list or, with "cyclepalettes", NAME drawn with palette n
+//   (D64_PaletteImage); only NAME itself is animated;
+// - the animations count game tics of the level: they start over when a map
+//   is loaded and stop when the game does. A frame lasts speed + 1 tics; the
+//   last one (and the first one with "rewind") 1 + max(restartdelay, speed);
+//   then the animation starts over at frame 0, or with "rewind" plays back.
+// UZDoom's own animations follow the real time, so these ones are not among
+// them: TickDoom64Animations steps them with the level (p_tick.cpp).
 //
 //==========================================================================
 
@@ -309,18 +315,21 @@ struct FKexAnimInfo
 	int Frames, Speed, RestartDelay;
 	bool Rewind, CyclePalettes;
 	const char *Status;
-	unsigned SequenceLength;
 	FTextureID BasePic;
+	TArray<FTextureID> FramePics;	// texture of each frame number, empty if not animated
+	int Palettes;					// palettes that change the picture (cyclepalettes)
+
+	// State, as in the Kex engine.
+	int Delay, NextTime, Frame;
+	bool Reverse;
 };
 static TArray<FKexAnimInfo> KexAnimInfos;
 
-static uint32_t Doom64TicsToMs(int tics)
-{
-	return uint32_t((tics * 1000 + DOOM64_TICRATE / 2) / DOOM64_TICRATE);
-}
-
 void FTextureAnimator::ParseKexAnimDefs(FScanner &sc)
 {
+	// The Kex engine reads one ANIMDEFS lump, the last one.
+	KexAnimInfos.Clear();
+
 	while (sc.GetString())
 	{
 		if (!sc.Compare("animpic"))
@@ -363,48 +372,133 @@ void FTextureAnimator::ParseKexAnimDefs(FScanner &sc)
 		{
 			info.Status = "texture not found";
 		}
-		else if (info.Frames < 2 || base + info.Frames > int(Doom64Textures.Size()))
+		else if (info.Frames < 2 || (!info.CyclePalettes && base + info.Frames > int(Doom64Textures.Size())))
 		{
 			info.Status = "invalid frame count";
 		}
-		else if (info.CyclePalettes)
-		{
-			info.Status = "palette cycling not supported yet";
-		}
 		else
 		{
-			const int step = info.Speed + 1;
-			const int last = 1 + max(info.RestartDelay, info.Speed);
-			TArray<FAnimDef::FAnimFrame> sequence;
-			auto addFrame = [&](int frame, int tics)
-			{
-				FAnimDef::FAnimFrame f;
-				f.SpeedMin = Doom64TicsToMs(tics);
-				f.SpeedRange = 0;
-				f.FramePic = Doom64Textures.Texture(base + frame);
-				sequence.Push(f);
-			};
-
+			info.BasePic = Doom64Textures.Texture(base);
+			auto basetex = TexMan.GetGameTexture(info.BasePic);
 			for (int frame = 0; frame < info.Frames; frame++)
 			{
-				addFrame(frame, frame == info.Frames - 1 ? last : step);
+				if (!info.CyclePalettes)
+				{
+					info.FramePics.Push(Doom64Textures.Texture(base + frame));
+					continue;
+				}
+
+				// Palette 0 is the texture itself. Palettes 16 and up (the "nightmare" mode, then
+				// nothing) are not used by any animation: they keep it too.
+				FTextureID pic = info.BasePic;
+				FImageSource *image = frame < 16 && basetex != nullptr ? D64_PaletteImage(Doom64Textures.Lump(base), frame) : nullptr;
+				if (image != nullptr)
+				{
+					FStringf name("%s.PAL%d", info.Name.GetChars(), frame);
+					auto tex = MakeGameTexture(new FImageTexture(image), name.GetChars(), basetex->GetUseType());
+					tex->SetScale(basetex->GetScaleX(), basetex->GetScaleY());
+					pic = TexMan.AddGameTexture(tex, false);
+					Doom64Textures.AddAlias(pic, base);
+					info.Palettes++;
+				}
+				info.FramePics.Push(pic);
 			}
-			if (info.Rewind)
-			{
-				// Play back down to the first frame, which then pauses like the last one.
-				for (int frame = info.Frames - 2; frame >= 1; frame--) addFrame(frame, step);
-				sequence[0].SpeedMin = Doom64TicsToMs(last);
-			}
-			AddComplexAnim(Doom64Textures.Texture(base), sequence);
 			info.Status = "animated";
-			info.SequenceLength = sequence.Size();
-			info.BasePic = Doom64Textures.Texture(base);
 		}
-		if (strcmp(info.Status, "animated") && !info.CyclePalettes)
+		if (info.FramePics.Size() == 0)
 		{
 			sc.ScriptMessage("DOOM 64 ANIMDEFS: '%s': %s", info.Name.GetChars(), info.Status);
 		}
-		KexAnimInfos.Push(info);
+
+		// The Kex engine keeps its definitions in a map by name: a later one replaces an earlier one.
+		bool replaced = false;
+		for (auto &other : KexAnimInfos)
+		{
+			if (other.Name.Compare(info.Name) == 0)
+			{
+				other = std::move(info);
+				replaced = true;
+				break;
+			}
+		}
+		if (!replaced) KexAnimInfos.Push(std::move(info));
+	}
+	ResetDoom64Animations();
+}
+
+//==========================================================================
+//
+// FTextureAnimator :: ResetDoom64Animations
+//
+// When a map is loaded, the Kex engine starts each animation before its
+// first frame (14017a470). Its texture tables keep the last frames of the
+// previous map until the animation steps; here they go back to frame 0.
+//
+//==========================================================================
+
+void FTextureAnimator::ResetDoom64Animations()
+{
+	for (auto &info : KexAnimInfos)
+	{
+		info.Delay = 0;
+		info.NextTime = 0;
+		info.Frame = -1;
+		info.Reverse = false;
+		if (info.FramePics.Size() > 0) TexMan.SetTranslation(info.BasePic, info.BasePic);
+	}
+}
+
+//==========================================================================
+//
+// FTextureAnimator :: TickDoom64Animations
+//
+// Each game tic, before the level time goes up (P_UpdateSpecials 14017d950).
+//
+//==========================================================================
+
+void FTextureAnimator::TickDoom64Animations(int leveltime)
+{
+	for (auto &info : KexAnimInfos)
+	{
+		if (info.FramePics.Size() == 0) continue;
+		if (info.Delay != 0)
+		{
+			info.Delay--;
+			continue;
+		}
+		if (info.NextTime >= leveltime) continue;
+
+		const int last = info.Reverse ? 0 : info.Frames - 1;
+		info.NextTime = leveltime + info.Speed;
+		info.Frame += info.Reverse ? -1 : 1;
+		TexMan.SetTranslation(info.BasePic, info.FramePics[info.Frame]);
+		if (info.Frame == last)
+		{
+			if (info.RestartDelay != 0) info.Delay = info.RestartDelay;
+			if (info.Rewind) info.Reverse = !info.Reverse;
+			else info.Frame = -1;
+		}
+	}
+}
+
+//==========================================================================
+//
+// FTextureAnimator :: MarkDoom64AnimationFrames
+//
+// For the precaching of a level: all the frames of the animation of a
+// texture.
+//
+//==========================================================================
+
+void FTextureAnimator::MarkDoom64AnimationFrames(FTextureID texture, uint8_t *hitlist, uint8_t bitmask) const
+{
+	for (auto &info : KexAnimInfos)
+	{
+		if (info.FramePics.Size() == 0 || info.BasePic != texture) continue;
+		for (auto pic : info.FramePics)
+		{
+			if (pic.isValid()) hitlist[pic.GetIndex()] |= bitmask;
+		}
 	}
 }
 
@@ -412,7 +506,7 @@ void FTextureAnimator::ParseKexAnimDefs(FScanner &sc)
 //
 // d64_animations
 //
-// Lists the animations read from DOOM 64 Kex ANIMDEFS lumps.
+// Lists the animations read from the DOOM 64 Kex ANIMDEFS lump.
 //
 //==========================================================================
 
@@ -423,17 +517,13 @@ CCMD(d64_animations)
 	{
 		Printf("%-8s frames %d, speed %d, restartdelay %d%s%s: %s", info.Name.GetChars(), info.Frames, info.Speed,
 			info.RestartDelay, info.Rewind ? ", rewind" : "", info.CyclePalettes ? ", cyclepalettes" : "", info.Status);
-		if (info.SequenceLength)
+		if (info.FramePics.Size() > 0)
 		{
-			Printf(" (%u steps", info.SequenceLength);
-			for (auto &anim : TexAnim.GetAnimations())
-			{
-				if (anim.BasePic == info.BasePic) Printf(", now at step %d", anim.CurFrame);
-			}
-			Printf(")");
+			if (info.CyclePalettes) Printf(" (%d palettes)", info.Palettes + 1);
+			Printf(", now at frame %d%s, delay %d", info.Frame, info.Reverse ? " backwards" : "", info.Delay);
+			animated++;
 		}
 		Printf("\n");
-		if (info.SequenceLength) animated++;
 	}
 	Printf("DOOM 64 animations: %u read, %u animated.\n", KexAnimInfos.Size(), animated);
 }

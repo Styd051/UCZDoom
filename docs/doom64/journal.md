@@ -4334,3 +4334,71 @@ Demandée par l'utilisateur (« Lancer la 5.3 »).
 MAP12 (deux couches qui glissent en sens croisés), le fleuve de sang de MAP17, et un sol de
 DOOM64RR en 128 × 128.
 - Test de l'utilisateur : validé (« Test OK », 17/12/2026).
+
+### Étape 5.4 — Palettes animées (`cyclepalettes`), animations en tics de jeu (18/12/2026)
+
+Demandée par l'utilisateur (« tu peux lancer l'étape 5.4 cyclepalettes », en comparant Kex,
+Doom64EX, RE, DZDoom, DOOM 64 CE et Unseen Evil).
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Étape 5.4 dans UZDoom-64 ») :
+- **Kex** :
+  - l'image n d'une animation `cyclepalettes` est la texture dessinée avec la palette n
+    (`14017d950` remplit une table de palettes, lue au dessin par `140183d30`) ;
+  - palette n d'un PNG 4 bits : entrées `16n` à `16n + 15` du PLTE à la place des 16 premières,
+    rien si le PLTE est trop court ; d'un PNG 8 bits : lump `PAL` + 4 lettres + n, sinon entrées
+    `16n` à `16n + 15`, noires au-delà du PLTE (`1401825d0`) ;
+  - toutes les animations comptent les tics de la carte (`leveltime`) : départ à chaque chargement
+    (`14017a470`, partie sauvegardée comprise), arrêt en pause ;
+  - un seul ANIMDEFS est lu, le dernier ; une définition du même nom remplace la précédente
+    (`140157c80`, `140158af0`).
+- **RE** : `textures[pic] = (lump << 4) | palette`, palettes de la ROM ; rythme par masque du tic.
+- **Doom64EX** : comme Kex (`GL_SetNewPalette`, `I_ReadImage`), mais les doublons de l'ANIMDEFS
+  tournent tous les deux.
+- **DZDoom** (idées) : images précalculées à part dans son `DOOM64.pk3`.
+- **CE** (indicatif) : images précalculées à part (reprises de Retribution), durées à 35 Hz.
+- **Unseen Evil** (indicatif) : textures fixes.
+- Données :
+  - IWAD : 8 animations en palettes (PNG 4 bits, autant de palettes que d'images), utilisées dans
+    30 cartes ; SPORTA (téléporteurs) et STRAKB dès MAP01, CTEL dans 16 cartes ;
+  - DOOM64RR : 7 de ces 8 animations sont redéfinies plus loin en animations d'images ; dans Kex,
+    seul CASFL98 change encore de palette.
+- L'étape 1.3b avait noté que les animations d'UZDoom suivent le temps réel et non les tics de
+  Kex, « à revoir en phase 5 » : réglé ici pour toutes les animations Doom 64.
+
+**Fait**
+- `D64_PaletteImage` (`d64_sprites.cpp`) : la règle de palette de Kex pour tout PNG à palette,
+  sur la source d'image des sprites recolorés (couleurs absentes du PLTE : noires, comme libpng).
+- `animations.cpp` : chaque palette qui change une texture devient une texture à part au
+  démarrage ; les animations Doom 64 sont menées par le jeu (`ResetDoom64Animations` au
+  chargement de la carte, `TickDoom64Animations` à chaque tic, après `P_UpdateSpecials`) et non
+  plus par le temps réel d'UZDoom ; dernier ANIMDEFS au format de Kex, même nom = remplacement ;
+  précache de toutes les images ; `d64_animations` affiche l'état de chaque animation.
+- `Doom64Textures.AddAlias` : ces textures gardent le numéro de leur entrée (sols liquides).
+
+**Tests**
+- Compilation : 0 erreur, 0 avertissement.
+- États des 15 animations (`d64_animations`) comparés à une simulation du code de Kex, tic par tic
+  (`check54.py`) : 90 états identiques (nouvelle carte et pause).
+- Pause : 50 tics en pause, les animations ne bougent pas.
+- Sauvegarde puis chargement : les animations repartent de l'image −1, puis l'image 0 au tic
+  suivant, comme dans Kex.
+- Captures : lumières STRAKB de MAP01, plafond SPORTA de MAP01, téléporteur CTEL de MAP13 (les
+  points rouges tournent), écran SMONF de MAP06 ; en Vulkan, OpenGL et GLES. Configuration de
+  test remise en Vulkan.
+- DOOM64RR : 76 animations (83 blocs, 7 remplacés), CASFL98 en 5 palettes.
+- Non-régression (Vulkan) :
+  - `modcheck` OK ; 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01 et MAP02 identiques au pixel à la 5.3 ; MAP05 : seules les lumières STRAKB
+    autour de la porte bleue changent (palette) ; MAP12 change (hasard, comme avant) ;
+  - SVE, Unseen Evil, Doom II et CE identiques au pixel ; Doom et Doom II `-fast` : les yeux du
+    visage de la barre d'état (hasard) ; Heretic, Hexen, Strife : écarts habituels ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) :
+- MAP01 : les lumières bleues STRAKB de la porte du téléporteur de sortie, et les téléporteurs
+  SPORTA (lumières du plafond et du sol) ;
+- un téléporteur CTEL (MAP10, MAP13, MAP15 : les points rouges qui tournent) ;
+- l'écran SMONF de MAP06 ;
+- en pause, les textures ne bougent plus.
+
+- Test de l'utilisateur : validé (« Test OK », 18/12/2026).

@@ -148,6 +148,11 @@ public:
 	FDoorAnimation* FindAnimatedDoor(FTextureID picnum);
 	void UpdateAnimations(uint64_t mstime);
 
+	// [UZDoom-64] The DOOM 64 Kex animations count game tics (animations.cpp).
+	void ResetDoom64Animations();					// a map is loaded
+	void TickDoom64Animations(int leveltime);		// each game tic, before the level time goes up
+	void MarkDoom64AnimationFrames(FTextureID texture, uint8_t *hitlist, uint8_t bitmask) const;	// precaching
+
 	const TArray<FAnimDef>& GetAnimations() const { return mAnimations; }
 
 	void Init()

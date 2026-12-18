@@ -136,6 +136,13 @@ Les cartes Kex utilisent les flags jusqu'à `0xC7FFFFFF` [données].
   `rewind` aller-retour (la première image reçoit alors la même pause). `cyclepalettes` change la
   palette de NOM (palette N = image N) au lieu de l'image. Remise à zéro au début de chaque niveau.
   `DOOM64.WAD` : 15 animations, dont 8 en `cyclepalettes`.
+  Les animations comptent les tics de la carte : remises à zéro au chargement (partie sauvegardée
+  comprise), arrêtées en pause. Un seul lump ANIMDEFS est lu, le dernier ; une définition du même
+  nom remplace la précédente (DOOM64RR redéfinit ainsi 7 des 8 animations en palettes).
+  Palette N d'un PNG 4 bits : entrées N×16 à N×16+15 à la place des 16 premières, rien si le PLTE
+  est trop court ; d'un PNG 8 bits : lump `PAL` + 4 lettres + N, sinon entrées N×16 à N×16+15 (noires
+  au-delà du PLTE). UZDoom-64 (étape 5.4) : une texture par palette, créée au démarrage ;
+  animations Doom 64 en tics de jeu, hors des animations d'UZDoom (temps réel).
 
 ## 6. SECTORS — 24 octets, flags et LIGHTS [données] [RE]
 

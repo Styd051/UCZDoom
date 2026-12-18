@@ -14,6 +14,9 @@
 **   the image's palette; its transparency is unchanged;
 ** - 4-bit images: colours p*16 to p*16+15 of the image's palette replace the
 **   first 16 (no change if it has fewer).
+** An 8-bit image without a PAL lump takes colours p*16 to p*16+15 too (p up to
+** 15, colours it does not have are black). The same rule gives the palettes of
+** the "cyclepalettes" texture animations (D64_PaletteImage, animations.cpp).
 **
 ** UZDoom has no palette per thing, so the recoloured frames become sprites of
 ** their own, made at startup in DOOM 64 mode for each lump PAL<sprite><p>
@@ -65,7 +68,9 @@
 class FDoom64RecoloredPNG : public FImageSource
 {
 public:
-	static FDoom64RecoloredPNG *TryCreate(int lumpnum, const uint8_t *pallump, int palnum);
+	// pallump: the 768 bytes of a PAL lump for an 8-bit image, or nullptr. With onlyIfChanged,
+	// nullptr when palette palnum leaves the image as it is.
+	static FDoom64RecoloredPNG *TryCreate(int lumpnum, const uint8_t *pallump, int palnum, bool onlyIfChanged = false);
 
 	int CopyPixels(FBitmap *bmp, int conversion, int frame = 0) override;
 
@@ -91,7 +96,7 @@ private:
 //
 //==========================================================================
 
-FDoom64RecoloredPNG *FDoom64RecoloredPNG::TryCreate(int lumpnum, const uint8_t *pallump, int palnum)
+FDoom64RecoloredPNG *FDoom64RecoloredPNG::TryCreate(int lumpnum, const uint8_t *pallump, int palnum, bool onlyIfChanged)
 {
 	auto data = fileSystem.ReadFile(lumpnum);
 	const uint8_t *p = data.bytes();
@@ -111,18 +116,15 @@ FDoom64RecoloredPNG *FDoom64RecoloredPNG::TryCreate(int lumpnum, const uint8_t *
 		return nullptr;
 	}
 
-	auto image = new FDoom64RecoloredPNG(lumpnum);
-	image->Width = width;
-	image->Height = height;
-	image->BitDepth = bitdepth;
-	image->Interlace = interlace;
+	// The chunks before the image data: offsets, colours and transparency. Colours the image
+	// does not have are black, as in libpng's palette of 256 zeroed entries.
+	PalEntry palette[256];
 	for (int i = 0; i < 256; i++)
 	{
-		image->Palette[i] = PalEntry(255, i, i, i);
+		palette[i] = PalEntry(255, 0, 0, 0);
 	}
-
-	// The chunks before the image data: offsets, colours and transparency.
-	int numcolors = 0;
+	int numcolors = 0, leftoffset = 0, topoffset = 0;
+	uint32_t startofidat = 0;
 	size_t pos = 8;
 	while (pos + 8 <= size)
 	{
@@ -134,7 +136,7 @@ FDoom64RecoloredPNG *FDoom64RecoloredPNG::TryCreate(int lumpnum, const uint8_t *
 		}
 		if (!memcmp(id, "IDAT", 4))
 		{
-			image->StartOfIDAT = uint32_t(pos);
+			startofidat = uint32_t(pos);
 			break;
 		}
 		if (!memcmp(id, "PLTE", 4))
@@ -142,48 +144,60 @@ FDoom64RecoloredPNG *FDoom64RecoloredPNG::TryCreate(int lumpnum, const uint8_t *
 			numcolors = min<int>(len / 3, 256);
 			for (int i = 0; i < numcolors; i++)
 			{
-				image->Palette[i] = PalEntry(255, chunk[i * 3], chunk[i * 3 + 1], chunk[i * 3 + 2]);
+				palette[i] = PalEntry(palette[i].a, chunk[i * 3], chunk[i * 3 + 1], chunk[i * 3 + 2]);
 			}
 		}
 		else if (!memcmp(id, "tRNS", 4))
 		{
 			for (uint32_t i = 0; i < len && i < 256; i++)
 			{
-				image->Palette[i].a = chunk[i];
+				palette[i].a = chunk[i];
 			}
 		}
 		else if (!memcmp(id, "grAb", 4) && len == 8)
 		{
-			image->LeftOffset = int(be32(pos + 8));
-			image->TopOffset = int(be32(pos + 12));
+			leftoffset = int(be32(pos + 8));
+			topoffset = int(be32(pos + 12));
 		}
 		pos += 12 + len;
 	}
-	if (image->StartOfIDAT == 0 || numcolors == 0)
+	if (startofidat == 0 || numcolors == 0)
 	{
-		return nullptr;	// image sources are freed in bulk
+		return nullptr;
 	}
 
-	// The Kex engine's colours.
-	if (bitdepth == 8)
+	// The Kex engine's colours (1401825d0): the 256 colours of the PAL lump for an 8-bit image,
+	// else colours palnum*16 to palnum*16+15 in place of the first 16. A 4-bit image keeps its
+	// colours if it has no more than palnum*16, an 8-bit one if palnum is 16 or more.
+	if (bitdepth == 8 && pallump != nullptr)
 	{
 		for (int i = 0; i < 256; i++)
 		{
-			image->Palette[i].r = pallump[i * 3];
-			image->Palette[i].g = pallump[i * 3 + 1];
-			image->Palette[i].b = pallump[i * 3 + 2];
+			palette[i] = PalEntry(palette[i].a, pallump[i * 3], pallump[i * 3 + 1], pallump[i * 3 + 2]);
 		}
 	}
-	else if (numcolors > palnum * 16)
+	else if (palnum > 0 && (bitdepth == 8 ? palnum < 16 : numcolors > palnum * 16))
 	{
 		for (int i = 0; i < 16; i++)
 		{
-			const PalEntry c = image->Palette[min(palnum * 16 + i, 255)];
-			image->Palette[i].r = c.r;
-			image->Palette[i].g = c.g;
-			image->Palette[i].b = c.b;
+			const PalEntry c = palnum * 16 + i < 256 ? palette[palnum * 16 + i] : PalEntry(255, 0, 0, 0);
+			palette[i] = PalEntry(palette[i].a, c.r, c.g, c.b);
 		}
 	}
+	else if (onlyIfChanged)
+	{
+		return nullptr;	// drawn as the image itself
+	}
+
+	auto image = new FDoom64RecoloredPNG(lumpnum);
+	image->Width = width;
+	image->Height = height;
+	image->BitDepth = bitdepth;
+	image->Interlace = interlace;
+	image->StartOfIDAT = startofidat;
+	image->LeftOffset = leftoffset;
+	image->TopOffset = topoffset;
+	memcpy(image->Palette, palette, sizeof(palette));
 
 	image->bMasked = false;
 	for (int i = 0; i < 256; i++)
@@ -272,6 +286,38 @@ PalettedPixels FDoom64RecoloredPNG::CreatePalettedPixels(int conversion, int fra
 	}
 	ImageHelpers::FlipNonSquareBlockRemap(result.Data(), pixels.Data(), Width, Height, Width, remap);
 	return result;
+}
+
+//==========================================================================
+//
+// D64_PaletteImage
+//
+// The Kex engine's palette rule for any image (1401825d0): for an 8-bit image,
+// the lump named PAL, the first 4 letters of the image's lump and the palette
+// number (a lump name longer than 8 characters is never found), else colours
+// palnum*16 to palnum*16+15.
+//
+//==========================================================================
+
+FImageSource *D64_PaletteImage(int lumpnum, int palnum)
+{
+	if (lumpnum < 0 || palnum <= 0)
+	{
+		return nullptr;
+	}
+	FString palname;
+	palname.Format("PAL%.4s%d", fileSystem.GetFileShortName(lumpnum), palnum);
+	palname.ToUpper();
+	const int pallump = palname.Len() <= 8 ? fileSystem.CheckNumForName(palname.GetChars()) : -1;
+	if (pallump >= 0)
+	{
+		auto pal = fileSystem.ReadFile(pallump);
+		if (pal.size() >= 768)
+		{
+			return FDoom64RecoloredPNG::TryCreate(lumpnum, pal.bytes(), palnum, true);
+		}
+	}
+	return FDoom64RecoloredPNG::TryCreate(lumpnum, nullptr, palnum, true);
 }
 
 //==========================================================================
