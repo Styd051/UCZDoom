@@ -645,6 +645,11 @@ feu 17).
   la mort, vue jusqu'à 8, phrase moqueuse toutes les 1 800 tics, renaissance seulement vue à 8
   (tirer ou utiliser). La limite de ±16 ne vaut que pour la poussée des dégâts. Détails : notes
   Kex, « Joueur ».
+- **Sons du joueur** [Ghidra] : joués par ses états, comme RE, mais sans le son de douleur que RE
+  joue en plus dans `P_DamageMobj` : douleur 4 tics après chaque coup (son 20, `SFX_052`), cri de
+  mort 10 tics après la mort quelle que soit la santé (son 39, `SFX_071`), gibs sous − 100 (son 23,
+  `SFX_055`). Dans UZDoom-64 : sons de joueur `*pain…`, `*death` / `*xdeath` et `*gibbed` du SNDINFO
+  Doom 64 (correction avant la phase 6).
 - **Poussée des dégâts** [RE] [Ghidra] : dégâts × 25 / masse, en unités entières (arrondi vers le
   bas), dans la direction de l'infligeur vers la cible ; chute en avant (× 4, vers l'infligeur)
   une fois sur deux pour une mort par moins de 40 de dégâts, plus de 64 unités au-dessus de

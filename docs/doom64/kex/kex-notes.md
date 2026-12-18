@@ -3160,6 +3160,34 @@ au bord des barreaux, qui s'épaississent d'un dégradé sombre. UZDoom coupait 
 **Écart restant (noté)** : comme les sprites, ces grilles n'écrivent plus la profondeur ; leur
 ordre avec les sprites, l'eau et les autres objets translucides vient du tri d'UZDoom.
 
+### Correction avant la phase 6 dans UZDoom-64 : sons de douleur et de mort du joueur (18/12/2026)
+L'utilisateur a constaté que le joueur ne criait ni quand il était blessé (monstres, sols qui
+blessent) ni quand il mourait, alors qu'il le fait dans Kex, sur la N64 et dans Doom64EX.
+
+**Vérifié dans Kex** [Ghidra] :
+- `P_DamageMobj` (`14015ec10`) ne joue aucun son pour le joueur : seulement la vibration de
+  manette `tactile/SFX_052.bnvib` (nom du lump du son 20). `P_KillMobj` (`14015ea20`) non plus.
+- Les sons viennent des états du joueur (table identique à RE) : douleur (chance 255) 4 tics, puis
+  `A_Pain` → son 20 (`SFX_052`) ; mort 10 tics (moins 0 ou 1 tic au hasard dans `P_KillMobj`), puis
+  `A_Scream` → son 39 (`SFX_071`), quelle que soit la santé ; gibs (santé sous − 100, la santé de
+  départ) 5 tics, puis `A_XScream` → son 23 (`SFX_055`). Facteurs de volume : 0,901 (20), 1 (39),
+  1 (23).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Douleur | `A_Pain` de l'état de douleur, son 20 | `sfx_plrpain` à chaque dégât dans `P_DamageMobj`, et `A_Pain` | `A_Pain` de l'état de douleur | `*pain100` (+ `$playersounddup`) | `*pain100` à `*pain25` | `*pain100` (+ doublons) |
+| Mort | `A_Scream` (son 39) ; gibs sous − 100 | `sfx_plrdie` dans `P_KillMobj`, ou `sfx_slop` et gibs forcés sous − 50 ; `A_Scream` | `A_PlayerScream` : toujours `sfx_plrdie` | `*death`, `*xdeath` (même son) | `*death`, `*xdeath` | `*death` |
+| Gibs | `A_XScream` (son 23) | `A_XScream` (`sfx_slop`) | idem | `*gibbed` | `*gibbed` | `*gibbed` |
+
+**Cause dans UZDoom-64** : le joueur Doom 64 (états hérités de `DoomPlayer`) cherche ses sons de
+joueur : `*pain100` à `*pain25` selon la santé (`A_Pain`), `*death` ou `*xdeath` à − 50 ou moins
+(`A_PlayerScream`), `*gibbed` (`A_XScream`). Le SNDINFO de Doom, lu avant celui de Doom 64, les
+associe à des lumps absents de DOOM64.WAD : rien n'était joué.
+
+**Fait** : `filter/doom64/sndinfo.txt` : `$playersound` `*pain100` → `SFX_052` (doublé pour
+`*pain75`, `*pain50`, `*pain25`, volume 0,901) ; `*death` → `SFX_071`, doublé pour `*xdeath` (Kex
+joue toujours le son 39 à la mort) ; `*gibbed` → `SFX_055`.
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des

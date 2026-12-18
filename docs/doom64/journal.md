@@ -4688,3 +4688,53 @@ plus épais, bordés d'un dégradé sombre et doux ; dans UZDoom-64, ils sont fi
   grille de MAP17 avec le monstre derrière, la grille et l'eau de MAP10 avec les monstres devant.
   Barreaux de même épaisseur et bordés de sombre comme dans Kex ; ordre des monstres et des grilles
   conforme.
+
+### Correction avant la phase 6 — Sons de douleur et de mort du joueur (18/12/2026)
+
+Signalement de l'utilisateur (premier de deux bogues, corrigés un par un) : le joueur ne crie ni
+quand il est blessé (monstres, sols qui blessent) ni quand il meurt ; il le fait dans Kex, sur la
+N64 et dans Doom64EX.
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Correction avant la phase 6 : sons de douleur et
+de mort du joueur ») :
+- **Kex** : `P_DamageMobj` (`14015ec10`) et `P_KillMobj` (`14015ea20`) ne jouent aucun son pour le
+  joueur (seulement la vibration `tactile/SFX_052`). Les sons viennent des états : `A_Pain` 4 tics
+  après le coup (son 20, `SFX_052`) ; `A_Scream` 10 tics après la mort, quelle que soit la santé
+  (son 39, `SFX_071`) ; `A_XScream` pour les gibs sous − 100 (son 23, `SFX_055`).
+- **RE** joue en plus `sfx_plrpain` à chaque dégât et `sfx_plrdie` / `sfx_slop` dans
+  `P_KillMobj` ; **Doom64EX** : `A_PlayerScream` joue toujours `sfx_plrdie` ; **DZDoom**, **CE**,
+  **Unseen Evil** : sons de joueur `*pain…`, `*death`, `*gibbed`.
+- **Cause** : le joueur Doom 64 cherche ses sons de joueur (`*pain100` à `*pain25`, `*death`,
+  `*xdeath`, `*gibbed`) ; le SNDINFO de Doom, lu avant, les associe à des lumps absents de
+  DOOM64.WAD. `d64_sound` avant la correction : lump « - » pour les sept.
+
+**Fait** : `filter/doom64/sndinfo.txt` : `*pain100` → `SFX_052` (doublé pour `*pain75`, `*pain50`,
+`*pain25`, volume 0,901), `*death` → `SFX_071` (doublé pour `*xdeath`), `*gibbed` → `SFX_055`.
+Docs : notes Kex, specs § 13, provenance.
+
+**Tests** (mod de test du scratchpad : gestionnaire qui blesse le joueur et lit son canal de voix) :
+- Compilation sans avertissement ; `modcheck` OK ; `d64_sound` : `*pain100` et `*pain25` →
+  `SFX_052` (0,901), `*death` et `*xdeath` → `SFX_071`, `*gibbed` → `SFX_055`.
+- Deux coups espacés (10 puis 30) : cri de douleur 4 tics après chacun.
+- Mort à − 25 : cri de mort 9 tics après (Kex retire aussi 0 ou 1 tic au hasard) ; mort à − 60
+  (cas `*xdeath`) : même cri ; mort à − 150 : son des gibs (`A_XScream`).
+- Sol `WATERA` de MAP04 (secteur 32, 5 points tous les 32 tics) : cri de douleur 4 tics après le
+  premier coup ; aux coups suivants, la voix jouait encore au moment du coup (le test ne peut pas
+  montrer la reprise du son).
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02 et MAP05 identiques au pixel à la correction des grilles ; MAP12 change
+    (hasard, comme avant) ;
+  - Doom, SVE et Unseen Evil identiques au pixel ; Doom II (+ `-fast`), Heretic, Hexen, Strife et
+    DOOM 64 CE varient dans les zones habituelles (CE : le bord de la lumière verte, qui change d'un
+    lancement à l'autre) ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) :
+- se faire toucher par un monstre : cri de douleur à chaque coup ;
+- marcher sur un sol qui blesse (MAP04, eau `WATERA` ; MAP07) : cri de douleur ;
+- mourir : cri de mort ; mourir déchiqueté (roquette, tonneau de près) : son des gibs.
+
+- Test de l'utilisateur : validé (« tout semble fonctionner correctement jusqu'à présent »,
+  18/12/2026) : cri de douleur quand le joueur est blessé par les monstres ou les sols liquides, cri
+  de mort quand il meurt.

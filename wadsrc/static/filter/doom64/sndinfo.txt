@@ -46,6 +46,41 @@ $playersound	player	other	*land	SFX_057
 $volume	*grunt	0.741
 $volume	*land	0.741
 
+// Pain and death (fix before phase 6). The Kex engine plays them from the states
+// of the player, as DOOM64-RE (its P_DamageMobj 14015ec10 and P_KillMobj
+// 14015ea20 play no sound for the player): A_Pain, 4 tics after the hit, plays
+// sound 20 whatever the health; A_Scream, 10 tics after the death, plays sound
+// 39 whatever the health (UZDoom's A_PlayerScream picks *xdeath from -50, so it
+// is the same sound); A_XScream, when the player is gibbed (health under -100),
+// plays sound 23. The Doom SNDINFO, read before, names lumps DOOM64.WAD lacks.
+$playersound	player	male	*pain100	SFX_052		// 20
+$playersound	player	female	*pain100	SFX_052
+$playersound	player	other	*pain100	SFX_052
+$playersounddup	player	male	*pain75		*pain100
+$playersounddup	player	female	*pain75		*pain100
+$playersounddup	player	other	*pain75		*pain100
+$playersounddup	player	male	*pain50		*pain100
+$playersounddup	player	female	*pain50		*pain100
+$playersounddup	player	other	*pain50		*pain100
+$playersounddup	player	male	*pain25		*pain100
+$playersounddup	player	female	*pain25		*pain100
+$playersounddup	player	other	*pain25		*pain100
+$volume	*pain100	0.901
+$volume	*pain75		0.901
+$volume	*pain50		0.901
+$volume	*pain25		0.901
+
+$playersound	player	male	*death		SFX_071		// 39
+$playersound	player	female	*death		SFX_071
+$playersound	player	other	*death		SFX_071
+$playersounddup	player	male	*xdeath		*death
+$playersounddup	player	female	*xdeath		*death
+$playersounddup	player	other	*xdeath		*death
+
+$playersound	player	male	*gibbed		SFX_055		// 23
+$playersound	player	female	*gibbed		SFX_055
+$playersound	player	other	*gibbed		SFX_055
+
 //===========================================================================
 //
 // Doors, platforms, floors and ceilings
