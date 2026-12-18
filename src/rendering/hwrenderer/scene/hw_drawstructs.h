@@ -150,7 +150,8 @@ public:
 		HWF_TRANSLUCENT = 128,
 		HWF_NOSLICE = 256,
 		HWF_D64SWITCHPLATE = 512,	// [UZDoom-64] DOOM 64 switch plate: coloured like the things of the sector
-		HWF_D64MASKED = 1024		// [UZDoom-64] DOOM 64 upper or lower section that keeps the holes of its texture
+		HWF_D64MASKED = 1024,		// [UZDoom-64] DOOM 64 upper or lower section that keeps the holes of its texture
+		HWF_D64BLEND = 2048		// [UZDoom-64] DOOM 64 wall with holes blended without alpha test, as in the Kex engine
 	};
 
 	enum
@@ -344,6 +345,7 @@ public:
 	uint8_t renderflags;
 	uint8_t hacktype;
 	uint8_t d64liquid;	// [UZDoom-64] layer of a DOOM 64 liquid floor: 0 none, 1 the floor, 2 the next texture (hw_flats.cpp)
+	bool d64blend;		// [UZDoom-64] DOOM 64 plane with holes blended without alpha test (set by AddFlat)
 	int iboindex;
 	//int vboheight;
 

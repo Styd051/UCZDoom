@@ -4620,3 +4620,71 @@ Demande de l'utilisateur : « Lancer la 5.6 ».
     image de son animation, et les monstres de MAP10 à d'autres positions. Aux mêmes images, les
     bords droits (haut du Demon, côté du monstre) sont aussi dans UZDoom-64 : ce sont les bords des
     images des sprites, pas une découpe de Kex. Rien à changer.
+
+### Question avant la phase 6 — Réutiliser tel quel le shader du filtre 3 points de Kex ? (18/12/2026)
+
+Question de l'utilisateur : le shader du filtre 3 points de `Doom64.kpf` peut-il être chargé tel
+quel par UZDoom ? Réponse (sans code) : non, il est écrit dans le dialecte à macros de Kex et attend
+les entrées de Kex (pages de textures 1024 × 1024, données par sommet) ; les `.bin` sont compilés
+pour Kex. Son algorithme, lui, a été repris à la 5.5 dans le shader d'UZDoom (`d64Filter3Point`),
+avec seulement la lecture des texels adaptée ; licence GPL v2+, attribution à Samuel Villarreal.
+
+### Correction avant la phase 6 — Grilles mélangées comme Kex (18/12/2026)
+
+L'utilisateur a comparé la cage du zombie de MAP01 (deux captures) : dans Kex, les barreaux sont
+plus épais, bordés d'un dégradé sombre et doux ; dans UZDoom-64, ils sont fins, aux bords nets.
+
+**Vérifié** (tableau à six colonnes : notes Kex, « Correction avant la phase 6 ») :
+- **Kex** : grilles dessinées comme toute la scène, sans test alpha (`1400530d0`, `140189cc0`) ;
+  milieux masqués et sols gardent leur alpha (`140183d30`, `140186e40`). Leurs texels transparents
+  sont noirs : le filtre mêle ce noir au bord des barreaux. C'était l'option « Bords des grilles »
+  écartée à la 5.6.
+- **RE** : couverture tirée de l'alpha (`G_RM_TEX_EDGE2`), bords nets. **Doom64EX** : test alpha à
+  0,01, presque tout le bord gardé. **DZDoom** : 0,5 (`doom64.ini`). **CE**, **Unseen Evil** :
+  réglages d'UZDoom et de GZDoom (0,5).
+
+**Fait** :
+- Réglage `d64_maskblend` (défaut 1, enregistré, `hw_walls.cpp`).
+- `HWWall::PutWall` : milieu masqué ou section à trous (`HWF_D64MASKED`) d'une carte Doom 64 dont la
+  texture a des trous → liste translucide, `STYLE_Translucent`, drapeau `HWF_D64BLEND` ;
+  `RenderTranslucentWall` : sans test alpha.
+- `HWDrawInfo::AddFlat` : sol ou plafond à trous d'une carte Doom 64 → liste translucide avec
+  `HWFlat::d64blend` ; `DrawFlat` : sans test alpha.
+- Docs : notes Kex, notes des shaders, specs § 12, analyses, provenance.
+
+**Tests** :
+- Compilation : 0 erreur, 0 avertissement (209 objets recompilés, en-tête changé ; les 7 objets sans
+  dépendances d'en-tête n'incluent aucun en-tête du projet) ; `modcheck` OK.
+- Captures, monde figé après le fondu d'entrée (au 30ᵉ tic, le fondu changeait la luminosité d'un
+  lancement à l'autre), mélange activé puis désactivé :
+  - MAP01, cage du zombie (ligne 359) : barreaux plus épais, plus sombres et plus doux, comme la
+    capture Kex de l'utilisateur ; grille du fond 1062 ;
+  - MAP17, porte 1101 : le monstre reste derrière les barreaux ;
+  - MAP10, grille 1418 : le Demon reste devant la grille et l'eau ;
+  - MAP37 : plafond grillagé `C88` adouci de même (le ciel rouge animé change entre deux lancements) ;
+  - DOOM64RR MAP06 (grille 1765) ; MAP52 : 380 images par seconde avec le mélange, 362 sans.
+  - OpenGL identique à Vulkan à 1 / 255 près hors du texte de la console ; GLES à 3 / 255 près sur
+    la cage (écart habituel de GLES).
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur, mélange activé ;
+  - 900 tics, mélanges et filtre désactivés : MAP01, MAP02 et MAP05 identiques au pixel à la 5.6 ;
+    MAP12 change (hasard, comme avant) ;
+  - Doom, Doom II (+ `-fast`) et SVE identiques au pixel ; Heretic, Hexen, Strife et Unseen Evil
+    varient dans les zones habituelles ;
+  - DOOM 64 CE : 1 241 pixels (8 / 255 au plus) au bord de la lumière verte d'un objet. Ce point
+    varie d'un lancement à l'autre : les lancements de la 5.4 et de la 5.5 sont identiques entre
+    eux, ceux de la correction des grilles et de la 5.6 aussi, et celui-ci diffère des deux. C'est
+    donc du bruit, pas la recompilation du shader supposée à la 5.5 ; le mélange n'agit que sur les
+    cartes au format Doom 64 ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) :
+- MAP01, la cage du zombie : barreaux plus épais, bordés d'un dégradé sombre, comme dans Kex ;
+- MAP17 (porte à grille, monstre derrière) et MAP10 (grille, eau et monstres devant) : bon ordre ;
+- dans la console, `d64_maskblend 0` : retour aux barreaux nets, puis `d64_maskblend 1`.
+
+- Test de l'utilisateur : validé (« tout me semble correct à présent à l'œil », 18/12/2026).
+  Captures dans les deux moteurs : la cage du zombie de MAP01 vue de face et de biais, la porte à
+  grille de MAP17 avec le monstre derrière, la grille et l'eau de MAP10 avec les monstres devant.
+  Barreaux de même épaisseur et bordés de sombre comme dans Kex ; ordre des monstres et des grilles
+  conforme.

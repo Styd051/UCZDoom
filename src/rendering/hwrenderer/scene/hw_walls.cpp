@@ -43,6 +43,9 @@
 #include "d64_copies.h"
 #include "d64_defs.h"
 
+// [UZDoom-64] DOOM 64 maps: the grids (walls and planes with holes) blend their edges as in the Kex
+// engine, which draws its scene without alpha test (1400530d0, called by 140189cc0).
+CVAR(Bool, d64_maskblend, true, CVAR_ARCHIVE)
 
 void SetGlowPlanes(FRenderState &state, const secplane_t& top, const secplane_t& bottom)
 {
@@ -390,7 +393,8 @@ void HWWall::RenderTranslucentWall(HWWallDispatcher*di, FRenderState &state)
 	state.SetRenderStyle(RenderStyle);
 	if (texture)
 	{
-		if (!texture->GetTranslucency()) state.AlphaFunc(Alpha_GEqual, gl_mask_threshold);
+		// [UZDoom-64] HWF_D64BLEND: a DOOM 64 wall with holes, blended without alpha test (PutWall).
+		if (!texture->GetTranslucency() && !(flags & HWWall::HWF_D64BLEND)) state.AlphaFunc(Alpha_GEqual, gl_mask_threshold);
 		else state.AlphaFunc(Alpha_GEqual, 0.f);
 		RenderTexturedWall(di, state, HWWall::RWF_TEXTURED | HWWall::RWF_NOSPLIT);
 	}
@@ -627,6 +631,17 @@ void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 	{
 		translucent = true;
 	}
+	// [UZDoom-64] The Kex engine draws its scene without alpha test (1400530d0): the holes of a
+	// grid, whose transparent texels are black, blend their edges with what lies behind (softened
+	// by the 3-point filter). A DOOM 64 masked middle or section with holes is therefore blended
+	// without alpha test and sorted with the translucent things.
+	if (!translucent && d64_maskblend && di->Level->maptype == MAPTYPE_DOOM64 && texture && texture->isMasked() &&
+		(type == RENDERWALL_M2S || type == RENDERWALL_M2SNF || (flags & HWF_D64MASKED)))
+	{
+		translucent = true;
+		RenderStyle = STYLE_Translucent;
+		flags |= HWF_D64BLEND;
+	}
 
 	auto ddi = di->di;
 	if (translucent)
@@ -692,7 +707,7 @@ void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 	// make sure that following parts of the same linedef do not get this one's vertex and lighting info.
 	vertcount = 0;
 	dynlightindex = -1;
-	flags &= ~HWF_TRANSLUCENT;
+	flags &= ~(HWF_TRANSLUCENT | HWF_D64BLEND);
 }
 
 //==========================================================================

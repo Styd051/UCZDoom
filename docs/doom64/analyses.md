@@ -216,7 +216,7 @@ entre Doom64EX 2.5 et le remaster officiel :
 | Point (Kex par rapport à Doom64EX) | Conséquence pour UZDoom-64 |
 |---|---|
 | Plusieurs logiques de Doom64EX étaient fausses et ont été corrigées pour que les démos N64 se rejouent : lumières clignotantes et pulsantes, scripts décalés d'un tic (porte bleue de « Breakdown », « Main Engineering »), vitesses de deux types de plateformes (« RaiseToNearest », « RaiseAndChange » : moitié), hasard des plateformes perpétuelles, rendu des nuages | Doom64EX n'est jamais une référence de comportement à lui seul : RE et l'exécutable Kex font foi (phases 2.5, 4 et 5) |
-| Pas de tampon de profondeur : ordre de dessin du jeu d'origine, sprites jamais coupés par les sols et les murs, découpés selon les sous-secteurs | étape 5.6 : confirmé dans Kex ; bords des sprites mélangés (`d64_spriteblend`) ; UZDoom garde son tampon de profondeur (grilles et sprites contre les murs : choix de l'utilisateur, notes Kex) |
+| Pas de tampon de profondeur : ordre de dessin du jeu d'origine, sprites jamais coupés par les sols et les murs, découpés selon les sous-secteurs | étape 5.6 : confirmé dans Kex ; bords des sprites mélangés (`d64_spriteblend`), puis des grilles (`d64_maskblend`, correction avant la phase 6) ; UZDoom garde son tampon de profondeur (sprites contre les murs : choix de l'utilisateur, notes Kex) |
 | Pas de vue haut / bas ni de saut | désactivés par défaut en mode Doom 64, activables en option |
 | Objets autres que le joueur : gravité 25 % plus faible | conforme aux specs (§ 13), phase 3 |
 | Détection de collision d'origine conservée, bugs compris | à reproduire là où c'est visible (phases 3 et 4) |

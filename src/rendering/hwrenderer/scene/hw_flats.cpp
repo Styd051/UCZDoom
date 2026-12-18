@@ -376,7 +376,8 @@ void HWFlat::DrawFlat(HWDrawInfo *di, FRenderState &state, bool translucent)
 		}
 		else
 		{
-			if (!texture->GetTranslucency()) state.AlphaFunc(Alpha_GEqual, gl_mask_threshold);
+			// [UZDoom-64] A DOOM 64 plane with holes (d64blend, AddFlat) is blended without alpha test.
+			if (!texture->GetTranslucency() && !d64blend) state.AlphaFunc(Alpha_GEqual, gl_mask_threshold);
 			else state.AlphaFunc(Alpha_GEqual, 0.f);
 			state.SetMaterial(texture, UF_Texture, 0, CLAMP_NONE, NO_TRANSLATION, -1, nullptr);
 			SetPlaneTextureRotation(state, &texplane, texture);
@@ -526,6 +527,7 @@ void HWFlat::ProcessSector(HWDrawInfo *di, sector_t * frontsector, int which)
 	dynlightindex = -1;
 	hacktype = (which & (SSRF_PLANEHACK|SSRF_FLOODHACK));
 	d64liquid = 0;
+	d64blend = false;
 
 	uint8_t sink;
 	uint8_t &srf = hacktype? sink : di->section_renderflags[di->Level->sections.SectionIndex(section)];

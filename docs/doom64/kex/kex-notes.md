@@ -3067,7 +3067,7 @@ Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut ch
 **Écarts restants (notés)** :
 - Kex mélange l'alpha des bords (pas de tampon de profondeur). UZDoom gardait son test alpha sur
   les sprites et les grilles : bords nets au seuil de 0,5. Les sprites sont mélangés depuis
-  l'étape 5.6 ; les grilles gardent le test alpha (choix de l'utilisateur).
+  l'étape 5.6, les grilles depuis la correction avant la phase 6.
 - Sans filtre, Kex lit le texel au plus proche après un recul d'un quart de texel. UZDoom-64 garde
   son propre filtrage (`d64_filtering 0`, et toujours pour l'arme) : écart d'un quart de texel,
   invisible.
@@ -3129,10 +3129,36 @@ des sprites » (ni les grilles, ni les sprites non coupés par les murs).
 - UZDoom garde son tampon de profondeur : un sprite qui dépasse dans un mur reste coupé ; un sprite
   qui dépasse du sol ou du plafond est rapproché de la caméra par `gl_spriteclip -1`, dans des
   limites. Option « sprites devant les murs » écartée par l'utilisateur (risque près des angles).
-- Les grilles (milieux masqués, sections et sols à trous) gardent le test alpha à 0,5 : choix de
-  l'utilisateur.
+- Les grilles (milieux masqués, sections et sols à trous) gardaient le test alpha à 0,5 (choix de
+  l'utilisateur à la 5.6) : mélangées depuis la correction avant la phase 6 (ci-dessous).
 - Les sprites mélangés n'écrivent plus la profondeur, comme les objets translucides d'UZDoom : leur
   ordre entre eux et avec l'eau ou les murs translucides vient du tri d'UZDoom.
+
+### Correction avant la phase 6 dans UZDoom-64 : grilles mélangées comme Kex (18/12/2026)
+L'utilisateur a comparé la cage du zombie de MAP01 (captures) : dans Kex, les barreaux sont plus
+épais, bordés d'un dégradé sombre et doux ; dans UZDoom-64, ils étaient fins, aux bords nets.
+
+**Cause** : Kex dessine les grilles comme le reste de la scène, sans test alpha (`1400530d0`,
+`140189cc0`) ; les milieux masqués et les sols gardent leur alpha (`140183d30`, `140186e40`, voir
+« Correction avant la 5.5 »). Leurs texels transparents sont noirs : le filtre 3 points mêle ce noir
+au bord des barreaux, qui s'épaississent d'un dégradé sombre. UZDoom coupait tout ce qui est sous
+0,5 (`gl_mask_threshold`).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Bords des grilles (murs et sols à trous) | mélangés, aucun pixel rejeté | couverture tirée de l'alpha (`G_RM_TEX_EDGE2`, `r_phase3.c`) : bords nets | test alpha à 0,01 (`ALPHACLEARGLOBAL`, `gl_main.cc`) : presque tout le bord gardé | test alpha à 0,5 (`gl_mask_threshold` de `doom64.ini`) | test alpha d'UZDoom (0,5) | test alpha de GZDoom (0,5) |
+
+**Fait** :
+- Réglage `d64_maskblend` (défaut 1, enregistré, `hw_walls.cpp`), à côté de `d64_spriteblend`.
+- `HWWall::PutWall` : sur une carte Doom 64, un milieu masqué ou une section à trous
+  (`HWF_D64MASKED`) dont la texture a des trous passe dans la liste translucide, style
+  `STYLE_Translucent`, drapeau `HWF_D64BLEND` ; `RenderTranslucentWall` le dessine sans test alpha.
+- `HWDrawInfo::AddFlat` : un sol ou un plafond à trous d'une carte Doom 64 va dans la liste
+  translucide avec `HWFlat::d64blend` ; `DrawFlat` le dessine sans test alpha.
+- Filtre, miroirs, couleurs et brouillard restent ceux des murs (`RenderTexturedWall`).
+
+**Écart restant (noté)** : comme les sprites, ces grilles n'écrivent plus la profondeur ; leur
+ordre avec les sprites, l'eau et les autres objets translucides vient du tri d'UZDoom.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
@@ -3165,9 +3191,9 @@ des sprites » (ni les grilles, ni les sprites non coupés par les murs).
   réglée : voir « Plafonds »).
 - Musique : traitement des événements de boucle MIDI (`FF 7F`) et usage de DOOMSND.DLS — phase 7.
 - Effet exact de `p_fixlineskips` / `compat_collision` — phase 4.
-- Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UZDoom-64 »). Restent
-  ouverts, au choix de l'utilisateur : le mélange des grilles et les sprites non coupés par les
-  murs voisins.
+- Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UZDoom-64 ») ; grilles
+  mélangées par la correction avant la phase 6. Reste ouvert, au choix de l'utilisateur : les
+  sprites non coupés par les murs voisins.
 
 Pour une nouvelle requête sans refaire l'analyse : relancer Ghidra headless avec
 `-process DOOM64_x64.exe -noanalysis -postScript …` sur le projet `D:\UZDOOM64\ghidra\Doom64Kex`.

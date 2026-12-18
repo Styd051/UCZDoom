@@ -420,7 +420,10 @@ feu 17).
   mur à une face, ni par le sol ou le plafond de son sous-secteur. Fait dans UZDoom-64 à
   l'étape 5.6 (choix de l'utilisateur) : réglage `d64_spriteblend` (activé par défaut), sprites
   mélangés sans test alpha et triés avec les objets translucides. UZDoom garde son tampon de
-  profondeur ; les grilles gardent le test alpha.
+  profondeur. Les grilles (milieux masqués, sections et sols à trous) sont mélangées de même depuis
+  la correction avant la phase 6 (réglage `d64_maskblend`, activé par défaut) : leurs texels
+  transparents noirs, mêlés par le filtre, épaississent les barreaux d'un dégradé sombre, comme
+  dans Kex.
 - **Alignement** [RE] [Ghidra] : comme Doom pour le haut et le bas (les hauteurs de texture divisent
   128). Milieu : avec DONTPEGBOTTOM, ancré en bas ; sinon avec DONTPEGTOP, **ancré à la hauteur 0 du
   monde** (`v = (décalage − z) / hauteur`, propre à Doom 64 ; 1 526 lignes à une face et 112

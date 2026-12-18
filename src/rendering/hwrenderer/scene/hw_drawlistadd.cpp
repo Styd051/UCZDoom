@@ -25,6 +25,7 @@
 #include "g_levellocals.h"
 
 EXTERN_CVAR(Bool, gl_seamless)
+EXTERN_CVAR(Bool, d64_maskblend)
 
 //==========================================================================
 //
@@ -100,6 +101,7 @@ void HWDrawInfo::AddMirrorSurface(HWWall *w)
 void HWDrawInfo::AddFlat(HWFlat *flat, bool fog)
 {
 	int list;
+	bool d64blend = false;	// [UZDoom-64]
 
 	if (flat->renderstyle != STYLE_Translucent || flat->alpha < 1.f - FLT_EPSILON || fog || flat->texture == nullptr)
 	{
@@ -126,9 +128,17 @@ void HWDrawInfo::AddFlat(HWFlat *flat, bool fog)
 		// [UZDoom-64] The Kex engine draws the floors and ceilings of DOOM 64 maps with their transparency (grates).
 		bool masked = flat->texture->isMasked() && ((flat->renderflags&SSRF_RENDER3DPLANES) || flat->stack || Level->maptype == MAPTYPE_DOOM64);
 		list = masked ? GLDL_MASKEDFLATS : GLDL_PLAINFLATS;
+		// [UZDoom-64] Without alpha test (Kex engine 1400530d0), the holes of a DOOM 64 grate blend their
+		// edges: it is sorted with the translucent things.
+		if (masked && d64_maskblend && Level->maptype == MAPTYPE_DOOM64 && !flat->stack && !(flat->renderflags&SSRF_RENDER3DPLANES))
+		{
+			list = GLDL_TRANSLUCENT;
+			d64blend = true;
+		}
 	}
 	auto newflat = drawlists[list].NewFlat();
 	*newflat = *flat;
+	newflat->d64blend = d64blend;
 }
 
 
