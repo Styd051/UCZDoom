@@ -1302,6 +1302,12 @@ static bool CanAttackHurt(AActor *victim, AActor *shooter)
 	return true;
 }
 
+// [UZDoom-64] For the impact of a DOOM 64 missile, which waits for the end of the tic (d64_mobj.cpp).
+bool P_CanAttackHurt(AActor *victim, AActor *shooter)
+{
+	return CanAttackHurt(victim, shooter);
+}
+
 //==========================================================================
 //
 // P_DoMissileDamage

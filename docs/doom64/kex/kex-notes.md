@@ -3188,6 +3188,47 @@ associe à des lumps absents de DOOM64.WAD : rien n'était joué.
 `*pain75`, `*pain50`, `*pain25`, volume 0,901) ; `*death` → `SFX_071`, doublé pour `*xdeath` (Kex
 joue toujours le son 39 à la mort) ; `*gibbed` → `SFX_055`.
 
+### Correction avant la phase 6 dans UZDoom-64 : missiles entre monstres du même type (21/12/2026)
+L'utilisateur a comparé MAP03 dans les deux moteurs (deux vidéos) : dans UZDoom-64, les Nightmare
+Imps qui se touchent avec leurs boules de feu se blessent et se tuent ; dans Kex, les boules
+explosent sur eux sans les blesser.
+
+**Vérifié dans Kex** [Ghidra] :
+- Le test de position du mouvement (`140153430`, appelé par `P_XYMovement` `1401538f0`) ne garde
+  l'objet touché par un missile (`DAT_140668168`) que s'il peut le blesser. Si le tireur
+  (`target`, `+0x58`) a le même type que l'objet (`+0x94`) : l'objet est traversé s'il est le
+  tireur ; sinon le déplacement est bloqué sans garder l'objet, sauf pour le type 0 (joueur). Un
+  objet solide qui ne peut pas être blessé bloque aussi sans être gardé.
+- L'impact différé (`140162d00`) ne blesse l'objet gardé que s'il existe : sans objet, ni dégâts ni
+  tirage de `P_Random`, puis l'explosion (`140162bb0`). Même règle dans `PIT_CheckThing`
+  (`140164950`) de `P_CheckPosition`.
+- Pas de paire Hell Knight / Baron comme dans Doom : seul le type exact compte.
+- Charges des Lost Souls : l'objet touché est toujours gardé (`140153430`), puis blessé
+  (`140162df0`). Tirs instantanés et mêlée : pas de règle de type (RE `p_shoot.c`, `P_LineAttack` de
+  Kex relu à l'étape 3.9a). Souffles : seulement leurs propres exceptions (Cyberdemon ; Lost Soul et
+  Pain Elemental face au souffle d'un Lost Soul, étape 3.5b).
+- Écart gardé, très rare : sans objet gardé, Kex supprime le missile au lieu de le faire exploser si
+  la ligne de plafond du même déplacement donne sur un ciel (`1401538f0`) ; UZDoom teste les objets
+  avant les lignes et ne voit pas cette ligne.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Missile sur un objet du type du tireur | explose sans blesser (`140153430`, `140162d00`) | idem (`PIT_CheckThing`, `p_base.c`) | idem (`p_map.cc`) | règle d'espèce de GZDoom, plus un drapeau `[GEC]` `DONTHARMCLASS` | espèces d'UZDoom ; espèce propre au Nightmare Imp | une espèce par classe |
+| Hell Knight / Baron | types différents : ils se blessent | idem | idem | `DOHARMSPECIES` | `DONTHARMSPECIES` | sans objet |
+| Joueurs entre eux | se blessent | idem | idem | idem | idem | idem |
+
+**Cause dans UZDoom-64** :
+- notre impact de fin de tic (`D64_DeferMissileImpact`, étape 3.9b) blessait l'objet arrêtant le
+  missile (`BlockingMobj`), même quand UZDoom l'avait reconnu intouchable (`CanAttackHurt`) ;
+- et UZDoom donne à tous les monstres Doom 64 l'espèce de leur première classe « monstre »,
+  `Doom64Monster` (`AActor::GetSpecies`).
+
+**Fait** :
+- `Doom64Monster.BeginPlay` : chaque classe est sa propre espèce, si elle n'en déclare pas ;
+- `P_CanAttackHurt` (`p_map.cpp`, autour de `CanAttackHurt`) ;
+- `D64_DeferMissileImpact` ne garde pas un objet que le tireur ne peut pas blesser : explosion sans
+  dégâts.
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des

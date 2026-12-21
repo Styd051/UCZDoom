@@ -315,3 +315,51 @@ UZDoom »)
 - Aucune autre collision : cvars, commandes, drapeaux `D64PHYSICS` / `D64LATECALL`, fonctions natives.
 - À éviter pour la suite : `Doom64StatusScreen` (Unseen Evil). Un script privé compare nos noms
   globaux à ceux de ces mods à chaque étape qui en ajoute.
+
+## 9. Options d'UZDoom absentes de Kex : lumières dynamiques, brightmaps, multijoueur (analysées le 21/12/2026)
+
+Lecture seule du code et des données ; à confirmer par des captures au début de l'étape 8.a.
+
+**Dans les autres sources**
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Lumières dynamiques | rien trouvé | rien trouvé | rien trouvé | en option (`Lights_D64.pk3`) | `gldefs/` | non regardé |
+| Brightmaps | rien trouvé | rien trouvé | rien trouvé | en option (`Brightmaps_D64.pk3`) | add-on séparé | non regardé |
+| Multijoueur | aucune trace de coopératif ni de deathmatch dans les chaînes de l'exécutable | départs deathmatch en commentaire dans le code | en réseau (`net/`, `d_net.cc`) | non regardé | non regardé | non regardé |
+
+Les fichiers de DZDoom et de CE servent d'idées seulement : rien n'est copié.
+
+**Lumières dynamiques et brightmaps : pourquoi le rendu est faussé**
+- Les secteurs Doom 64 ont `lightlevel` 255 (`maploader/doom64.cpp`). Leur couleur et leur luminosité
+  passent par `uObjectColor` et `uAddColor`, appliqués au texel dans `getTexel` (`main.fp`), donc avant
+  la lumière.
+- Lumière dynamique normale (`material_normal.fp`) : `Base × clamp(color + lumière, 0, 1,4)`, avec
+  `color` déjà à 1. Elle ajoute au plus 40 %, à un texel déjà assombri par la couleur du secteur.
+  Les lumières « additives » sont ajoutées après et ne sont pas touchées.
+- Brightmap (`getLightColor`, `main.fp`) : `min(color + Bright, 1)`, avec `color` déjà à 1 : aucun
+  effet.
+- `lights.pk3` et `brightmaps.pk3` n'ont pas de `filter/doom64`.
+
+**Multijoueur : ce qui manque**
+- Cartes de l'IWAD : un seul départ (joueur 1) sur les 40, aucun départ deathmatch (type 11), aucun
+  objet avec les options `0x10`, `0x400` ou `0x800`. DOOM64RR a 66 départs deathmatch.
+- UZDoom refuse le deathmatch sans départ (`DeathMatchSpawnPlayer`). En coopératif, il choisit un
+  départ existant (`PickPlayerStart`) : tous les joueurs au même endroit, où ils peuvent se tuer en
+  apparaissant (`P_PlayerStartStomp`).
+- Monstres : `D64_LookForPlayers` ne prend que le joueur 1, comme Kex.
+- `LoadDoom64Things` ne lit pas les options `0x10`, `0x400` et `0x800`.
+- Macros, specials et caméras sans activateur se rabattent sur le joueur 1.
+- Le réseau utilise `TICRATE` (`d_net.cpp`), donc 30 Hz en mode Doom 64. Jamais testé à plusieurs.
+
+**Étapes prévues (phase 8, une à la fois)**
+- **8.a Rendu** : sur les cartes Doom 64, ajouter lumière dynamique et brightmap à la couleur du
+  secteur au lieu de les multiplier par elle (GLSL et GLES). Sans lumière ni brightmap, l'image doit
+  rester identique au pixel.
+- **8.b Définitions** : `wadsrc_lights/static/filter/doom64/gldefs.txt`, écrit pour le projet.
+  Brightmaps sans aucune image du jeu dans le dépôt ; piste : les calculer au chargement depuis la
+  palette de chaque image.
+- **8.c Coopératif** : départs 2 à 4 près du joueur 1, monstres qui cherchent tous les joueurs,
+  options d'objet multijoueur, clés, caméras et macros à plusieurs ; tests avec deux instances
+  locales. En solo, le comportement de Kex ne change pas.
+- **8.d Deathmatch** : cartes de mods qui ont des départs ; pour les 40 cartes, à décider.

@@ -543,6 +543,14 @@ feu 17).
   - **impact en fin de tic** : dégâts `(1 à 8) × dégâts` à l'objet touché, puis explosion
     (tics − 0 ou 1) ; ni mouvement vertical ni décompte le tic du choc ;
   - disparition contre une ligne à une face au milieu `BLANK`.
+  - **objet du type du tireur** (correction avant la phase 6) : le missile explose sans le
+    blesser ni tirer de hasard, sauf entre joueurs ; le tireur lui-même est traversé. Seulement le
+    type exact : un Nightmare Imp blesse un Imp, un Baron un Hell Knight (la paire Hell Knight /
+    Baron de Doom n'existe plus). Tirs instantanés, mêlée et charges des Lost Souls blessent aussi
+    les objets du même type (les souffles n'ont que leurs propres exceptions). UZDoom-64 : chaque
+    classe de `Doom64Monster` est sa
+    propre espèce, et l'impact de fin de tic suit la règle d'UZDoom (`CanAttackHurt`, réglages de
+    combats entre monstres compris).
   - Imp : griffe 3 à 24 à portée de mêlée, boule vitesse 10 (20 avec `-fast`), dégâts 3.
 - **Demon** [Ghidra] (étape 3.9c, `Doom64Demon`) : santé 150, rayon 44, taille 100, vitesse 12 ;
   attente sur les images B et D ; morsure 4 à 32 (`A_D64MeleeAttack(4)`).

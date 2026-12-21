@@ -117,6 +117,13 @@ bool D64_AdvanceState(AActor *mo)
 // counts its tics this tic (AActor::Tick). Against a one-sided line with a
 // BLANK middle texture, it vanishes at the end of the tic instead.
 //
+// A thing that the missile may not hurt is not kept: the missile explodes
+// without damage and without drawing a random number. In the Kex engine
+// (position test 140153430, impact 140162d00), as in DOOM64-RE and Doom64EX
+// (PIT_CheckThing), these are the things of its shooter's type but the
+// players. UZDoom's rule decides here (CanAttackHurt: same species, infighting
+// settings); each DOOM 64 monster is its own species (Doom64Monster.BeginPlay).
+//
 //==========================================================================
 
 bool D64_DeferMissileImpact(AActor *mo, AActor *hit)
@@ -124,6 +131,11 @@ bool D64_DeferMissileImpact(AActor *mo, AActor *hit)
 	if (!(mo->flags9 & MF9_D64LATECALL) || mo->player != nullptr)
 	{
 		return false;
+	}
+
+	if (hit != nullptr && mo->target != nullptr && hit != mo->target && !P_CanAttackHurt(hit, mo->target))
+	{
+		hit = nullptr;
 	}
 
 	const line_t *line = mo->BlockingLine;

@@ -4738,3 +4738,77 @@ Docs : notes Kex, specs § 13, provenance.
 - Test de l'utilisateur : validé (« tout semble fonctionner correctement jusqu'à présent »,
   18/12/2026) : cri de douleur quand le joueur est blessé par les monstres ou les sols liquides, cri
   de mort quand il meurt.
+
+### Question avant la phase 6 — Lumières dynamiques, brightmaps et multijoueur ? (21/12/2026)
+
+Question de l'utilisateur, avant son deuxième bogue : Doom 64 pourra-t-il utiliser les lumières
+dynamiques, les brightmaps et le multijoueur d'UZDoom ? Vérifié dans le code et les données ; rien
+n'a été lancé et aucun code n'a changé.
+
+**Réponse : oui pour les trois, mais chacun demande encore du travail.** Rien de tel n'a été trouvé
+dans Kex : ce seront des options d'UZDoom-64, désactivées par défaut.
+
+- Lumières dynamiques : gérées par le moteur sur les cartes Doom 64, mais sans définition pour ce jeu,
+  et trop faibles dans les secteurs sombres (couleur du secteur appliquée avant elles).
+- Brightmaps : sans effet aujourd'hui, pour la même raison.
+- Multijoueur : le réseau suit nos 30 Hz, mais les 40 cartes n'ont qu'un départ de joueur, et les
+  monstres ne cherchent que le joueur 1.
+
+Causes et étapes prévues (phase 8, 8.a à 8.d) : `analyses.md` § 9.
+
+### Correction avant la phase 6 — Missiles entre monstres du même type (21/12/2026)
+
+**Signalé par l'utilisateur** (deuxième de quatre bogues de portage, un à la fois) : sur MAP03, il a
+filmé les Nightmare Imps dans les deux moteurs. Dans UZDoom-64, ceux qui se touchent avec leurs
+boules de feu se blessent et se tuent (cadavres sans que le joueur tire). Dans Kex, les boules
+explosent sur eux sans les blesser. Selon lui, c'est aussi le cas sur la N64 et dans Doom64EX.
+
+**Vérifié** (six sources, tableau dans `kex/kex-notes.md`) : dans Kex (`140153430`, `140162d00`),
+DOOM64-RE (`p_base.c`) et Doom64EX (`p_map.cc`), un missile qui touche un objet du type de son tireur
+explose sans le blesser, sauf entre joueurs. Seul le type exact compte : un Nightmare Imp blesse un
+Imp, un Baron un Hell Knight. Tirs instantanés, mêlée et charges des Lost Souls ne sont pas concernés.
+
+**Cause** : deux défauts. Notre impact de fin de tic (étape 3.9b) blessait l'objet qui avait arrêté le
+missile, même quand UZDoom l'avait reconnu intouchable. Et UZDoom donnait à tous les monstres Doom 64
+la même espèce, `Doom64Monster` : corriger le seul impact aurait supprimé tous les combats entre
+monstres par missiles.
+
+**Fait** :
+- `Doom64Monster.BeginPlay` (`doom64base.zs`) : chaque classe est sa propre espèce (si elle n'en
+  déclare pas), comme chaque type de Kex ;
+- `P_CanAttackHurt` (`p_map.cpp`, `p_local.h`) : accès à la règle d'UZDoom (`CanAttackHurt`) ;
+- `D64_DeferMissileImpact` (`d64_mobj.cpp`) : l'objet que le tireur ne peut pas blesser n'est pas
+  gardé ; le missile explose sans dégâts ni tirage de hasard, comme Kex. Les réglages de combats
+  entre monstres d'UZDoom restent respectés.
+- Docs : notes Kex, specs § 13, provenance. Les notes sur les lumières, les brightmaps et le
+  multijoueur (question précédente) partent dans le même commit.
+
+**Tests** (mod de test du scratchpad, jamais commité : un tireur attaque une cible immobile avec son
+propre état d'attaque) :
+- Compilation sans avertissement ; `modcheck` OK.
+- Même type, avant → après : Nightmare Imp 15 → 0 dégât, Imp 15 → 0, Baron 8 → 0, Hell Knight
+  56 → 0, Mancubus 24 → 0, Cacodemon 35 → 0 ; Arachnotron 0 → 0. Le missile explose au contact.
+- Types différents, toujours blessés : Imp → Nightmare Imp (4 essais sur 4 ; un premier essai raté à
+  cause de la visée faussée sur une cible en partie invisible), Nightmare Imp → Imp, Hell Knight ↔
+  Baron, Cacodemon → Imp. Balles de Zombieman sur un Zombieman et roquette du joueur : inchangées.
+- MAP03, couloir des Nightmare Imps de la vidéo (joueur dans leur secteur en mode dieu, tous les
+  monstres réveillés, 1 200 tics) : avant, 3 Nightmare Imps tués par des Nightmare Imps ; après, 0,
+  avec 24 boules de feu qui explosent sur un Nightmare Imp sans dégâts.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02 et MAP05 identiques au pixel à la correction des sons du joueur ;
+    MAP12 change (hasard, comme avant) ;
+  - SVE et Unseen Evil identiques au pixel ; Doom, Doom II (+ `-fast`), Heretic, Strife et
+    DOOM 64 CE varient dans des zones de bruit (arme qui balance, flammes, monstre qui marche,
+    lumière verte de CE) ; Hexen : classe du personnage différente d'un lancement à l'autre ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Outils du scratchpad : plusieurs scripts de test avaient disparu du dossier temporaire ; ils ont
+  été reconstitués. Le contrôle sans fenêtre (`-errorlog`) ne doit pas recevoir `+logfile`, qui le
+  désactive (`d_main.cpp`) : deux erreurs de mon mod de test ont ouvert une fenêtre chez
+  l'utilisateur avant cette correction du script.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : MAP03, les Nightmare Imps qui se
+touchent avec leurs boules de feu ne se blessent plus ; un Imp et un Nightmare Imp, ou un Hell Knight
+et un Baron, se blessent toujours.
+
+- Test de l'utilisateur : validé (« Test OK », 21/12/2026).

@@ -61,6 +61,19 @@ class Doom64Monster : Actor
 		Stop;
 	}
 
+	// Each class is its own species, as each thing type of the Kex engine: a missile does not hurt
+	// a thing of its shooter's type (position test 140153430, like DOOM64-RE and Doom64EX), but a
+	// Nightmare Imp hurts an Imp and a Baron a Hell Knight. Without this, UZDoom would give every
+	// DOOM 64 monster the species Doom64Monster (AActor::GetSpecies). A Species set in the class stays.
+	override void BeginPlay()
+	{
+		Super.BeginPlay();
+		if (Species == 'None')
+		{
+			Species = GetClassName();
+		}
+	}
+
 	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
 	{
 		Super.Die(source, inflictor, dmgflags, MeansOfDeath);
