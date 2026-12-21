@@ -179,7 +179,9 @@ porté à l'étape 5.5 (section « Étape 5.5 dans UZDoom-64 »).
   des macros enregistrée par Doom Builder 64) n'est jamais lu. Doom64EX (`W_CacheMapLump`) et RE ne
   connaissent que les cartes imbriquées.
 - **MAPINFO** (`1401565c0`) : un nombre en `0x…` est lu par `strtol` (hexadécimal), tout autre par
-  `atoi` (décimal) : `levelnum = 08` vaut 8 (UZDoom y voyait un nombre octal invalide).
+  `atoi` (décimal). Le découpeur de mots (voir « SKYDEFS ») coupe `levelnum = 08` en `0` et `8` :
+  Kex lit 0 et saute le 8. Sans effet trouvé, car il cherche les cartes par leur nom, `MAP%02d`
+  (`140157a90`, `140157bb0`) ; UZDoom-64 lit 8 (UZDoom y voyait un nombre octal invalide).
 - **Archives `.kpf`** (`kpf.cpp`, `1400601e0`) : zip chargés par `-file` (ou tout paramètre qui
   contient `.kpf`) et tous ceux du dossier `mods/` ; fichiers lus par chemin :
   `localization/loc_*.txt`, `gfx/*.png`, `progs/` (shaders)…
@@ -2445,7 +2447,11 @@ Comparé à :
       cloud  thunder  fire  fadeinbackground  void
   }
   ```
-  - Couleurs en hexadécimal, alpha 255 ; noir par défaut.
+  - Couleurs en hexadécimal, alpha 255 ; noir par défaut. Kex prend les **trois premiers mots** après
+    `=` et saute les autres. Son découpeur (`140068a20`, nombres `140068370`) arrête un nombre au
+    premier caractère qui n'en fait pas partie, et un `0` initial est un mot à lui seul, sauf devant
+    `x`, `.` ou `e` : `5a 2a 00` donne `5`, `a`, `2`, donc (05, 0a, 02). Un mot qui commence par une
+    lettre reste entier (`aa`, `d0`).
   - `fogfactor` est un entier ; absent, il vaut 0 (le brouillard couvre alors tout, cas absent des
     données).
   - Drapeaux : `cloud` 1, `thunder` 2, `fire` 4, `backpic` 8, `fadeinbackground` 0x10, `void` 0x20.
@@ -3228,6 +3234,44 @@ explosent sur eux sans les blesser.
 - `P_CanAttackHurt` (`p_map.cpp`, autour de `CanAttackHurt`) ;
 - `D64_DeferMissileImpact` ne garde pas un objet que le tireur ne peut pas blesser : explosion sans
   dégâts.
+
+### Correction avant la phase 6 dans UZDoom-64 : couleurs du ciel et du brouillard (21/12/2026)
+L'utilisateur a comparé deux vues dans les deux moteurs (quatre captures) : le ciel de MAP10, marron et
+noir dans UZDoom-64, orange dans Kex ; le brouillard de MAP24 de DOOM64RR, orange dans UZDoom-64,
+vert très sombre dans Kex. Ce sont deux erreurs différentes de notre portage.
+
+**Dégradé des nuages** (étape 5.1b) : la règle notée était juste (haut `highcolor` × 2, bas `lowcolor`
+× 2, puis CLOUD × `basecolor` à l'alpha 0x60), mais notre dessin ne montrait que la couleur du haut.
+Le shader sans texture d'UZDoom (`func_notexture.fp`) ne connaît que la première couleur
+(`uObjectColor`). De plus, OpenGL et GLES n'envoient un dégradé qu'après `EnableGradient(true)` : le
+ciel de feu n'avait lui aussi que sa couleur du haut dans ces deux rendus.
+
+**Lecture des couleurs** (étape 5.1a) [code machine] : voir « SKYDEFS ». `140068370` est une table de
+sauts que Ghidra n'a pas décompilée ; lue dans le code machine :
+
+| État | Continue avec | Sinon |
+|---|---|---|
+| après `0` initial | `x` (hexadécimal), `.` , `e` | fin du mot |
+| entier (`1` à `9`, ou `-`) | chiffre, `.` , `e` | fin du mot |
+| hexadécimal (`0x`) | chiffre, `a` à `f` | fin du mot |
+| après `.` | chiffre, `e` | fin du mot |
+| après `e` | `+`, `-` ou chiffre, puis chiffres | fin du mot |
+
+Aucune couleur de l'IWAD ne change ; 15 sur 178 dans DOOM64RR (ciels `SKY1`, `SKY1B`, `SKY2`, `SKY2A`,
+`SKY4`, `SKY4B`, `SKY5`, `SKY6`, `SKY7`, `SKY9`, `INTRO`, `SPACE1`, `GREYSKY`). Vérifié sur la
+capture de Kex : brouillard mesuré (10, 19, 2), attendu (05, 0a, 02) × 2 = (10, 20, 4).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Dégradé des nuages | haut `highcolor` × 2, bas `lowcolor` × 2 | couleurs par sommet (`r_phase2.c`) | couleurs par sommet (`r_sky.cc`) | `highcolor` / `lowcolor` (`skyconsole`) | shader, `HIGH_COLOR` / `LOW_COLOR` | nuages à lui (cartes de Doom II) |
+| `fogcolor = 5a 2a 00` | (05, 0a, 02) | couleurs dans le code | (5a, 2a, 00) : mots séparés par des espaces (`sc_main.cc`) | valeurs décimales | sans objet | sans objet |
+
+**Fait** :
+- `hw_d64sky.cpp` : dégradé dessiné avec l'image des nuages en pochoir blanc (`TM_STENCIL`), sans
+  mélange, donc par `getTexel`, qui applique les deux couleurs ; `EnableGradient` pour les nuages et
+  le feu. Aucun shader modifié.
+- `d64_skydefs.cpp` : `NextKexWord` coupe les mots comme Kex ; `ParseSkyColor` prend les trois premiers.
+  Avec `developer 2`, un message signale chaque couleur lue autrement que son écriture.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

@@ -66,18 +66,99 @@ const FDoom64SkyDef *D64_FindSkyDef(int textureIndex)
 
 //==========================================================================
 //
-// Reads three hexadecimal values after "=" as an opaque colour.
+// The next word of a text, cut like the Kex engine does (140068a20, numbers
+// 140068370): a word that starts with a letter takes letters and digits; one
+// that starts with a digit is a number, which stops at the first character
+// that does not belong to it. A first 0 stands alone, unless 'x', '.' or an
+// exponent follows. "5a" is thus "5" then "a", and "0c" is "0" then "c".
+//
+//==========================================================================
+
+static FString NextKexWord(const char *&p)
+{
+	auto isletter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; };
+	auto isdigit = [](char c) { return c >= '0' && c <= '9'; };
+	auto ishex = [=](char c) { return isdigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'); };
+
+	const char *const start = p;
+	if (isletter(*p))
+	{
+		while (isletter(*p) || isdigit(*p)) p++;
+	}
+	else if (isdigit(*p))
+	{
+		const bool zero = *p++ == '0';
+		if (zero && (*p == 'x' || *p == 'X'))
+		{
+			p++;
+			while (ishex(*p)) p++;
+		}
+		else
+		{
+			if (!zero) while (isdigit(*p)) p++;
+			if (*p == '.')
+			{
+				p++;
+				while (isdigit(*p)) p++;
+			}
+			if (*p == 'e' || *p == 'E')
+			{
+				p++;
+				if (*p == '+' || *p == '-' || isdigit(*p))
+				{
+					p++;
+					while (isdigit(*p)) p++;
+				}
+			}
+		}
+	}
+	else if (*p != 0)
+	{
+		p++;
+	}
+	return FString(start, size_t(p - start));
+}
+
+//==========================================================================
+//
+// Reads a colour after "=": the first three words as hexadecimal numbers,
+// opaque. The Kex engine (140155910) then skips the words that are left,
+// so "5a 2a 00" gives 05 0a 02.
 //
 //==========================================================================
 
 static PalEntry ParseSkyColor(FScanner &sc)
 {
 	sc.MustGetStringName("=");
-	int rgb[3];
-	for (int &c : rgb)
+	int rgb[3], usual[3] = {};
+	int count = 0, values = 0;
+	FString text;
+	while (count < 3)
 	{
 		sc.MustGetString();
-		c = int(strtol(sc.String, nullptr, 16)) & 255;
+		if (values < 3) usual[values] = int(strtol(sc.String, nullptr, 16)) & 255;
+		values++;
+		text.AppendFormat("%s%s", text.IsEmpty() ? "" : " ", sc.String);
+		for (const char *p = sc.String; *p != 0 && count < 3; )
+		{
+			rgb[count++] = int(strtol(NextKexWord(p).GetChars(), nullptr, 16)) & 255;
+		}
+	}
+	// What is left of the three values, on the same line.
+	for (; values < 3 && sc.GetString(); values++)
+	{
+		if (sc.Crossed)
+		{
+			sc.UnGet();
+			break;
+		}
+		usual[values] = int(strtol(sc.String, nullptr, 16)) & 255;
+		text.AppendFormat(" %s", sc.String);
+	}
+	if (rgb[0] != usual[0] || rgb[1] != usual[1] || rgb[2] != usual[2])
+	{
+		DPrintf(DMSG_WARNING, "SKYDEFS: colour '%s' read as %02x %02x %02x, as the Kex engine does.\n",
+			text.GetChars(), rgb[0], rgb[1], rgb[2]);
 	}
 	return PalEntry(255, rgb[0], rgb[1], rgb[2]);
 }

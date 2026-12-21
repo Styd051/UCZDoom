@@ -132,6 +132,28 @@ static void SkyFittedPicture(FRenderState &state, float width, FTextureID texid,
 
 //==========================================================================
 //
+// A gradient between two heights for the next textured draw. Without
+// EnableGradient, the OpenGL and GLES renderers do not send it.
+//
+//==========================================================================
+
+static void StartGradient(FRenderState &state, PalEntry high, PalEntry low, float highpos, float lowpos)
+{
+	state.EnableGradient(true);
+	state.SetObjectColor(high);
+	state.SetObjectColor2(low);
+	state.SetGradientPlanes(FVector4(0, 0, 1, highpos), FVector4(0, 0, 1, lowpos));
+}
+
+static void EndGradient(FRenderState &state)
+{
+	state.EnableGradient(false);
+	state.SetObjectColor(0xffffffff);
+	state.SetObjectColor2(0);
+}
+
+//==========================================================================
+//
 // The viewpoint of the virtual screen.
 //
 //==========================================================================
@@ -196,19 +218,20 @@ static void SkyClouds(HWDrawInfo *di, FRenderState &state, const FDoom64SkyDef *
 	const float u0 = 2.f * fineangle / 8192.f - offx;
 
 	// Gradient: high colour at the near edge (height 121), low colour on the horizon (height 0).
-	state.EnableTexture(false);
-	state.SetObjectColor(DoubledColor(Level->Doom64SkyHigh));
-	state.SetObjectColor2(DoubledColor(Level->Doom64SkyLow));
-	state.SetGradientPlanes(FVector4(0, 0, 1, 121.f), FVector4(0, 0, 1, 0));
+	// The shader without a texture (func_notexture.fp) only knows the first colour: the picture is
+	// drawn as a white stencil, without blending, so that getTexel applies both.
+	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR, 0, -1, nullptr);
+	state.SetTextureMode(TM_STENCIL);
+	state.SetRenderStyle(STYLE_Source);
+	StartGradient(state, DoubledColor(Level->Doom64SkyHigh), DoubledColor(Level->Doom64SkyLow), 121.f, 0);
 	SkyCloudPlane(state, aspect, u0, offy);
-	state.SetObjectColor(0xffffffff);
-	state.SetObjectColor2(0);
-	state.EnableTexture(true);
+	EndGradient(state);
+	state.SetRenderStyle(STYLE_Translucent);
+	state.SetTextureMode(TM_NORMAL);
 
 	// Clouds: CLOUD times the base colour, at the opacity 0x60 over the gradient.
 	const PalEntry base = sky->BaseColor;
 	state.SetColor(base.r / 255.f, base.g / 255.f, base.b / 255.f, 0x60 / 255.f);
-	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR, 0, -1, nullptr);
 	SkyCloudPlane(state, aspect, u0, offy);
 	state.ResetColor();
 }
@@ -240,13 +263,10 @@ static void SkyFire(FRenderState &state, float width, const FDoom64SkyDef *sky, 
 	double u0 = -yaw / 22.5;
 	u0 -= floor(u0);
 
-	state.SetObjectColor(sky->HighColor);
-	state.SetObjectColor2(PalEntry(255, sky->LowColor.r, sky->LowColor.g, sky->LowColor.b));
-	state.SetGradientPlanes(FVector4(0, 0, 1, 0), FVector4(0, 0, 1, D64_SKYROWS / 2));
+	StartGradient(state, sky->HighColor, PalEntry(255, sky->LowColor.r, sky->LowColor.g, sky->LowColor.b), 0, D64_SKYROWS / 2);
 	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR_Y, 0, -1, nullptr);
 	SkyQuad(state, 0, 0, width, D64_SKYROWS / 2, float(u0), 0.01f, float(u0) + width / 64.f, 1.f);
-	state.SetObjectColor(0xffffffff);
-	state.SetObjectColor2(0);
+	EndGradient(state);
 }
 
 //==========================================================================

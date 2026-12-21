@@ -499,6 +499,11 @@ feu 17).
   dégradé des couleurs haute et basse). Correction avant la 5.3 : plus de portails de ciel d'UZDoom
   (`HWWall::SkyPlane`), ciel vu posé par `HWDrawInfo::DoSubsector`, occlusion de Kex
   (`D64_CheckClip`) et sections à pleine hauteur.
+  - **Couleurs de SKYDEFS** [code machine] (correction avant la phase 6) : les trois premiers mots
+    après `=`, en hexadécimal, coupés comme Kex (`140068a20`) : un nombre s'arrête à la première
+    lettre, un `0` initial est un mot à lui seul. `5a 2a 00` donne donc (05, 0a, 02) ; un mot qui
+    commence par une lettre (`d0`, `ff`) reste entier. Sans effet sur l'IWAD.
+  - **Dégradé** des nuages et du feu : les deux couleurs, dans les trois rendus (même correction).
 - **Transition** : RE : « melt » teinté de rouge sur 40 px, puis fondu de 248 à 0 par pas de 8.
   Kex : aucune transition de fin de carte trouvée (à confirmer en jeu, phase 6).
 - **Objets nightmare** [Ghidra] : silhouette verte calculée pixel par pixel (HSV : teinte 0,35556,

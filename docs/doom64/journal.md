@@ -4812,3 +4812,56 @@ touchent avec leurs boules de feu ne se blessent plus ; un Imp et un Nightmare I
 et un Baron, se blessent toujours.
 
 - Test de l'utilisateur : validé (« Test OK », 21/12/2026).
+
+### Correction avant la phase 6 — Couleurs du ciel et du brouillard (21/12/2026)
+
+**Signalé par l'utilisateur** (troisième bogue de portage), avec quatre captures :
+- MAP10 : ciel marron et noir dans UZDoom-64, orange dans Kex ;
+- MAP24 de DOOM64RR : brouillard orange dans UZDoom-64, vert très sombre dans Kex.
+
+**Deux causes différentes** (détail et tableau des six sources dans `kex/kex-notes.md`) :
+- **MAP10** : le dégradé derrière les nuages (étape 5.1b) était dessiné sans texture ; le shader
+  d'UZDoom pour ce cas (`func_notexture.fp`) ne connaît que la première couleur. Le ciel n'avait que
+  la couleur du haut (noir). L'erreur n'avait pas été vue à la 5.1b : le dégradé de MAP12, comparée
+  alors avec Kex, est d'un bleu presque noir. En OpenGL et GLES, le feu de la 5.1c n'avait lui aussi
+  qu'une couleur, car ces rendus n'envoient un dégradé qu'après `EnableGradient`.
+- **MAP24 du mod** : `fogcolor = 5a 2a 00`. Kex coupe un nombre à la première lettre et lit donc
+  `5`, `a`, `2` (code machine de `140068370`). Nous lisions (5a, 2a, 00), un orange.
+
+**Fait** :
+- `hw_d64sky.cpp` : dégradé dessiné par le shader avec texture (image des nuages en pochoir blanc,
+  sans mélange), `EnableGradient` pour les nuages et le feu ; aucun shader modifié ;
+- `d64_skydefs.cpp` : mots des couleurs coupés comme Kex (`NextKexWord`) ; message avec `developer 2`
+  quand la couleur lue n'est pas celle qui est écrite ;
+- notes Kex corrigées : `levelnum = 08` se lit 0 dans Kex et non 8 ; sans effet trouvé, car il cherche
+  les cartes par leur nom. UZDoom-64 garde 8.
+
+**Tests** :
+- Compilation sans avertissement ; `modcheck` OK.
+- `d64_skydefs` : les 11 ciels de l'IWAD inchangés ; dans DOOM64RR, les 15 couleurs égales à la
+  simulation de la règle de Kex.
+- MAP10, couleur la plus sombre entre les nuages à 29 % de la hauteur de l'écran : Kex (72, 20, 1),
+  UZDoom-64 (68, 17, 0), mêmes valeurs en Vulkan, OpenGL et GLES (à 2 près). MAP17 orange elle aussi ;
+  MAP12 garde ses nuages violets, avec un bleu très sombre vers l'horizon.
+- MAP24 de DOOM64RR, au lieu des captures de l'utilisateur : lointain (10, 20, 4) ; Kex mesuré
+  (10, 19, 2) ; avant (180, 84, 0).
+- Feu de MAP23 : en OpenGL, entièrement vert avant ; du vert au jaune maintenant, comme en Vulkan et
+  GLES (Vulkan inchangé au pixel).
+- MAP01 (étoiles) identique au pixel ; MAP09 (deux couleurs égales) : écart de 1 au plus.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02 et MAP05 identiques au pixel à la correction des missiles ; MAP12 ne change
+    que dans son ciel (27 au plus) ;
+  - SVE identique au pixel ; Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Unseen Evil et
+    DOOM 64 CE : bruit, mesuré en lançant deux fois le même moteur (mêmes zones) ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Outils du scratchpad : les tests lancés ensemble se gênaient, car UZDoom met en pause un jeu dont la
+  fenêtre n'est pas au premier plan (`i_pauseinbackground`). Chaque test a maintenant sa copie de la
+  configuration, sans cette pause : toute la série prend 2 minutes.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) :
+- MAP10 : ciel orange ; MAP16, MAP17, MAP27 et MAP35 aussi ;
+- MAP24 de DOOM64RR : brouillard vert sombre. Le brouillard change aussi sur d'autres cartes du mod,
+  par exemple MAP33 (écran-titre) et MAP62, vert au lieu de rouge sombre.
+
+- Test de l'utilisateur : validé (« Test OK », 22/12/2026).
