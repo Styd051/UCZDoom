@@ -4985,3 +4985,82 @@ grillages.
     (animations, visage du joueur, classe au hasard dans Hexen) ;
   - sélecteur sans fenêtre d'assertion ; aucune collision de noms fatale.
 - Test de l'utilisateur : validé (« Test OK », 22/12/2026).
+
+## Phase 6 — Interface
+
+### Analyse et découpage (22/12/2026)
+
+**Demande de l'utilisateur** : « tu peut lancer la phase 6 et n'hésite surtout pas a utiliser ghidra ». Lecture
+seule, aucun code modifié. Détail et tableau des six sources dans `kex/kex-notes.md`, « Interface ».
+
+**Lu dans Kex** : les 16 états du jeu, l'affichage en jeu, les trois lignes de messages, les deux polices, la carte
+automatique, les menus, les transitions, les statistiques, le mot de passe, les textes, le défilé, le démarrage
+et le titre. Nouveau script Ghidra `DecompAt.java` (hors du dépôt) pour les fonctions absentes de l'export.
+
+**Erreur corrigée** : la phase 5 disait que Kex n'avait aucune transition de fin de carte. Il en a deux, la
+« fonte » rouge et le fondu de la N64.
+
+**Découpage proposé** (une étape à la fois, chacune testée et validée) :
+
+| Étape | Contenu | À tester |
+|---|---|---|
+| 6.1 | Polices de Doom 64 : grande (SYMBOLS) et petite (SFONT), avec accents et codes | textes des menus et des messages |
+| 6.2a | Affichage en jeu : santé, munitions, armure, libellés dans la langue du jeu, clés qui clignotent | en jeu, porte à clé |
+| 6.2b | Messages : trois lignes de couleur, durées et fondu de Kex | ramassages, secret, artefact |
+| 6.3 | Carte automatique : texturée puis lignes, couleurs, titre, artefacts | touche Tab |
+| 6.4a | Transitions : « fonte » rouge puis fondu | sortie de MAP01, mort |
+| 6.4b | Statistiques de fin de carte | sortie de MAP01 |
+| 6.5 | Textes de l'histoire, fin du jeu et défilé des monstres | MAP08 vers MAP09, MAP28 |
+| 6.6a | Menus de Doom 64 : principal, pause, campagne, difficulté, sauvegardes, crâne, fondus | menus |
+| 6.6b | Menus de réglages et « Features » (special 253) | menus |
+| 6.7 | Mots de passe : affichage, saisie, mots secrets | reprise d'une partie |
+| 6.8 | Démarrage et titre : avertissements, MAP33, image-titre, crédits | lancement du jeu |
+
+Les options modernes d'UZDoom restent accessibles depuis les menus de Doom 64. Les démos de la boucle de titre
+dépendent de l'étape facultative « Démos N64 de Kex » : sans elle, MAP33 et le titre alternent.
+
+La mise à jour d'UZDoom trouvée pendant cette analyse (39 commits) a été faite avant l'étape 6.1.
+
+### Étape 6.1 — Polices de Doom 64 (22/12/2026)
+
+**But** : les menus et les messages utilisaient les polices de secours d'UZDoom (celle des menus n'a que des
+capitales et ressemble de loin à celle de Doom 64). Doom 64 a les siennes, dans deux images du WAD.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.1 »). Point propre à Kex : dans la
+grande police, `É`, `À`, `Ô`… sont dessinés sans accent, alors que les minuscules gardent le leur.
+
+**Fait** :
+- `src/gamedata/textures/d64_fonts.cpp` / `.h` : grande police (SYMBOLS) et petite (SFONT), découpées au démarrage aux
+  positions de Kex ; aucune image dans le dépôt.
+- `src/gamedata/doomfont.cpp` : `BigFont` et `SmallFont` en viennent en mode Doom 64, sauf si un mod a les siennes ;
+  `OriginalBigFont` et `OriginalSmallFont` aussi.
+- Lettres absentes de SFONT (polonais, russe, grec…) : prises dans la police de console d'UZDoom.
+- `src/gamedata/d64_strings.cpp` : codes `/r` `/l` `/u` `/d` isolés changés en flèches.
+- `wadsrc/static/filter/doom64/textcolors.txt` : `Doom64Red`, `Doom64BrightRed`, `Doom64Yellow`.
+- Commande `d64_fonts [texte]` : polices utilisées, largeur d'un texte, signes absents.
+
+**Pas dans cette étape** : couleurs et places des menus, crâne (6.6a) ; nombres de l'affichage (6.2a) ; messages
+(6.2b).
+
+**Tests** :
+- Compilation sans avertissement dans notre code ; `modcheck` OK.
+- Mod de test (hors du dépôt) qui dessine toutes les lettres, comparées aux images du WAD : les 132 signes de la
+  grande police et les 147 de la petite sont à leur place, aux mêmes couleurs (écart 0 ou 1 en blanc, 2 au plus
+  en couleur), en Vulkan, OpenGL et GLES.
+- Planche SYMBOLS de DOOM64RR prise à la place de celle du jeu : 132 signes identiques. Ses textes ont aussi leurs
+  flèches (« ← options → »). Un mod qui apporte ses polices les garde.
+- Menus en français, anglais, allemand, italien, espagnol, polonais et russe. Le russe est incomplet dans la grande
+  police : il l'était déjà avec le build d'avant.
+- Doom II : menus identiques au pixel, hors noms des captures affichés en haut.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Strife, SVE et Unseen Evil identiques au pixel ; DOOM 64 CE à 2 près ; Doom, Doom II (+ `-fast`), Heretic et
+    Hexen : bruit habituel ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Une fenêtre « Erreur fatale » vue par l'utilisateur venait d'un script de test (deux chemins collés en un), pas du
+  moteur. Le script vérifie maintenant les fichiers avant de lancer le jeu.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : les lettres des menus et des messages.
+
+- Test de l'utilisateur : validé (« Test OK », 22/12/2026).

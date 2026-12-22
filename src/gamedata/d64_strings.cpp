@@ -20,6 +20,10 @@
 ** none of which is defined here. The entries are converted to the
 ** LANGUAGE format and added to the string table.
 **
+** The Kex engine's big font draws an arrow for the codes /r (left), /l
+** (right), /u (up) and /d (down), as Doom64EX's does: "/r Return". These
+** codes become the arrows of Unicode, which our big font has.
+**
 */
 
 #include "d64_strings.h"
@@ -28,6 +32,43 @@
 #include "gstrings.h"
 #include "printf.h"
 #include "stringtable.h"
+
+//==========================================================================
+//
+// ConvertKexArrows
+//
+// Only the codes that stand alone: the texts also have web addresses.
+//
+//==========================================================================
+
+static FString ConvertKexArrows(const FString &text)
+{
+	FString out;
+	const char *chars = text.GetChars();
+	const size_t len = text.Len();
+	for (size_t i = 0; i < len; i++)
+	{
+		if (chars[i] == '/' && i + 1 < len && (i == 0 || chars[i - 1] == ' ') && (i + 2 == len || chars[i + 2] == ' '))
+		{
+			const char *arrow = nullptr;
+			switch (chars[i + 1])
+			{
+			case 'r': arrow = "\u2190"; break;
+			case 'u': arrow = "\u2191"; break;
+			case 'l': arrow = "\u2192"; break;
+			case 'd': arrow = "\u2193"; break;
+			}
+			if (arrow != nullptr)
+			{
+				out << arrow;
+				i++;
+				continue;
+			}
+		}
+		out << chars[i];
+	}
+	return out;
+}
 
 //==========================================================================
 //
@@ -79,7 +120,7 @@ static FString ConvertKexStrings(const FString &source, const char *languages, i
 		key.StripLeftRight();
 		if (key.IsEmpty()) continue;
 
-		out << key << " = " << line.Mid(open, close - open + 1) << ";\n";
+		out << key << " = \"" << ConvertKexArrows(line.Mid(open + 1, close - open - 1)) << "\";\n";
 		count++;
 	}
 	return out;

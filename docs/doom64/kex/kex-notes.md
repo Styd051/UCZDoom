@@ -2641,14 +2641,13 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
   converties). UZDoom-64 : ces 8 animations étaient lues (1.3b) mais restaient fixes jusqu'à la 5.4.
 
 ### Transitions d'écran
-- **Kex** : aucune transition « melt » ni fondu de fin de carte trouvée. Il n'y a ni code de ce
-  genre ni variable `r_wipe`, et les états du jeu changent directement (`14013a1d0`). Les fondus
-  trouvés sont ceux des menus et des crédits (`14013e200`).
+- **Kex** : « fonte » rouge puis fondu à la sortie d'une carte, fondu seul ailleurs (corrigé à la phase 6 :
+  l'analyse de la phase 5 ne les avait pas trouvés, ce sont deux états du jeu ; voir « Interface »).
 - **RE** : « melt » teinté de rouge (`P_Stop`), puis fondu de 248 à 0 par pas de 8.
 - **Doom64EX** : option `r_wipe` (`WIPE_MeltScreen`, `WIPE_FadeScreen`).
 - **DZDoom** : `MapWipe Melt64` (`gl_wipe.cpp`, LGPL).
 - **CE** : shader de post-traitement facultatif.
-- À confirmer en jeu par l'utilisateur avant de coder ; à traiter avec l'intermission (phase 6).
+- Fait partie de l'étape 6.4a.
 
 ### Comparaison
 
@@ -2664,7 +2663,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 | Flash et brouillard | flash avant le brouillard, pas sur le ciel | flash avant le brouillard, ciel compris | flash avant le brouillard, pas sur le ciel | additif, atténué par le brouillard | couches d'UZDoom sur toute la vue | couches d'UZDoom sur toute la vue |
 | Sols liquides | sol opaque + texture suivante à 0xA0 | inversé | comme RE (corrigé à la 5.3) | comme RE | shader | shader |
 | `cyclepalettes` | palette = image | `texture << 4 \| palette` | `GL_SetNewPalette` | — | animations | — |
-| Transition de fin de carte | aucune trouvée | « melt » puis fondu | option `r_wipe` | `Melt64` | shader facultatif | — |
+| Transition de fin de carte | « fonte » puis fondu (corrigé à la phase 6) | « melt » puis fondu | option `r_wipe` | `Melt64` | shader facultatif | — |
 
 ### Étape 5.1a dans UZDoom-64 (15/12/2026)
 - **SKYDEFS** (`d64_skydefs.cpp`) : lu comme Kex `140155910` (couleurs noires et opaques par défaut,
@@ -3345,6 +3344,157 @@ de haut, l'autre pour celles de 128 : 29 sections hautes dans DOOM64.WAD (portes
 **Noté, pas corrigé** (sans rapport avec les miroirs) : quand la section haute est `BLANK`, Kex cale le milieu
 à deux faces au plafond avant (il ne le raccourcit qu'après avoir dessiné une section haute) ; UZDoom-64 au
 plus bas des deux plafonds. Aucun cas dans DOOM64.WAD, 40 grilles dans MAP37 de DOOM64RR.
+
+## Interface (analyse de la phase 6, 22/12/2026)
+Lu dans l'export Ghidra, plus deux fonctions décompilées à part (`14019d220`, `14019da60`). Tout est dessiné
+dans un écran virtuel de 320 × 240, sans filtre (`st_hudlinearfilter` 0). Couleurs en R, V, B, alpha.
+
+### États du jeu (`14013a1d0`)
+Chaque écran a quatre fonctions : début, fin, dessin, tic. L'écran suivant est dans `14070d84c`.
+
+| N° | Écran | Fonctions |
+|---|---|---|
+| 1 | carte | `14017eb30`, `14017ee20`, `14017f280`, `14017f4c0` |
+| 2 | chargement d'une carte | `140140ce0` |
+| 4 | statistiques | `1401415a0`, `140141830`, `140141d20`, `1401418b0` |
+| 5 | défilé des monstres | `14013f130`, `14013f260`, `1401404b0`, `14013f2b0` |
+| 6 | texte de l'histoire | `14013e5c0`, `14013ea70`, `14013ed80`, `14013eb40` |
+| 7 | mentions légales | `14013c770`, `14013c920`, `14013c980`, `14013cc20` |
+| 8 | titre | `14013d150`, `14013d320`, `14013d3b0`, `14013d4b0` |
+| 9 | crédits | `14013d550`, `14013d8e0`, `14013d9e0`, `14013e200` |
+| 10, 14 | démo, choix de la démo | `140141030`, `140141490` |
+| 11, 12 | transitions : fondu, « fonte » | `14019ce30`, `14019d250` |
+
+### Affichage en jeu (`140198290`, tic `140197350`)
+- **Nombres** (grande police) : santé centrée en (49, 215), munitions en (160, 215), armure en (271, 215),
+  rouge (255, 0, 0, 160). Munitions de l'arme demandée si on en change, rien pour une arme sans munitions.
+- **Libellés** (`140197a00`), gris (104, 104, 104, 180) : anglais dans STATUS, « Health » en (29, 203)-(69, 209),
+  « Armor » en (253, 203)-(289, 209) ; français, allemand, italien et espagnol dans `STFR`, `STDE`, `STIT`,
+  `STES`, avec leurs positions (table `1405425c0`).
+- **Clés** : 9 × 10 en y 216, x 78 / 88 / 98, blanc à l'alpha 160 ; cartes et crânes aux mêmes places. RE les met
+  en 78 / 89 / 100. Une clé refusée clignote : 8 tics par moitié, 7 moitiés, son 24 à chaque apparition.
+- **Caché** avec la carte automatique (`14017f280`), sur l'écran-titre et dans les démos (`140730c70`).
+  Réglages `st_showhud` et `st_showmessages`, à 1.
+
+### Messages (`140197350`, `140198290`)
+- **Trois lignes**, dessinées de la troisième à la première à partir de (20, 20) : une par sorte de message.
+  Ligne 0, blanche : ramassages, clé demandée, phrases du joueur mort, sauvegarde rapide ; ligne 1, jaune :
+  secret ; ligne 2, rouge : artefacts. À préciser à l'étape 6.2b.
+- Un message reste 120 tics, puis perd 8 d'alpha par tic, et disparaît au 150ᵉ. RE : un seul message, alpha =
+  tics restants × 8. Doom64EX : un seul, 5 secondes.
+- Petite police, retour à la ligne avant x = 300. Pas de message dans les menus.
+
+### Polices
+Relues à l'étape 6.1 (voir « Étape 6.1 dans UZDoom-64 »).
+- **Grande** (`140195a40`, image SYMBOLS de 260 × 155, table `1403ed710` de 157 entrées : code, x, y, largeur,
+  hauteur, décalage) : les 97 entrées de RE (chiffres, signes, lettres, réglette, crânes, flèches, boîte,
+  boutons), puis 60 lettres accentuées et signes (`' ¡ ® ¿ _`).
+  - Le **bas** d'une lettre est à y + 14 (y + 15 pour la cédille). Elle avance de sa largeur. Espace et signe
+    absent (virgule, `…`, parenthèses, `/`) : 6 pixels vides. Une ligne = 16.
+  - `À Á Â È É Ê Ì Í Î Ò Ó Ô Ù Ú Û Ý Ỳ` prennent le dessin de la lettre **sans accent** ; `Ä Ç Ë Ï Ñ Ö Ü Æ Œ Ÿ ß`
+    et toutes les minuscules accentuées ont le leur.
+  - Codes : `/r` flèche gauche, `/l` droite, `/u` haut, `/d` bas, `/b` boîte, `/s` `/t` réglette ; un code inconnu
+    arrête le dessin. Les textes de Kex n'utilisent que `/u`, `/d` et `/r` (`m_more_up`, `m_more_down`, `m_return`).
+- **Petite** (`140196980`, image SFONT de 256 × 64, table `1403ecfc0` de 147 entrées : code, colonne, ligne) :
+  cases de 8 × 8, `!` à `` ` `` puis `Ä Ç Ë Ï Ö Ü ß À Á Â Æ È É Ê Ì Í Î Ñ Ò Ó Ô Ù Ú Û Ÿ Ỳ Ý Œ ¡ ¿` sur la 4ᵉ ligne ; une
+  minuscule prend la case de sa majuscule. Une ligne = 8.
+- **Couleur** : les lettres sont grises, multipliées par la couleur du texte, sans filtre. Menus et statistiques
+  (192, 0, 0) ; affichage et défilé (255, 0, 0) ; messages jaunes (255, 255, 0).
+
+### Carte automatique (`1401356d0`, `140136ed0`)
+- La touche passe de « fermée » à **texturée**, puis à **lignes**, puis à « fermée ». Échelle 200 à 3000, 32 par
+  tic ; déplacement libre en maintenant « utiliser ».
+- Lignes (`140136300`) : une face ou secret, rouge (164, 0, 0) ; special visible, jaune (204, 204, 0) ; deux
+  faces, brun (138, 92, 48) ; pas encore vues mais révélées par la carte complète, gris (128, 128, 128).
+- Le joueur est un triangle vert qui clignote ; avec la carte complète, les objets aussi. Titre « Level N : nom »
+  en (20, 20), artefacts en bas à droite, pas d'affichage de santé.
+
+### Menus (dessin `140144d60`, tic `1401472c0`)
+- Titre centré en y 20, lignes tous les 20, rouge (192, 0, 0). Crâne animé (8 images, 4 tics chacune) à 37 pixels
+  à gauche et 9 au-dessus de la ligne. Menus de réglages : petite police, lignes tous les 10, petite flèche.
+- Principal en (130, 180) sur le titre ; pause en (112, 80) ; difficulté en (102, 80) ; campagne en (100, 80) ;
+  options en (120, 64).
+- Fondu entre deux menus : alpha ± 20 par tic. Hors du titre, l'image du jeu est assombrie de moitié. Sons : 18
+  pour bouger, 1 pour choisir.
+- Le choix de la campagne n'apparaît que si les Lost Levels ou les « Features » sont débloqués.
+
+### Fin de carte
+- **Transitions** (RE : les mêmes ; la note de la phase 5, qui disait « aucune », était fausse). Sortie d'une carte
+  ou reprise après la mort : « fonte » (`14019d5c0`), l'image glisse vers le bas en se teintant de rouge pendant 80 tics,
+  puis fondu au noir de 26 tics (− 10 par tic). Tous les autres changements d'écran : le fondu seul.
+- **Statistiques** : fond EVIL ; carte finie et « Finished » en y 20 et 36, blanc ; Kills, Items, Secrets et Time en
+  x 57, y 60 / 78 / 99 / 120, rouge ; valeurs en x 210, + 4 par tic, pause de 60 tics entre deux lignes, son 52 à la
+  fin de chacune et son 1 tous les 4 tics ; puis « Entering », la carte suivante, « Password » et le mot de passe
+  en y 145, 161, 187 et 203. Un appui affiche tout, un second continue. Musique 21.
+- Pas de statistiques si la carte a `nointermission`, ni si le cluster de la suivante l'a (MAP32) (`14017f330`).
+- **Mot de passe** (`140152a50`, lecture `140152f00`) : 16 signes parmi 32, comme RE : carte, difficulté, armes,
+  munitions, santé, armure, sac, artefacts. Trois mots secrets : la 4ᵉ démo, les Lost Levels et les « Features ».
+
+### Textes et fin du jeu
+- **Texte** entre deux clusters (`14013eb40`) : image du cluster en fondu (+ 8 par tic), lignes blanches centrées
+  tous les 14 pixels autour de y 120, une par une (+ 6 d'alpha par tic, + 18 après un appui). RE : gris, texte
+  collé en haut. Avec `scrolltextend`, le texte défile pendant 240 tics, puis vient le défilé.
+- **Défilé** (`14013f2b0`) : 14 monstres et le joueur, fond EVIL, sprite en (160, 180), nom rouge en y 208, sortie
+  du noir de + 2 par tic. Les pas de côté le font tourner, une touche le tue. RE : sprite en (160, 190). Voir la fin
+  débloque les Lost Levels.
+
+### Titre
+- Démarrage : `gfx/legals.png` puis `gfx/PhotosensitivityWarning.png`, 150 tics chacune ; MAP33 ; les démos 1 à 3
+  (4 si débloquée) ; le titre `gfx/Doom64_HiRes.png`, avec la musique 23 et le menu, 900 tics ; puis de nouveau les
+  démos.
+- Crédits : ouverts par le menu, 1 477 lignes qui montent d'un pixel par tic sur cinq logos. Les images `USLEGAL`,
+  `IDCRED2` et `WMSCRED` de la N64 ne servent pas ; `TITLE` est chargée, mais pas dessinée.
+
+### Comparaison
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Nombres | rouge, alpha 160 | (224, 0, 0, 128) | rouge, alpha 127 ; 2ᵉ affichage au choix | SBARINFO, alpha 127 | ZScript | ZScript |
+| Messages | trois lignes de couleur | un seul | un seul | GZDoom | UZDoom | UZDoom |
+| Clé refusée | clignote | clignote | clignote | clignote | — | — |
+| Statistiques | EVIL, mot de passe | idem, pauses de 90 tics | idem | GZDoom adapté | ZScript | ZScript |
+| Transitions | « fonte » puis fondu | idem | option `r_wipe` | `Melt64`, `FadeScreen` | ZScript | — |
+| Textes | centrés, blancs | en haut, gris | `pic_x`, `pic_y` | TextScreen ajouté | ZScript | textes à lui |
+| Défilé | 14 monstres et le joueur | idem | idem | `Doom64Cast` | ZScript | — |
+| Menus | crâne, fondu, fond assombri | idem | style à lui, plus d'options | ListMenu et `MENUFADE` | ZScript | ZScript |
+| Titre | avertissements, MAP33, démos, image HD | avertissement, MAP33, démos, crédits | TITLE, démos | PAGEDEFS | — | TITLEMAP |
+
+### Dans UZDoom
+- Les images du WAD et de `Doom64.kpf` sont lues à l'exécution : des définitions `TEXTURES` et `FONTDEFS` peuvent
+  découper SYMBOLS, SFONT et STATUS sans rien copier dans le dépôt.
+- Existent déjà : barre d'état, statistiques, menus et scènes (`ScreenJob`) en ZScript, couleurs de carte par
+  MAPINFO (`automap`), carte texturée, cartes de titre.
+- À ajouter en C++ : la « fonte » et le fondu de Doom 64 (`src/common/2d/wipe.cpp`), la boucle de titre de Kex
+  (`D_DoAdvanceDemo`), les règles des clusters (`nointermission`, `scrolltextend`).
+
+### Étape 6.1 dans UZDoom-64 : les polices (22/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Grande police | SYMBOLS, table du programme | idem, sans accents (`ST_DrawString`) | idem, sans accents (`Draw_BigText`) | `DBIGFONT` (FON2) | `fonts/bigfont` | `fonts/bigfont` |
+| Hauteur des lettres | bas à y + 14 | capitales à y, minuscules à y + 2 | bas à y + 14 | — | — | — |
+| Espace, ligne | 6, 16 | 6, — | 6, 16 | — | 6, 14 | — |
+| Majuscules `É`, `À`… | sans accent | absentes | absentes | absentes | avec | avec |
+| Signe absent | blanc de 6 | blanc de 6 | la lettre d'avant est répétée | — | — | — |
+| Petite police | SFONT, 8 × 8, ligne 8 | idem sans accents, ligne 9 | idem sans accents | `SMALLFNT` (FON2) | `fonts/smallfont` | `d64_smallfont` |
+| Flèches | codes `/u` `/d` `/r` `/l` | octets `0x80` à `0x90` | mêmes codes, origine de ceux de Kex | — | — | — |
+| Couleur | lettre × couleur | idem | idem | couleurs de GZDoom | `textcolo` | `textcolo` |
+
+**Fait** (`src/gamedata/textures/d64_fonts.cpp`) : au démarrage, les lettres sont découpées dans les images du
+jeu, aux positions de Kex. `BigFont` et `SmallFont` d'UZDoom en viennent, sauf si un mod a les siennes. La
+dernière image chargée l'emporte, comme dans Kex : DOOM64RR a sa planche SYMBOLS.
+- Les flèches ont leur code Unicode ; `d64_strings.cpp` y change les codes isolés (« /r Retour »), pas les
+  adresses `https://…`.
+- Une couleur de texte qui va du noir à une couleur donne lettre × couleur : `Doom64Red`, `Doom64BrightRed` et
+  `Doom64Yellow` (`filter/doom64/textcolors.txt`).
+
+**Écarts voulus** : les lettres que SFONT n'a pas (polonais, russe, grec…) viennent de la police de console
+d'UZDoom, en majuscules comme le reste. Dans la grande, une lettre accentuée absente de Kex perd son accent
+(`ę` → `e`), comme UZDoom le fait partout.
+
+**À savoir** :
+- `DrawText` d'UZDoom ajoute un pixel entre deux lignes d'un même texte : les écrans de Kex à plusieurs lignes
+  (étape 6.5) donneront la hauteur eux-mêmes (`DTA_CellY`, 16 ou 8).
+- La grande police n'a pas de cyrillique : les menus en russe restent incomplets, comme avant l'étape. À voir
+  avec les menus (6.6a).
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

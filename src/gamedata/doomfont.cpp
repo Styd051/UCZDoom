@@ -24,6 +24,8 @@
 
 #include "doomfont.h"
 #include "engineerrors.h"
+#include "gi.h"
+#include "textures/d64_fonts.h"
 #include "texturemanager.h"
 #include "v_font.h"
 
@@ -83,6 +85,16 @@ void InitDoomFonts()
 		OriginalSmallFont = new FFont("OriginalSmallFont", "STCFN%.3d", "defsmallfont", HU_FONTSTART, HU_FONTSIZE, HU_FONTSTART, -1, -1, false, true, true);
 	}
 
+	// [UZDoom-64] DOOM 64 has its own images of the characters. A mod's font still comes first.
+	if (gameinfo.flags & GI_DOOM64)
+	{
+		if (auto font = D64_CreateSmallFont(SmallFont ? "OriginalSmallFont" : "SmallFont", ConFont))
+		{
+			OriginalSmallFont = font;
+			if (!SmallFont) SmallFont = font;
+		}
+	}
+
 	if (!(SmallFont2 = V_GetFont("SmallFont2")))	// Only used by Strife
 	{
 		if (fileSystem.CheckNumForName("STBFN033", FileSys::ns_graphics) >= 0)
@@ -102,13 +114,25 @@ void InitDoomFonts()
 		}
 	}
 
+	// [UZDoom-64] DOOM 64, as for the small font.
+	FFont *doom64BigFont = nullptr;
+	if (gameinfo.flags & GI_DOOM64)
+	{
+		doom64BigFont = D64_CreateBigFont(BigFont ? "OriginalBigFont" : "BigFont");
+		if (!BigFont) BigFont = doom64BigFont;
+	}
+
 	if (!BigFont)
 	{
 		// Load the generic fallback if no BigFont is found.
 		BigFont = V_GetFont("BigFont", "ZBIGFONT");
 	}
 
-	if (fileSystem.CheckNumForName("FONTB_S") >= 0)
+	if (doom64BigFont)
+	{
+		OriginalBigFont = doom64BigFont;
+	}
+	else if (fileSystem.CheckNumForName("FONTB_S") >= 0)
 	{
 		printf("f 1\n");
 		OriginalBigFont = new FFont("OriginalBigFont", "FONTB%02u", "defbigfont", HU_FONTSTART, HU_FONTSIZE, 1, -1, -1, false, true);

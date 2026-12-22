@@ -804,7 +804,15 @@ feu 17).
   `\n`, blocs `#ifdef KEX_PLATFORM_NX/ORBIS … #else … #endif` pour les consoles (branche `#else` sur
   PC) ; environ 614 clés (`map_name_XX`, `cluster_text_X`, `m_…`, `in_…`, `f_…`…), dont deux en
   double à cause des blocs de plateforme. Les noms de cartes restent en anglais dans les cinq
-  langues (sauf un en allemand). Codes `/u`, `/d`… = pictogrammes des menus Kex.
+  langues (sauf un en allemand). Codes `/r` `/l` `/u` `/d` isolés = flèches gauche, droite, haut, bas ; UZDoom-64 les
+  change en flèches Unicode à la lecture.
+- **Polices** [données] [Ghidra], étape 6.1 : images du WAD, lettres grises × couleur du texte, sans filtre.
+  - Grande, `SYMBOLS` : largeurs variables, bas des lettres à y + 14, espace et signe absent 6, ligne 16 ;
+    majuscules à accent grave, aigu ou circonflexe sans leur accent.
+  - Petite, `SFONT` : cases de 8 × 8, minuscules = majuscules, ligne 8.
+  - Dans UZDoom-64 : `BigFont` et `SmallFont`, couleurs `Doom64Red` (192, 0, 0), `Doom64BrightRed` (255, 0, 0),
+    `Doom64Yellow` (255, 255, 0), commande `d64_fonts [texte]`. Un mod remplace les images (`SYMBOLS`, `SFONT`) ou
+    les polices (`FONTDEFS`, `fonts/bigfont`, `fonts/smallfont`, `BIGFONT`, `SMALLFNT`).
 
 ## 15. Audio [données] [RE] [EX] [Kex]
 
