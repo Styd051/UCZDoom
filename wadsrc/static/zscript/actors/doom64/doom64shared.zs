@@ -125,6 +125,13 @@ extend class Inventory
 	{
 		return 0;
 	}
+
+	// Flags added to the print level of the pickup message: PRINT_D64ARTIFACT for
+	// the artifacts, whose message has its own line in the Kex engine.
+	virtual clearscope int D64MessageFlags()
+	{
+		return 0;
+	}
 }
 
 extend class Actor

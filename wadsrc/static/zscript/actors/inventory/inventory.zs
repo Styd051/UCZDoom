@@ -149,7 +149,7 @@ class Inventory : Actor
 	}
 
 
-	native static void PrintPickupMessage (bool localview, String str);
+	native static void PrintPickupMessage (bool localview, String str, int printflags = 0);
 
 	States(Actor)
 	{
@@ -317,7 +317,7 @@ class Inventory : Actor
 
 			if (!bQuiet)
 			{
-				PrintPickupMessage(i == consoleplayer, item.PickupMessage());
+				PrintPickupMessage(i == consoleplayer, item.PickupMessage(), item.D64MessageFlags());
 
 				item.PlayPickupSound(players[i].mo);
 				if (!bNoScreenFlash && players[i].PlayerState != PST_DEAD)
@@ -898,7 +898,7 @@ class Inventory : Actor
 
 		if (!bQuiet)
 		{
-			PrintPickupMessage(localview, give.PickupMessage ());
+			PrintPickupMessage(localview, give.PickupMessage (), give.D64MessageFlags());
 
 			// Special check so voodoo dolls picking up items cause the
 			// real player to make noise.
@@ -936,7 +936,12 @@ class Inventory : Actor
 		if (bCountSecret)
 		{
 			Actor ac = player != NULL? Actor(player.mo) : toucher;
-			ac.GiveSecret(true, true);
+			// [UZDoom-64] DOOM 64 has its own message, without a sound (Kex engine 14015de30).
+			ac.GiveSecret(!ac.bD64PHYSICS, !ac.bD64PHYSICS);
+			if (ac.bD64PHYSICS && localview && cl_showsecretmessage)
+			{
+				Console.PrintfEx(PRINT_LOW | PRINT_D64SECRET, "%s", StringTable.Localize("$p_got_secret_item"));
+			}
 		}
 
 		if (localPickUp)

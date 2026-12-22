@@ -222,8 +222,7 @@ void D64_UpdateSectorScrollers(FLevelLocals *Level, sector_t *sec, uint16_t oldf
 // death test) whose sector has one of these flags, and only all the way down
 // on its floor:
 // - secret (0x20): the player finds it (count, message $p_found_secret_area
-//   of Doom64.kpf among the other messages, no sound), and the sector loses
-//   the flag;
+//   of Doom64.kpf on its own line, no sound), and the sector loses the flag;
 // - damage 5 (0x40) and 10 (0x80) every 32 tics without the radiation suit;
 //   20 (0x100) every 32 tics, with the suit too when a random number is below
 //   5 (drawn each tic while the suit is worn, as in the Kex engine);
@@ -256,7 +255,7 @@ void D64_PlayerInSpecialSector(player_t *player)
 		if (cl_showsecretmessage && mo->CheckLocalView())
 		{
 			const char *text = GStrings.CheckString("p_found_secret_area");
-			Printf(PRINT_LOW, "%s\n", text != nullptr ? text : "You found a secret area!");
+			Printf(PRINT_D64SECRET, "%s\n", text != nullptr ? text : "You found a secret area!");
 		}
 		flags &= ~D64_MS_SECRET;
 		Level->Doom64SectorFlags[index] = flags;

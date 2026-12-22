@@ -792,7 +792,10 @@ feu 17).
   x 271. Libellés gris (104, alpha 180) centrés au-dessus, y 203 : `STATUS` (anglais), `STFR`, `STDE`, `STIT`, `STES`. Clés de 9 × 10,
   y 216, x 78 bleue, 88 jaune, 98 rouge, crânes à la place des cartes, alpha 160. Une clé refusée clignote : 8 tics cachée,
   8 tics visible, trois fois, son 24 à chaque apparition. Caché sous la carte automatique.
-- Messages en (20, 20) pendant 150 tics (étape 6.2b).
+- **Messages** [Ghidra] [données], étape 6.2b : petite police, à partir de (20, 20), lignes de 8. Trois sortes, une ligne chacune,
+  de haut en bas : artefacts en rouge (255, 0, 0), secrets en jaune (255, 255, 0), tout le reste en blanc. Un message remplace celui de sa
+  sorte, reste 120 tics, perd 8 d'alpha par tic, disparaît au 150ᵉ. Texte coupé au dernier espace avant x = 300. Cachés sous un menu,
+  sans fondu sur la carte automatique. Objet secret : `$p_got_secret_item`, sans son.
 - MAPINFO Kex : clés `levelnum, music, classtype, cluster, exitdelay, forcegodmode, clearcheats,
   nointermission, continuemusiconexit, compat_collision` ; clusters `pic, pic_x, pic_y,
   scrolltextend, nointermission, entertext, exittext` [données]. Sens [EX] [Ghidra] :

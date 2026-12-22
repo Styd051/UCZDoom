@@ -205,6 +205,12 @@ class Doom64Artifact : Inventory abstract
 		+INVENTORY.UNTOSSABLE
 		Inventory.MaxAmount 1;
 	}
+
+	// The Kex engine has a red line for the messages of the artifacts.
+	override int D64MessageFlags()
+	{
+		return PRINT_D64ARTIFACT;
+	}
 }
 
 // 1042, MT_ITEM_ARTIFACT1: for switch 90.

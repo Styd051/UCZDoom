@@ -61,7 +61,7 @@ extern bool pauseext;
 
 DVector2 AM_GetPosition();
 int Net_GetLatency(int *ld, int *ad);
-void PrintPickupMessage(bool localview, const FString &str);
+void PrintPickupMessage(bool localview, const FString &str, int printflags);
 
 
 void SetCameraToTexture(AActor *viewpoint, const FString &texturename, double fov);

@@ -3379,12 +3379,18 @@ Chaque écran a quatre fonctions : début, fin, dessin, tic. L'écran suivant es
   Réglages `st_showhud` et `st_showmessages`, à 1.
 
 ### Messages (`140197350`, `140198290`)
-- **Trois lignes**, dessinées de la troisième à la première à partir de (20, 20) : une par sorte de message.
-  Ligne 0, blanche : ramassages, clé demandée, phrases du joueur mort, sauvegarde rapide ; ligne 1, jaune :
-  secret ; ligne 2, rouge : artefacts. À préciser à l'étape 6.2b.
-- Un message reste 120 tics, puis perd 8 d'alpha par tic, et disparaît au 150ᵉ. RE : un seul message, alpha =
-  tics restants × 8. Doom64EX : un seul, 5 secondes.
-- Petite police, retour à la ligne avant x = 300. Pas de message dans les menus.
+Relus à l'étape 6.2b, avec une vidéo de l'utilisateur (voir « Étape 6.2b dans UZDoom-64 »).
+- **Trois lignes**, dessinées de la troisième à la première à partir de (20, 20) : une par sorte de message (joueur
+  `+0xc0`, `+0xd8`, `+0xf0` ; couleurs en `14041ee68`). Une sorte sans message ne prend pas de place.
+  - Ligne 0, blanche : ramassages (`14015de30`), clé demandée (`14017a910`), artefact demandé (`1401624f0`), phrases du joueur
+    mort (`140180510`), course automatique (`140180b20`, « Autorun: On »), sauvegarde rapide (`1401472c0`, « Quick saved... »).
+  - Ligne 1, jaune (255, 255, 0) : zone secrète (`14017dd30`) et objet secret (`$p_got_secret_item`), sans son.
+  - Ligne 2, rouge (255, 0, 0) : artefacts.
+- Un nouveau message remplace celui de sa sorte. Il reste 120 tics, puis perd 8 d'alpha par tic, et disparaît au 150ᵉ. Il est
+  aussi écrit dans la console. Effacés au début d'une carte (`14017eb30`).
+- Petite police, lignes de 8 (`140196980`). Si une ligne du texte dépasse x = 300, il est coupé au dernier espace avant.
+- Pas de message sous un menu, et leur durée s'arrête : tout le tic de la carte est sauté (`14017f4c0`).
+- **Carte automatique** (`140136ed0`) : les messages remplacent le titre, sans fondu, même avec `st_showmessages` à 0.
 
 ### Polices
 Relues à l'étape 6.1 (voir « Étape 6.1 dans UZDoom-64 »).
@@ -3410,6 +3416,8 @@ Relues à l'étape 6.1 (voir « Étape 6.1 dans UZDoom-64 »).
   faces, brun (138, 92, 48) ; pas encore vues mais révélées par la carte complète, gris (128, 128, 128).
 - Le joueur est un triangle vert qui clignote ; avec la carte complète, les objets aussi. Titre « Level N : nom »
   en (20, 20), artefacts en bas à droite, pas d'affichage de santé.
+- Vidéo du 22/12/2026 : confirme l'ordre texturée, lignes, fermée ; le titre ; les artefacts, à moitié transparents, rangés de droite à
+  gauche (x 280, 240, 200). Les lignes entre deux secteurs y sont plus claires que (138, 92, 48) : à relire à l'étape 6.3.
 
 ### Menus (dessin `140144d60`, tic `1401472c0`)
 Relu le 22/12/2026 avec une vidéo de l'utilisateur (tous les menus, 6 min 55) : les places mesurées à l'image
@@ -3459,10 +3467,14 @@ sont celles des fiches de l'exécutable.
 - Bethesda.net, News, Achievements et le nom du profil en bas à droite sont des services en ligne de Bethesda.
 
 ### Fin de carte
-- **Transitions** (RE : les mêmes ; la note de la phase 5, qui disait « aucune », était fausse). Sortie d'une carte
-  ou reprise après la mort : « fonte » (`14019d5c0`), l'image glisse vers le bas en se teintant de rouge pendant 80 tics,
-  puis fondu au noir de 26 tics (− 10 par tic). Tous les autres changements d'écran : le fondu seul. Vu sur la vidéo du
-  22/12/2026, au début d'une partie : le menu disparaît d'un coup, l'image du titre reprend sa pleine lumière, puis s'éteint.
+- **Transitions** (RE : les mêmes ; la note de la phase 5, qui disait « aucune », était fausse). Chaque fois qu'on quitte une
+  carte : « fonte » (`14019d5c0`), l'image glisse vers le bas en se teintant de rouge pendant 80 tics, puis fondu au noir de
+  26 tics (− 10 par tic). Tous les autres changements d'écran : le fondu seul.
+  - Le tic de l'écran rend 3 pour la fonte, 2 pour le fondu (`14013a1d0`). 3 vient de la fin de carte (`14017f330`), de la reprise
+    après la mort (`14017f4c0`), du retour au menu principal (`14014acd0`) et du choix d'une carte dans « Features »
+    (`14014f8c0`).
+  - Vu sur les vidéos du 22/12/2026 : au début d'une partie, le menu disparaît d'un coup, l'image du titre reprend sa pleine
+    lumière, puis s'éteint ; au retour au menu principal, fonte de 80 tics puis fondu de 26 ; la santé et l'arme fondent avec l'image.
 - **Statistiques** : fond EVIL ; carte finie et « Finished » en y 20 et 36, blanc ; Kills, Items, Secrets et Time en
   x 57, y 60 / 78 / 99 / 120, rouge ; valeurs en x 210, + 4 par tic, pause de 60 tics entre deux lignes, son 52 à la
   fin de chacune et son 1 tous les 4 tics ; puis « Entering », la carte suivante, « Password » et le mot de passe
@@ -3558,6 +3570,32 @@ la barre d'inventaire d'UZDoom reste pour les mods. Pour cacher l'affichage : `s
 
 **Dans UZDoom** : `DrawString` des barres d'état commence ses textes un pixel à droite (compensé). L'affichage ne prend pas de
 place à la vue : `DPSprite::GetYAdjust` garde donc l'arme à sa place du plein écran avec la taille d'écran « barre d'état ».
+
+### Étape 6.2b dans UZDoom-64 : les messages (22/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Place | (20, 20), ligne 8 | (20, 20), ligne 9 | (20, 20) | (20, 20) | (20, 20) | HUD à lui |
+| Nombre | trois, une par sorte | un | un, ou des images au choix | un | réglage `con_notifylines` | un, et un au centre |
+| Couleurs | blanc, jaune (secrets), rouge (artefacts) | blanc | blanc | celles de GZDoom | gris de sa police | à lui |
+| Durée | 120 tics, puis − 8 par tic jusqu'au 150ᵉ | 150, alpha = tics restants × 8 | 150, − 5 par tic sur les 30 derniers | 3 secondes | 5 secondes, dont 1 de fondu | 5 secondes |
+| Longueur | coupé avant x = 300 | non coupé | non coupé | non coupé | coupé à 320 | — |
+| Objet secret (23 dans 9 cartes) | « You found a secret item! », sans son | compté, sans message | compté, sans message | secret de GZDoom | secret d'UZDoom | — |
+| Carte automatique | à la place du titre, sans fondu | idem | idem | idem | idem | — |
+| Menu ouvert | cachés, durée arrêtée | — | — | affichés | affichés | — |
+
+**Vidéo de l'utilisateur** (4 min 21, vue en entier) : deux lignes ensemble (secret en jaune, objet en blanc 8 pixels dessous),
+chacune avec sa durée ; 4 secondes en pleine lumière puis 1 de fondu, mesurées à l'image ; la ligne blanche remonte quand la jaune
+disparaît. La ligne rouge n'y est pas : la commande `giveartifact` de Kex n'affiche rien. Elle vient du code seul.
+
+**Fait** : `Doom64StatusBar` reçoit tous les messages (`ProcessNotify`) et les dessine. Deux marques de `Printf`, `PRINT_D64SECRET` et
+`PRINT_D64ARTIFACT`, disent de quelle sorte est un message ; la barre d'état d'un mod les affiche comme les autres. Un objet secret
+montrait le message d'UZDoom au centre de l'écran, avec un son : il a celui de Kex (`Inventory.Touch`).
+
+**Écarts voulus** :
+- Les messages que seul UZDoom a (mort, triche, sauvegarde, discussion, console) viennent sous ceux de Kex, en blanc, avec la même
+  durée, au plus `con_notifylines`.
+- Avec `show_messages` à 0, rien sur la carte automatique non plus.
+- « Quick saved... » et « Autorun: On » : aux étapes 6.6a et 6.6b, avec les sauvegardes et les commandes.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

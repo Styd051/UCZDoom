@@ -53,7 +53,7 @@
 
 DVector2 AM_GetPosition();
 int Net_GetLatency(int *ld, int *ad);
-void PrintPickupMessage(bool localview, const FString &str);
+void PrintPickupMessage(bool localview, const FString &str, int printflags);
 bool P_CheckForResurrection(AActor* self, bool usevilestates, FState* state = nullptr, FSoundID sound = NO_SOUND);
 
 // FCheckPosition requires explicit construction and destruction when used in the VM
@@ -1739,7 +1739,8 @@ DEFINE_ACTION_FUNCTION_NATIVE(AInventory, PrintPickupMessage, PrintPickupMessage
 	PARAM_PROLOGUE;
 	PARAM_BOOL(localview);
 	PARAM_STRING(str);
-	PrintPickupMessage(localview, str);
+	PARAM_INT(printflags);
+	PrintPickupMessage(localview, str, printflags);
 	return 0;
 }
 

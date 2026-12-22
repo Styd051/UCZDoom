@@ -28,6 +28,17 @@
 ** Not shown over the automap, as in the Kex engine; it is with the automap
 ** drawn over the view, an option of UZDoom.
 **
+** Messages (Kex 140197350 and 140198290, text 140196980), at (20, 20) with the
+** small font, over the automap too, but not under a menu:
+** - three lines, one for each kind of message, drawn from the last to the first:
+**   artifacts in red, secrets in yellow, all the others (pickups, key needed,
+**   phrases to the dead player) in white. A kind without a message takes no room;
+** - a new message replaces the one of its kind. It stays 120 tics, then loses 8
+**   of its alpha (255) each tic, and is gone at the 150th. No fade over the automap;
+** - a text that would pass x = 300 is broken at its spaces.
+** The messages that only UZDoom has (deaths, cheats, saved games, chat, console)
+** come below, in the same way, at most con_notifylines of them.
+**
 */
 
 class Doom64StatusBar : BaseStatusBar
@@ -35,6 +46,25 @@ class Doom64StatusBar : BaseStatusBar
 	const KEY_FLASHTIME = 8;	// tics of each half of a flash
 	const KEY_FLASHHALVES = 6;	// off, on, off, on, off, on
 
+	enum EMessageKind
+	{
+		MSGKIND_NORMAL,
+		MSGKIND_SECRET,
+		MSGKIND_ARTIFACT,
+		NUM_MSGKINDS
+	};
+	const MESSAGE_X = 20;
+	const MESSAGE_Y = 20;
+	const MESSAGE_RIGHT = 300;
+	const MESSAGE_FADETIME = 120;	// tics before the fade
+	const MESSAGE_TIME = 150;		// tics in all
+
+	protected String mMessages[NUM_MSGKINDS];
+	protected int mMessageTics[NUM_MSGKINDS];	// tics since each message
+	protected Array<String> mOtherMessages;		// those of UZDoom, one per line
+	protected Array<int> mOtherMessageTics;
+
+	private HUDFont mSmallFont;
 	private HUDFont mBigFont;
 	private int mNumberColor;
 	private InventoryBarState mInventoryBar;
@@ -45,6 +75,7 @@ class Doom64StatusBar : BaseStatusBar
 		Super.Init();
 		SetSize(0, 320, 240);
 		mBigFont = HUDFont.Create(BigFont);
+		mSmallFont = HUDFont.Create(SmallFont);
 		mNumberColor = Font.FindFontColor("Doom64BrightRed");
 		mInventoryBar = InventoryBarState.Create();
 	}
@@ -60,9 +91,12 @@ class Doom64StatusBar : BaseStatusBar
 	{
 		Super.Tick();
 
-		// Sound of the keys that appear (not again while the game is paused).
+		// Not while the game is paused: the Kex engine stops everything here when a menu is open.
 		if (CPlayer == null || CPlayer.mo == null || Level.totaltime == mLastTime) return;
 		mLastTime = Level.totaltime;
+		TickMessages();
+
+		// Sound of the keys that appear.
 		for (int key = 0; key < 6; key++)
 		{
 			if (KeyFlashes(key) && CPlayer.mo.D64KeyRefusedTics(key) % KEY_FLASHTIME == 0)
@@ -93,6 +127,11 @@ class Doom64StatusBar : BaseStatusBar
 				BeginHUD();
 				DrawInventoryBar(mInventoryBar, (0, 0), 7, DI_SCREEN_CENTER_BOTTOM, HX_SHADOW);
 			}
+		}
+		if (menuactive == Menu.Off)
+		{
+			BeginStatusBar();
+			DrawMessages();
 		}
 	}
 
@@ -146,5 +185,117 @@ class Doom64StatusBar : BaseStatusBar
 	{
 		// DrawString begins its texts one pixel to the right.
 		DrawString(mBigFont, FormatNumber(max(number, 0)), (x - 1, 215), DI_TEXT_ALIGN_CENTER | DI_NOSHADOW, mNumberColor, 160 / 255.);
+	}
+
+	// All the messages of the game, before UZDoom shows them its way.
+	override bool ProcessNotify(EPrintLevel printlevel, String outline)
+	{
+		if (gamestate != GS_LEVEL) return false;
+
+		outline.StripRight();
+		outline = BreakMessage(outline);
+		if (printlevel & PRINT_D64ARTIFACT) SetMessage(MSGKIND_ARTIFACT, outline);
+		else if (printlevel & PRINT_D64SECRET) SetMessage(MSGKIND_SECRET, outline);
+		else if ((printlevel & PRINT_TYPES) == PRINT_LOW) SetMessage(MSGKIND_NORMAL, outline);
+		else
+		{
+			Array<String> lines;
+			outline.Split(lines, "\n");
+			for (int i = 0; i < lines.Size(); i++)
+			{
+				mOtherMessages.Push(lines[i]);
+				mOtherMessageTics.Push(0);
+			}
+			int extra = mOtherMessages.Size() - max(con_notifylines, 0);
+			if (extra > 0) DeleteOtherMessages(extra);
+		}
+		return true;
+	}
+
+	override void FlushNotify()
+	{
+		for (int kind = 0; kind < NUM_MSGKINDS; kind++)
+		{
+			SetMessage(kind, "");
+		}
+		DeleteOtherMessages(mOtherMessages.Size());
+	}
+
+	protected void SetMessage(int kind, String text)
+	{
+		mMessages[kind] = text;
+		mMessageTics[kind] = 0;
+	}
+
+	private void DeleteOtherMessages(int count)
+	{
+		mOtherMessages.Delete(0, count);
+		mOtherMessageTics.Delete(0, count);
+	}
+
+	// The Kex engine leaves the text as it is if it ends at x = 300 or before. Else no line reaches it.
+	protected String BreakMessage(String text)
+	{
+		if (MESSAGE_X + SmallFont.StringWidth(text) <= MESSAGE_RIGHT) return text;
+
+		let lines = SmallFont.BreakLines(text, MESSAGE_RIGHT - 1 - MESSAGE_X);
+		String broken;
+		for (int i = 0; i < lines.Count(); i++)
+		{
+			if (i > 0) broken.AppendFormat("\n");
+			broken = broken .. lines.StringAt(i);
+		}
+		return broken;
+	}
+
+	protected virtual void TickMessages()
+	{
+		for (int kind = 0; kind < NUM_MSGKINDS; kind++)
+		{
+			if (mMessages[kind].Length() > 0 && ++mMessageTics[kind] >= MESSAGE_TIME) SetMessage(kind, "");
+		}
+		int gone = 0;
+		for (int i = 0; i < mOtherMessages.Size(); i++)
+		{
+			if (++mOtherMessageTics[i] >= MESSAGE_TIME) gone++;
+		}
+		if (gone > 0) DeleteOtherMessages(gone);	// the oldest ones come first
+	}
+
+	protected virtual void DrawMessages()
+	{
+		static const Name colors[] = { "Untranslated", "Doom64Yellow", "Doom64BrightRed" };
+
+		int y = MESSAGE_Y;
+		for (int kind = NUM_MSGKINDS - 1; kind >= 0; kind--)
+		{
+			if (mMessages[kind].Length() > 0) y = DrawMessage(mMessages[kind], mMessageTics[kind], y, Font.FindFontColor(colors[kind]));
+		}
+		for (int i = 0; i < mOtherMessages.Size(); i++)
+		{
+			y = DrawMessage(mOtherMessages[i], mOtherMessageTics[i], y, Font.CR_UNTRANSLATED);
+		}
+	}
+
+	// Returns the place of the next line.
+	protected int DrawMessage(String text, int tics, int y, int translation)
+	{
+		int alpha = 255;
+		if (tics >= MESSAGE_FADETIME && (!automapactive || viewactive))
+		{
+			alpha -= 8 * (tics - MESSAGE_FADETIME + 1);
+		}
+
+		// DrawString begins its texts one pixel to the right.
+		int flags = DI_NOSHADOW | (con_centernotify ? DI_TEXT_ALIGN_CENTER : DI_TEXT_ALIGN_LEFT);
+		int x = (con_centernotify ? 160 : MESSAGE_X) - 1;
+		Array<String> lines;
+		text.Split(lines, "\n");
+		for (int i = 0; i < lines.Size(); i++)
+		{
+			DrawString(mSmallFont, lines[i], (x, y), flags, translation, alpha / 255.);
+			y += SmallFont.GetHeight();
+		}
+		return y;
 	}
 }

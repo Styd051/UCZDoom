@@ -5127,3 +5127,50 @@ ramassées ; le changement d'arme ; la carte automatique.
 - Test de l'utilisateur : validé (« tout fonctionne correctement », 22/12/2026) : porte bleue de MAP01 refusée, trois clignotements
   avec le son ; clé affichée une fois ramassée ; dégâts, armure, changement d'arme, poing sans munitions ; affichage caché sous la
   carte automatique.
+
+### Étape 6.2b — Messages en jeu, et deuxième vidéo de Kex (22/12/2026)
+
+**But** : les messages (« You got the shotgun! ») s'affichaient encore comme dans Doom II, tout en haut à gauche, d'une seule couleur.
+
+**Vidéo de l'utilisateur** (4 min 21, vue en entier) : ramassages, porte bleue refusée, deux secrets, carte automatique, artefacts,
+menus, retour au menu principal. Elle confirme les notes sur les messages et en corrige une autre : quitter une partie vers le menu
+principal fait aussi la « fonte » rouge. Vérifié dans Kex : c'est le cas chaque fois qu'on quitte une carte (pour l'étape 6.4a). La
+vidéo et ses images restent hors du dépôt.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.2b »).
+
+**Fait** :
+- `Doom64StatusBar` reçoit les messages du jeu (`ProcessNotify`) et les dessine comme Kex : trois lignes (artefacts en rouge, secrets en
+  jaune, le reste en blanc), 120 tics puis un fondu, 150 en tout, texte coupé avant x = 300, rien sous un menu.
+- `PRINT_D64SECRET` et `PRINT_D64ARTIFACT` disent de quelle sorte est un message ; `Inventory.D64MessageFlags` pour les artefacts.
+- **Objets secrets** (23 dans 9 cartes) : « You found a secret item! » en jaune, sans son. Avant, le message d'UZDoom s'affichait au
+  centre de l'écran, avec un son.
+- Les messages que seul UZDoom a (mort, triche, sauvegarde, discussion, console) viennent dessous, en blanc, de la même façon.
+
+**Tests** :
+- Compilation complète sans nouvel avertissement ; `modcheck` OK.
+- Sur fond noir, les trois lignes comparées aux lettres du WAD, aux tics 0, 119, 120, 135 et 149 : aucun pixel faux (écart 2,2 au plus).
+- Coupure : 61 textes dans chacune des cinq langues, identiques à un calcul de la règle de Kex (74 coupés, dont 28 en français).
+- Durée relevée tic par tic ; un nouveau message repart pour toute la durée ; arrêtée sous un menu ; effacés au changement de carte et
+  au chargement d'une partie.
+- MAP01, secret et armure : même place que la vidéo de Kex à 1 pixel près, en 1920 × 1080, mêmes couleurs.
+- MAP10 fusil double secret, MAP29 et MAP39 artefacts (français et anglais), phrase du joueur mort, carte automatique, `screenblocks` 10
+  et 12, affichage alternatif, 21:9, texte centré, messages et secrets coupés dans les réglages.
+- Vulkan, OpenGL et GLES : images identiques au pixel.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Strife identique au pixel ; Doom II à 1 près ; DOOM 64 CE et Unseen Evil : les mêmes quelques pixels que d'habitude ; SVE identique au
+    pixel à la capture de l'étape 6.1 ; Doom, Doom II `-fast`, Heretic et Hexen : bruit habituel, pas plus grand qu'entre les captures des
+    étapes 6.1 et 6.2a ;
+  - objet ramassé dans Doom, Doom II, Heretic et Unseen Evil : leurs messages n'ont pas changé ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Un léger lissage des lettres vu en OpenGL et GLES pendant les essais venait des captures en taille forcée, plus grande que la fenêtre.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : un objet ramassé, un secret, une porte à clé, un artefact, la carte
+automatique.
+
+- Test de l'utilisateur : validé (« tout fonctionne correctement », 22/12/2026) : objets, armure secrète et porte bleue de MAP01 ; fusil
+  double secret de MAP10 sans son ; carte automatique et menu pendant un message ; les trois artefacts, sur MAP29, MAP30 et MAP31, avec six
+  captures comparées à Kex : mêmes textes (français chez nous, anglais dans Kex), même place, même rouge. Sur MAP29, les murs sont plus
+  clairs dans une des images : la lumière de la pièce clignote (type 202), les deux captures ne sont pas prises au même moment.

@@ -43,7 +43,8 @@ EXTERN_CVAR(Bool, sv_unlimited_pickup)
 static int StaticLastMessageTic;
 static FString StaticLastMessage;
 
-void PrintPickupMessage(bool localview, const FString &str)
+// [UZDoom-64] printflags: added to the print level, for the messages of DOOM 64 (PRINT_D64ARTIFACT).
+void PrintPickupMessage(bool localview, const FString &str, int printflags)
 {
 	// [MK] merge identical messages on same tic unless disabled in gameinfo
 	if (str.IsNotEmpty() && localview && (gameinfo.nomergepickupmsg || StaticLastMessageTic != gametic || StaticLastMessage.Compare(str)))
@@ -53,7 +54,7 @@ void PrintPickupMessage(bool localview, const FString &str)
 		const char *pstr = str.GetChars();
 
 		if (pstr[0] == '$')	pstr = GStrings.GetString(pstr + 1);
-		if (pstr[0] != 0) Printf(PRINT_LOW, "%s\n", pstr);
+		if (pstr[0] != 0) Printf(static_cast<PrintFlag>(PRINT_LOW | printflags), "%s\n", pstr);
 		StatusBar->FlashCrosshair();
 	}
 }

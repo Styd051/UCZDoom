@@ -319,7 +319,7 @@ class Doom64Player : DoomPlayer
 			int mock = D64Random() % 12;
 			if (player == players[consoleplayer])
 			{
-				Console.Printf("%s", StringTable.Localize(String.Format("$p_mock_%02d", mock)));
+				Console.PrintfEx(PRINT_LOW, "%s", StringTable.Localize(String.Format("$p_mock_%02d", mock)));
 			}
 			D64MockTime = Level.maptime;
 		}

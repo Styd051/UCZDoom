@@ -163,6 +163,8 @@ enum EPrintLevel
 	PRINT_NONOTIFY = 1024,	// Flag - do not add to notify buffer
 	PRINT_NOLOG = 2048,		// Flag - do not print to log file
 	PRINT_NOCONSOLE = 16384, // Flag - Don't add to console
+	PRINT_D64SECRET = 32768, // [UZDoom-64] Flag - secret found, for the status bar of DOOM 64
+	PRINT_D64ARTIFACT = 65536, // [UZDoom-64] Flag - artifact picked up, for the status bar of DOOM 64
 
 	PRINT_NOLOGCONSOLE = PRINT_NOLOG|PRINT_NOCONSOLE,
 };
