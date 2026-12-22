@@ -4909,3 +4909,49 @@ avait déjà corrigé le même défaut de la même façon ; aucun code copié.
 MAP05, MAP06 et MAP12, les plus visibles.
 
 - Test de l'utilisateur : validé (« Test OK », 22/12/2026).
+
+### Correction avant la phase 6 — Grilles en miroir horizontal (22/12/2026)
+
+**Dernier bogue de l'utilisateur** : la porte rouge de MAP12 (lignes 51 et 52), avec une barre au milieu. Déjà
+corrigé par la correction précédente ; ses captures montrent la même porte dans les deux moteurs.
+
+**Sa question** : nos drapeaux « Mirror Texture Horizontal » et « Vertical » font-ils exactement comme Kex,
+Doom64EX et la N64 ? Le code n'est pas le même, la règle oui (tableau dans `kex/kex-notes.md`). La position
+de toutes les sections de mur a été calculée avec les formules de Kex et avec les nôtres :
+- vertical : aucun écart dans l'IWAD (66 786 sections), ni sur les sections en miroir de DOOM64RR ;
+- horizontal : un écart, le milieu des lignes à deux faces. 35 grilles de l'IWAD (MAP02, MAP18, MAP25, MAP29,
+  MAP37) et 9 222 milieux de DOOM64RR étaient retournés de gauche à droite ;
+- la N64 diffère de Kex sur 29 sections hautes, surtout les portes de MAP07 (d'après DOOM64-RE, pas vérifié sur
+  une console) ; Doom64EX fait comme Kex, et nous aussi.
+
+**Cause** : la même que pour le miroir vertical. `HWWall::DoMidTexture` ramenait le décalage de la texture
+dans la première copie en retirant un nombre entier de largeurs, parfois impair.
+
+**Fait** : `DoMidTexture` retire un nombre pair de largeurs sur une ligne en miroir horizontal, et borne la
+texture en largeur (utile seulement avec le filtrage d'UZDoom). DZDoom avait corrigé ce point de la même
+façon ; aucun code copié.
+
+**Tests** :
+- Compilation sans avertissement ; `modcheck` OK.
+- Avant et après : MAP18 (lignes 75, 82, 1683), l'arche sculptée des grilles est entière, elle était coupée au
+  raccord ; MAP37 (1127, 1431) de même ; MAP02 (1113) et MAP29 (1044, 1047), l'ouverture du grillage est
+  symétrique ; MAP25 (141) et DOOM64RR MAP19 changent aussi. Pas encore comparées à Kex.
+- MAP18 et MAP29 : mêmes images en Vulkan, OpenGL et GLES (à 1 ou 2 près).
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel à la correction précédente ;
+  - Strife, SVE et DOOM 64 CE identiques au pixel ; Doom, Doom II (+ `-fast`), Heretic, Hexen et Unseen
+    Evil : bruit habituel (animations, visage du joueur, classe de joueur au hasard dans Hexen) ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Hexen s'est arrêté une fois 1,8 s après son lancement. Image mémoire lue : `abort` pendant la fermeture du
+  programme, avant toute carte. Pas revu en 28 lancements ; le même code d'arrêt était déjà apparu le
+  15/12/2026. Raison de cette fermeture : pas trouvée.
+- Constat à part : le journal de Windows montre 338 erreurs de `ntdll.dll` à la fermeture d'UZDoom depuis le
+  28/11/2026, premiers builds compris. Le jeu est déjà fini et rend le code 0 : sans effet connu, à part une
+  fermeture plus lente. À étudier plus tard.
+
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : MAP18, les grilles à arche ; MAP29 et MAP02, les
+grillages.
+
+- Test de l'utilisateur : validé (« Test OK », 22/12/2026).

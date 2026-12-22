@@ -412,7 +412,7 @@ feu 17).
   `uv += ((1 − |fract(uv / 2) × 2 − 1|) − uv) × flip`. En miroir vertical, Kex ajoute une hauteur
   de texture au décalage Y de la section haute et du milieu ancré en bas [Ghidra]. Une coordonnée en
   miroir ne se décale que d'un nombre pair de répétitions (Kex ajoute 512) : un nombre impair
-  retournerait la texture.
+  retournerait la texture, en hauteur comme en largeur.
 - **Projection** : 90°, 4:3, sans Z-buffer (tri de l'arrière vers l'avant).
 - **Ordre de dessin et mélange** [Ghidra] : Kex dessine la scène sans test ni écriture de
   profondeur (`1400530d0`), avec le mélange `SRC_ALPHA` / `ONE_MINUS_SRC_ALPHA` et sans rejeter de

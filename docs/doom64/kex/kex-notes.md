@@ -3310,6 +3310,42 @@ faces (`DoMidTexture`) n'utilise pas cette réduction. Ces murs sont aussi born�
 (`d64_filtering` à 0) ne doit pas mêler au bord la ligne opposée de la texture. Rien ne change pour les
 murs sans miroir vertical ni pour les autres jeux.
 
+### Correction avant la phase 6 dans UZDoom-64 : grilles en miroir horizontal (22/12/2026)
+L'utilisateur a demandé si « Mirror Texture Horizontal » et « Mirror Texture Vertical » font exactement
+comme Kex, Doom64EX et la N64. Le code diffère d'un moteur à l'autre, la règle est la même : une copie de
+la texture sur deux est retournée, sur les murs seulement.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Retournement | shader (`doomSceneMain.shader`) | `G_TX_MIRROR` (`r_phase3.c`) | `GL_MIRRORED_REPEAT` (`r_drawlist.cc`) | `GL_MIRRORED_REPEAT` (`gl_walls_draw.cpp`) | clés `user_uv_wrap_*`, qu'UZDoom ne lit pas | sans objet |
+| Vertical : une hauteur de plus pour la haute sans `DONTPEGTOP` et le milieu `DONTPEGBOTTOM` | oui, comme pour la haute `DONTPEGTOP` | non : hauteur arrondie à 128 | oui (`r_bsp.cc`) | oui | sans objet | sans objet |
+| Réduction horizontale | + 512 (pair), toutes les sections | `& 127` | aucune | milieu à deux faces : reste de deux largeurs | celle d'UZDoom | sans objet |
+
+**Filtre 3 points** : Kex ne replie pas le premier des quatre texels, UZDoom-64 les replie tous. Même
+résultat : ce texel recule de moins d'un texel, et la conversion en entier de Kex (`GetRemappedCoordinates`)
+donne alors le premier texel, comme le repli.
+
+**Toutes les sections comparées** (position calculée avec `1401854a0` et avec notre code) :
+- vertical : 66 786 sections sur 66 786 comme Kex dans DOOM64.WAD ; dans DOOM64RR, toutes celles en miroir ;
+- horizontal : comme Kex partout, sauf le **milieu des lignes à deux faces**. `HWWall::DoMidTexture` ramenait
+  son décalage dans la première copie en retirant un nombre entier de largeurs ; un nombre impair
+  retournait la texture. 35 grilles dans DOOM64.WAD (`C97`, `SPACECP`, `SPACECM` : MAP02 2, MAP18 9,
+  MAP25 1, MAP29 4, MAP37 19) et 9 222 milieux dans DOOM64RR. D'après le code, une texture qui défile
+  (`SHIELDG3`, MAP08 du mod) se retournait aussi à chaque largeur ; pas visible sur nos captures.
+
+**Fait** : en miroir horizontal, `DoMidTexture` garde le décalage dans deux largeurs (nombre pair retiré), et
+borne la texture en largeur, comme en hauteur pour le miroir vertical. Aucun écart ne reste, en
+horizontal, sur les deux jeux de cartes.
+
+**Kex et la N64 diffèrent** (d'après DOOM64-RE, pas vérifié sur une console) : la N64 arrondit à 128 la
+hauteur de la section haute, au lieu d'ajouter une hauteur de texture. Même copie pour les textures de 64
+de haut, l'autre pour celles de 128 : 29 sections hautes dans DOOM64.WAD (portes de MAP07, `SDOORGA` et
+`SDOORGB`, 24 ; MAP06, 2 ; MAP37, 3). Doom64EX fait comme Kex. Kex fait foi : UZDoom-64 fait comme lui.
+
+**Noté, pas corrigé** (sans rapport avec les miroirs) : quand la section haute est `BLANK`, Kex cale le milieu
+à deux faces au plafond avant (il ne le raccourcit qu'après avoir dessiné une section haute) ; UZDoom-64 au
+plus bas des deux plafonds. Aucun cas dans DOOM64.WAD, 40 grilles dans MAP37 de DOOM64RR.
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des

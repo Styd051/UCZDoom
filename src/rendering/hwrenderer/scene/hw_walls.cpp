@@ -209,16 +209,16 @@ CVAR(Bool, hw_npottest, false, 0)
 
 //==========================================================================
 //
-// [UZDoom-64] Whether the line of a seg is a DOOM 64 line with the vertical
-// mirror flag (VMIRROR).
+// [UZDoom-64] Whether the line of a seg is a DOOM 64 line with one of these
+// flags, such as the mirror ones (HMIRROR, VMIRROR).
 //
 //==========================================================================
 
-static bool D64_VerticalMirror(HWWallDispatcher *di, const seg_t *seg)
+static bool D64_LineHasFlag(HWWallDispatcher *di, const seg_t *seg, uint32_t flag)
 {
 	if (seg == nullptr || seg->linedef == nullptr) return false;
 	const unsigned index = seg->linedef->Index();
-	return index < di->Level->Doom64LineFlags.Size() && (di->Level->Doom64LineFlags[index] & D64_ML_VMIRROR);
+	return index < di->Level->Doom64LineFlags.Size() && (di->Level->Doom64LineFlags[index] & flag);
 }
 
 //==========================================================================
@@ -1453,7 +1453,7 @@ void HWWall::DoTexture(HWWallDispatcher *di, int _type,seg_t * seg, int peg,
 	if (peg) floatceilingref += tci.mRenderHeight - flh - v_offset;
 	// [UZDoom-64] DOOM 64 vertical mirror: one more texture height for these sections, so that
 	// the flipped repeats fall where the Kex engine puts them (docs/doom64/kex/kex-notes.md).
-	const bool mirrory = D64_VerticalMirror(di, seg);
+	const bool mirrory = D64_LineHasFlag(di, seg, D64_ML_VMIRROR);
 	if (peg && mirrory) floatceilingref += tci.mRenderHeight;
 
 	if (!SetWallCoordinates(seg, &tci, floatceilingref, topleft, topright, bottomleft, bottomright,
@@ -1521,7 +1521,7 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 		if ((seg->linedef->flags & ML_DONTPEGBOTTOM) >0)
 		{
 			texturebottom = max(realfront->GetPlaneTexZ(sector_t::floor), realback->GetPlaneTexZ(sector_t::floor) + zalign) + rowoffset;
-			if (D64_VerticalMirror(di, seg)) texturebottom += tci.mRenderHeight;	// [UZDoom-64] as in DoTexture
+			if (D64_LineHasFlag(di, seg, D64_ML_VMIRROR)) texturebottom += tci.mRenderHeight;	// [UZDoom-64] as in DoTexture
 			texturetop = texturebottom + tci.mRenderHeight;
 		}
 		else if (seg->linedef->flags2 & ML2_MIDTEX_WORLDALIGN)
@@ -1649,7 +1649,11 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 	if (texture)
 	{
 		// First adjust the texture offset so that the left edge of the linedef is inside the range [0..1].
+		// [UZDoom-64] In horizontal mirror (DOOM 64) every other repeat is flipped: keep the offset inside
+		// two repeats, as an odd number taken off would flip the texture (see CheckTexturePosition).
+		const bool mirrorx = D64_LineHasFlag(di, seg, D64_ML_HMIRROR);
 		float texwidth = tci.TextureAdjustWidth();
+		if (mirrorx) texwidth *= 2;
 
 		if (t_ofs >= 0)
 		{
@@ -1670,7 +1674,8 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 		float textureoffset = tci.TextureOffset(t_ofs);
 		int righttex = int(textureoffset) + seg->sidedef->TexelLength;
 
-		if ((textureoffset == 0 && righttex <= tci.mRenderWidth) ||
+		if (mirrorx ||	// [UZDoom-64] the shader folds a mirrored coordinate back into one repeat
+			(textureoffset == 0 && righttex <= tci.mRenderWidth) ||
 			(textureoffset >= 0 && righttex == tci.mRenderWidth))
 		{
 			flags |= HWF_CLAMPX;
