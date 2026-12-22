@@ -35,7 +35,7 @@ class DDoom64Mover : public DMover
 	HAS_OBJECT_POINTERS
 public:
 	void Construct(sector_t *sector);
-	void Serialize(FSerializer &arc);
+	void Serialize(FSerializer &arc) override;
 	void OnDestroy() override;
 
 protected:
@@ -77,8 +77,8 @@ public:
 	};
 
 	void Construct(sector_t *sector, EFloorType type, double speed, double destheight, int direction, bool crush);
-	void Serialize(FSerializer &arc);
-	void Tick();
+	void Serialize(FSerializer &arc) override;
+	void Tick() override;
 
 	void SetChange(FTextureID texture, int special) { m_Texture = texture; m_NewSpecial = special; }
 
@@ -118,8 +118,8 @@ public:
 	};
 
 	void Construct(sector_t *sector, ECeilingType type, int tag, double speed, double bottom, double top, int direction, bool crush, bool silent);
-	void Serialize(FSerializer &arc);
-	void Tick();
+	void Serialize(FSerializer &arc) override;
+	void Tick() override;
 
 	int GetTag() const { return m_Tag; }
 	bool IsMoving() const { return m_Direction != 0; }
@@ -175,8 +175,8 @@ public:
 	};
 
 	void Construct(sector_t *sector, EPlatType type, int tag, double speed, double low, double high, int wait, EPlatState status);
-	void Serialize(FSerializer &arc);
-	void Tick();
+	void Serialize(FSerializer &arc) override;
+	void Tick() override;
 
 	int GetTag() const { return m_Tag; }
 	bool IsStopped() const { return m_Status == in_stasis; }
@@ -209,8 +209,8 @@ class DDoom64Split : public DDoom64Mover
 	DECLARE_CLASS(DDoom64Split, DDoom64Mover)
 public:
 	void Construct(sector_t *sector, double ceilingdest, int ceilingdir, double floordest, int floordir);
-	void Serialize(FSerializer &arc);
-	void Tick();
+	void Serialize(FSerializer &arc) override;
+	void Tick() override;
 
 protected:
 	double		m_CeilingDest;

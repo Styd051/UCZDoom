@@ -279,7 +279,7 @@ public:
 		D64_NoteThinker(Level, this);
 	}
 
-	void Serialize(FSerializer &arc)
+	void Serialize(FSerializer &arc) override
 	{
 		Super::Serialize(arc);
 		arc("tics", m_Tics)
@@ -287,7 +287,7 @@ public:
 			("secret", m_Secret);
 	}
 
-	void Tick()
+	void Tick() override
 	{
 		if (--m_Tics > 0) return;
 		const level_info_t *info = FindLevelByNum(m_Map);

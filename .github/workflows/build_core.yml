@@ -22,6 +22,8 @@ on:
         # s[n]   = output file
         # s[n+1] = resource sha256
         # s[n+2] = resource url
+      msys2_deps:
+        type: string
       build_type:
         required: true
         type: string
@@ -158,11 +160,12 @@ jobs:
         arch: x64
 
     - name: Setup MSYS2
-      if: runner.os == 'Windows' && contains(inputs.name, 'MSYS2')
+      if: runner.os == 'Windows' && inputs.msys2_deps != ''
       uses: msys2/setup-msys2@v2
       with:
         msystem: UCRT64
         update: true
+        pacboy: ${{ inputs.msys2_deps }}
 
     - name: Dependencies
       env:
@@ -253,6 +256,22 @@ jobs:
         pre-release: false
         add-to-environment: true
 
+    - name: Setup VPX
+      if: runner.os == 'Windows' && inputs.msys2_deps != ''
+      shell: bash
+      run: |
+        git submodule update --init --recursive libraries/libvpx
+        mkdir -p build/libvpx
+        cd build/libvpx
+        ../../libraries/libvpx/configure \
+          --enable-ccache \
+          --disable-vp8-encoder \
+          --disable-vp9-encoder \
+          --disable-multithread \
+          --disable-spatial-resampling \
+          --extra-cflags="-mno-stack-arg-probe"
+        make -j
+
     - name: Build
       env:
         BUILD_TYPE: ${{ inputs.build_type }}
@@ -278,6 +297,7 @@ jobs:
           -G Ninja \
           -D PK3_QUIET_ZIPDIR=ON \
           -D COMPACT_DIAGNOSTICS=ON \
+          -D CMAKE_COMPILE_WARNING_AS_ERROR=ON \
           -D CMAKE_C_COMPILER_LAUNCHER=ccache \
           -D CMAKE_CXX_COMPILER_LAUNCHER=ccache \
           -D USE_PCH=OFF \
@@ -319,22 +339,22 @@ jobs:
       env:
         NAME: ${{ steps.package.outputs.name }}
       run: |
-        function unzip_to_package() {
+        mkdir staging
+        rm -rf soundfonts fm_banks
+
+        function unzip_to_staging() {
           if [[ ! -f "$1" ]]; then
             echo "skipping $1"
             return
           fi
           f=$(7z l -ba -slt "$1" | tr -d '\r' | sed -n 's/^Path = //p' | tr '\\' '/' | grep -E "$2" | head -n1)
           echo "$1: $f"
-          7z e -y "$1" "$f" -opackage
+          7z e -y "$1" "$f" -ostaging
         }
-        unzip_to_package oalsoft.zip 'bin/Win64/soft_oal.dll$'
-        unzip_to_package sndfile.zip 'bin/sndfile.dll$'
-        unzip_to_package libcurl.zip 'bin/libcurl.*.dll$'
+        unzip_to_staging oalsoft.zip 'bin/Win64/soft_oal.dll$'
+        unzip_to_staging sndfile.zip 'bin/sndfile.dll$'
+        unzip_to_staging libcurl.zip 'bin/libcurl.*.dll$'
 
-        rm -rf soundfonts fm_banks
-
-        mkdir staging
         cd staging
 
         mkdir -p soundfonts fm_banks

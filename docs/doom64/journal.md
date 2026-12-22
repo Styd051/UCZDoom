@@ -4955,3 +4955,33 @@ façon ; aucun code copié.
 grillages.
 
 - Test de l'utilisateur : validé (« Test OK », 22/12/2026).
+
+## Mise à jour depuis UZDoom avant la phase 6 (22/12/2026)
+
+- `trunk` avancé en rapide sur `UZDoom/UZDoom:trunk` (`eb6efb273a`), puis **fusionné** (sans rebase) dans
+  `doom64`, à la demande de l'utilisateur (« met notre moteur uzdoom 64 à jour »). 39 commits amont :
+  - nettoyage des avertissements dans tout le moteur, ZMusic, ZVulkan et ZWidget ;
+  - compilation au niveau d'avertissement 4 ; la construction automatique d'UZDoom refuse maintenant tout
+    nouvel avertissement hors d'une liste tolérée ;
+  - construction possible avec Clang sous Windows ; sous-module `libvpx` pour ce cas seulement (notre
+    compilateur garde la bibliothèque fournie, rien à télécharger) ;
+  - fichiers tiers déplacés (`hqnx`, `xbr`, `simdutf`), `String.Filter` utilisable sur une constante en
+    ZScript.
+
+  D'après la lecture des changements, rien ne modifie le jeu ni le rendu.
+- Aucun conflit. `src/CMakeLists.txt` garde nos fichiers Doom 64.
+- **Notre code mis aux nouvelles règles**, sans changer son comportement : `override` ajouté aux fonctions
+  `Serialize` et `Tick` de nos mécanismes (17 déclarations) ; une comparaison entre nombre signé et non signé
+  corrigée (`d64_macros.cpp`). Il reste dans notre code seulement des avertissements de la liste tolérée,
+  comme les paramètres inutilisés. Vérifié avec notre compilateur (MSVC) ; Clang et GCC pas essayés.
+- Tests :
+  - compilation complète : 0 erreur ; démarrage avec le mod de test ;
+  - 40 cartes et 61 cartes de DOOM64RR chargées sans erreur ;
+  - MAP01, MAP02, MAP05 et MAP12 jouées 900 tics : captures identiques au pixel à celles d'avant ;
+  - MAP18 et MAP29 en Vulkan, OpenGL et GLES : captures comme avant (seul le texte de la console change) ;
+  - Strife et Strife Veteran Edition identiques au pixel ; DOOM 64 CE aussi, à 284 pixels près sur un
+    lancement (écart 2, déjà vu sans la mise à jour) ;
+  - Doom, Doom II (+ `-fast`), Heretic, Hexen et Unseen Evil sans erreur nouvelle, avec le bruit habituel
+    (animations, visage du joueur, classe au hasard dans Hexen) ;
+  - sélecteur sans fenêtre d'assertion ; aucune collision de noms fatale.
+- Test de l'utilisateur : validé (« Test OK », 22/12/2026).

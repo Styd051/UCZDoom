@@ -57,7 +57,7 @@ public:
 		m_Timer = D64_BUTTONTIME;
 	}
 
-	void Serialize(FSerializer &arc)
+	void Serialize(FSerializer &arc) override
 	{
 		Super::Serialize(arc);
 		arc("side", m_Side)
@@ -66,7 +66,7 @@ public:
 			("timer", m_Timer);
 	}
 
-	void Tick()
+	void Tick() override
 	{
 		if (--m_Timer > 0) return;
 		const int index = Doom64Textures.IndexOf(m_Texture);

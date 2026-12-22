@@ -48,8 +48,8 @@ public:
 
 	void Construct(sector_t *sector, EDoorType type, double speed, double topheight, double bottomheight, int direction);
 
-	void Serialize(FSerializer &arc);
-	void Tick();
+	void Serialize(FSerializer &arc) override;
+	void Tick() override;
 
 	int GetDirection() const { return m_Direction; }
 	void SetDirection(int direction) { m_Direction = direction; }

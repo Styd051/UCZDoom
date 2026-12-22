@@ -278,13 +278,13 @@ public:
 		m_Factor = 0;
 	}
 
-	void Serialize(FSerializer &arc)
+	void Serialize(FSerializer &arc) override
 	{
 		Super::Serialize(arc);
 		arc("factor", m_Factor);
 	}
 
-	void Tick()
+	void Tick() override
 	{
 		m_Factor += 2;
 		if (m_Factor < d64_brightness + 100)

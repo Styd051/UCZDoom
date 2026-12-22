@@ -190,7 +190,8 @@ bool DDoom64Macros::Start(line_t *line, AActor *activator, int index)
 	m_Wait = nullptr;
 	m_Activator = activator;
 	m_Line = line;
-	m_LineFlags = line != nullptr && line->Index() < Level->Doom64LineFlags.Size() ? Level->Doom64LineFlags[line->Index()] : 0;
+	const unsigned linenum = line != nullptr ? line->Index() : ~0u;
+	m_LineFlags = linenum < Level->Doom64LineFlags.Size() ? Level->Doom64LineFlags[linenum] : 0;
 	if (d64_debugmacros) Printf("D64MACRO tic %d: macro %d starts (line %d)\n", Level->maptime, index, line != nullptr ? line->Index() : -1);
 	return true;
 }
