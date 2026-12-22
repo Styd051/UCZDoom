@@ -34,9 +34,11 @@
 #include "p_pspr.h"
 
 #include "g_level.h"
+#include "gi.h"
 #include "d_player.h"
 #include "serializer_doom.h"
 #include "serialize_obj.h"
+#include "v_draw.h"
 #include "v_text.h"
 #include "cmdlib.h"
 #include "g_levellocals.h"
@@ -1476,7 +1478,8 @@ float DPSprite::GetYAdjust(bool fullscreen)
 		auto fYAd = weapon->FloatVar(NAME_YAdjust);
 		if (fYAd != 0)
 		{
-			if (fullscreen)
+			// [UZDoom-64] A DOOM 64 display that takes no room from the view leaves the weapon there too.
+			if (fullscreen || ((gameinfo.flags & GI_DOOM64) && StatusBar->GetTopOfStatusbar() >= twod->GetHeight()))
 			{
 				return (float)fYAd;
 			}

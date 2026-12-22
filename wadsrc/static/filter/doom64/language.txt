@@ -1,0 +1,22 @@
+// [UZDoom-64] Images of the labels of the in-game display (textures.txt) for each language that has
+// some in DOOM64.WAD. The other languages show the English ones, as in the Kex engine.
+
+[enu default]
+D64HUD_HEALTH = "D64HLTH";
+D64HUD_ARMOR = "D64ARMR";
+
+[fr]
+D64HUD_HEALTH = "D64HLTHF";
+D64HUD_ARMOR = "D64ARMRF";
+
+[de]
+D64HUD_HEALTH = "D64HLTHD";
+D64HUD_ARMOR = "D64ARMRD";
+
+[it]
+D64HUD_HEALTH = "D64HLTHI";
+D64HUD_ARMOR = "D64ARMRI";
+
+[es esm]
+D64HUD_HEALTH = "D64HLTHS";
+D64HUD_ARMOR = "D64ARMRS";

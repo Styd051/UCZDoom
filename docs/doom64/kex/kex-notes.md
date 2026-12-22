@@ -3373,6 +3373,8 @@ Chaque écran a quatre fonctions : début, fin, dessin, tic. L'écran suivant es
   `STES`, avec leurs positions (table `1405425c0`).
 - **Clés** : 9 × 10 en y 216, x 78 / 88 / 98, blanc à l'alpha 160 ; cartes et crânes aux mêmes places. RE les met
   en 78 / 89 / 100. Une clé refusée clignote : 8 tics par moitié, 7 moitiés, son 24 à chaque apparition.
+- **Clé qui clignote** (`14017a910`, types de clés `14017e3c0`) : le crâne si la carte a un crâne de cette couleur, sinon la
+  carte ; objets retenus compris. Dans RE, un seul crâne suffit pour les trois couleurs.
 - **Caché** avec la carte automatique (`14017f280`), sur l'écran-titre et dans les démos (`140730c70`).
   Réglages `st_showhud` et `st_showmessages`, à 1.
 
@@ -3410,18 +3412,57 @@ Relues à l'étape 6.1 (voir « Étape 6.1 dans UZDoom-64 »).
   en (20, 20), artefacts en bas à droite, pas d'affichage de santé.
 
 ### Menus (dessin `140144d60`, tic `1401472c0`)
+Relu le 22/12/2026 avec une vidéo de l'utilisateur (tous les menus, 6 min 55) : les places mesurées à l'image
+sont celles des fiches de l'exécutable.
+- **Fiche d'un menu** : x, y, x et y du titre, titre, lignes, échelle (`+0x30`), ligne choisie à l'ouverture (`+0x34`), colonne des
+  valeurs (`+0x38`), première ligne visible (`+0x60`). Une ligne : texte, action, sorte (0 ou 2 valeur, 1 réglette, 3 touche,
+  5 nouvelles), grande ou petite police, réglage, décalage. Construites par `140029aa0` à `14002ffd0`.
 - Titre centré en y 20, lignes tous les 20, rouge (192, 0, 0). Crâne animé (8 images, 4 tics chacune) à 37 pixels
-  à gauche et 9 au-dessus de la ligne. Menus de réglages : petite police, lignes tous les 10, petite flèche.
-- Principal en (130, 180) sur le titre ; pause en (112, 80) ; difficulté en (102, 80) ; campagne en (100, 80) ;
-  options en (120, 64).
-- Fondu entre deux menus : alpha ± 20 par tic. Hors du titre, l'image du jeu est assombrie de moitié. Sons : 18
-  pour bouger, 1 pour choisir.
+  à gauche et 9 au-dessus de la ligne. Seul « Features » est en petite police : blanc, lignes tous les 10, petite
+  flèche à 16 à gauche.
+- **Réglette** : 108 de large, 20 sous le texte de sa ligne, qui prend donc 40. Valeurs rouges dans la colonne ; touches
+  en blanc.
+- **Longues listes** : les lignes s'arrêtent à y 181 (`140143a20`). Au-dessus et au-dessous, « ▲ More… » et « ▼ More… » en
+  blanc (`$m_more_up`, `$m_more_down`). La fenêtre avance pour montrer la ligne choisie (`140143bc0`).
+- **Échelle** (`140144b30`) : l'écran virtuel est agrandi de ce facteur, donc le menu entier rapetisse, titre et crâne
+  compris. Bindings, Load, Save et Video partent de 1,5, les autres de 1. Si un texte ne tient pas (200 × échelle, ou la
+  colonne des valeurs − 20), l'échelle monte de 1 − place / largeur. Refait à chaque changement de langue. Mesuré en
+  anglais : Display 1,25, Video 1,64, Save 1,66 ; mon calcul s'en écarte encore de 1 à 9 % (à revoir à l'étape 6.6b).
+- **Fondu** entre deux menus : alpha − 20 puis + 20 par tic, soit 13 tics chacun. La pause s'ouvre sans fondu.
+- **Fond** : l'image du jeu ou du titre est assombrie de moitié sous tous les menus (`140145db0`), sauf « Start ».
+- Sons : 18 pour bouger, 1 pour choisir. La souris choisit la ligne qu'elle survole.
 - Le choix de la campagne n'apparaît que si les Lost Levels ou les « Features » sont débloqués.
+
+| Menu | Fiche | Place | Échelle | Lignes |
+|---|---|---|---|---|
+| « Start », sur l'image du titre | `140541480` | 130, 180 | 1 | Start |
+| Principal, « DOOM 64 » | `1405417d0` | 115, 70 | 1 | New Game, Load Game, Options, Bethesda.net, News, Quit Game |
+| Campagne | `1405415c0` | 100, 80 | 1 | DOOM 64, The Lost Levels |
+| Difficulté | `140541250`, `1405413c0` | 102, 80 | 1 | Be Gentle!, Bring It On! (choisie), I Own Doom!, Watch Me Die! |
+| Pause | `1405419d0` et cinq autres | 112, 80 | 1 | Options, Main Menu, Restart Level, Features, Load Game, Save Game, Quit Game |
+| Oui / Non (« Non » choisi) | `140540980`, `140540d80`, `1405411a0`, `1405405b0` | 144, 96 | 1 | quitter, menu principal, recommencer, écraser |
+| Options | `140540510` | 120, 64 | 1 | Input, Sound, Display, Language, Video, Password, Achievements, Credits (au titre seulement), Return |
+| Input | `140540700` | 120, 64 | 1 | Bindings, Mouse, Controller, Return |
+| Bindings | `140540830` | 104, 80 | 1,5 | Reset Binds, 29 commandes, Return ; colonne 176 |
+| Mouse | `140540ee0` | 112, 64 | 1 | Overall Sensitivity, X Sensitivity, Acceleration, Smoothness, Reset to Defaults, Return |
+| Controller | `140540f80` | 96, 64 | 1 | Turn et Move Sensitivity, Min Deadzone L et R, Swap Sticks, Vibration, Vibration Intensity, Reset, Return ; colonne 168 |
+| Sound | `1405408d0` | 102, 64 | 1 | Music Volume, Sound Volume, Reset, Return |
+| Display | `140540a20` | 96, 64 | 1 | Overall et Environmental Brightness, Status Bar, Messages, Filtering, Antialiasing, Max FPS, Field Of View, Blood Color, Reset, Return ; colonne 144 |
+| Language | `140540b70` | 118, 64 | 1 | Deutsch, English, Español, Français, Italiano, Return |
+| Video | `140540660` | 112, 88 | 1,5 | Graphics API, Window Mode, VSync, Resolution, Interpolation, Monitor, Apply Changes, Return ; colonne 144 |
+| Load, Save | `140540cd0`, `140540420` | 112, 64 | 1,5 | sauvegarde rapide (Load) et dix places (« Level: 24 Skill: … » ou « No save »), Return |
+| Password | `140541bb0` | 84, 60 | 1 | quatre rangées de huit signes tous les 20, cadre blanc, signe choisi qui clignote ; 16 signes en y 160 |
+| Features | `1405410f0` | 40, 50 | 1 | Warp To Level, Invulnerable, Health Boost, Security Keys, Weapons, Map Everything ; avertissement jaune en bas |
+
+- **Pause** : six listes (`1401472c0`) selon trois points : « Features » débloqué ou non, joueur mort (pas de Save Game),
+  écran autre qu'une carte (ni Restart Level ni Save Game).
+- Bethesda.net, News, Achievements et le nom du profil en bas à droite sont des services en ligne de Bethesda.
 
 ### Fin de carte
 - **Transitions** (RE : les mêmes ; la note de la phase 5, qui disait « aucune », était fausse). Sortie d'une carte
   ou reprise après la mort : « fonte » (`14019d5c0`), l'image glisse vers le bas en se teintant de rouge pendant 80 tics,
-  puis fondu au noir de 26 tics (− 10 par tic). Tous les autres changements d'écran : le fondu seul.
+  puis fondu au noir de 26 tics (− 10 par tic). Tous les autres changements d'écran : le fondu seul. Vu sur la vidéo du
+  22/12/2026, au début d'une partie : le menu disparaît d'un coup, l'image du titre reprend sa pleine lumière, puis s'éteint.
 - **Statistiques** : fond EVIL ; carte finie et « Finished » en y 20 et 36, blanc ; Kills, Items, Secrets et Time en
   x 57, y 60 / 78 / 99 / 120, rouge ; valeurs en x 210, + 4 par tic, pause de 60 tics entre deux lignes, son 52 à la
   fin de chacune et son 1 tous les 4 tics ; puis « Entering », la carte suivante, « Password » et le mot de passe
@@ -3495,6 +3536,28 @@ d'UZDoom, en majuscules comme le reste. Dans la grande, une lettre accentuée ab
   (étape 6.5) donneront la hauteur eux-mêmes (`DTA_CellY`, 16 ou 8).
 - La grande police n'a pas de cyrillique : les menus en russe restent incomplets, comme avant l'étape. À voir
   avec les menus (6.6a).
+
+### Étape 6.2a dans UZDoom-64 : l'affichage en jeu (22/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Nombres | grande police, centrés en x 49, 160, 271, y 215 | idem | idem | − 1 pixel | 320 × 200, y 183,5 | idem |
+| Couleur | (255, 0, 0), alpha 160 | (224, 0, 0), alpha 128 | rouge, alpha 127 | rouge, alpha 127 | rouge, alpha 127 | rouge, alpha 144 ou plus |
+| Munitions | arme demandée, sinon arme en main | idem | arme en main | arme en main | arme en main | arme en main |
+| Libellés | gris 104, alpha 180, quatre langues en images | anglais, alpha 144 | anglais, alpha 144 | anglais, alpha 144 | images à lui | images à lui |
+| Clés | x 78 / 88 / 98, y 216, alpha 160 | x 78 / 89 / 100, alpha 128 | deux affichages au choix | x 78 / 88 / 98, alpha 128 | liste à lui | mêmes places |
+| Clé refusée | 3 apparitions de 8 tics, son 24 | idem | idem | clignote | — | clignote |
+| Carte ou crâne qui clignote | par couleur | les trois ensemble | par couleur | — | — | — |
+
+**Fait** : `Doom64StatusBar` (`filter/doom64/zscript/ui/statusbar/doom64_sbar.zs`), sur un écran virtuel de 320 × 240, sans bande
+réservée : même affichage avec la barre d'état d'UZDoom ou en plein écran. Les libellés et les clés sont découpés dans les images
+du WAD (`textures.txt`), choisis selon la langue (`language.txt`). `D64_CheckKeys` signale la clé refusée au joueur
+(`PlayerPawn.D64KeyRefused`), l'affichage en tire le clignotement et le son.
+
+**Écarts voulus** : l'affichage reste visible quand la carte automatique est dessinée par-dessus la vue, une option d'UZDoom ;
+la barre d'inventaire d'UZDoom reste pour les mods. Pour cacher l'affichage : `screenblocks 12`, au lieu de `st_showhud`.
+
+**Dans UZDoom** : `DrawString` des barres d'état commence ses textes un pixel à droite (compensé). L'affichage ne prend pas de
+place à la vue : `DPSprite::GetYAdjust` garde donc l'arme à sa place du plein écran avec la taille d'écran « barre d'état ».
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

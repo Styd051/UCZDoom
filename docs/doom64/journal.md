@@ -5064,3 +5064,66 @@ grande police, `É`, `À`, `Ô`… sont dessinés sans accent, alors que les min
 **À tester en jeu par l'utilisateur** (et à comparer avec Kex) : les lettres des menus et des messages.
 
 - Test de l'utilisateur : validé (« Test OK », 22/12/2026).
+
+### Vidéo des menus de Kex, avant l'étape 6.2a (22/12/2026)
+
+L'utilisateur a filmé tous les menus de Kex (6 min 55, en anglais) pour servir de référence. Vidéo regardée en entier,
+places mesurées à l'image, puis comparées aux fiches des menus lues dans l'exécutable : elles concordent. Le son n'a pas
+été analysé. La vidéo et ses images restent hors du dépôt.
+
+Erreurs trouvées dans les notes du même jour, corrigées dans `kex/kex-notes.md` (« Menus ») :
+- (130, 180) est la place de « Start », pas du menu principal, qui est en (115, 70) ;
+- le fond est assombri de moitié sous tous les menus, aussi sur le titre, sauf sous « Start » ;
+- seul « Features » utilise la petite police ; les autres réglages ont la grande, réduite par une échelle ;
+- il manquait les lignes « More… » des longues listes et les six listes de la pause.
+
+L'affichage en jeu (6.2a) et la transition du titre vers une carte (6.4a) sont conformes aux notes.
+
+Pas repris dans UZDoom-64, sauf avis contraire de l'utilisateur à l'étape 6.6a : Bethesda.net, News, Achievements et le nom
+du profil, des services en ligne de Bethesda.
+
+### Étape 6.2a — Affichage en jeu (22/12/2026)
+
+**But** : en jeu, UZDoom-64 montrait encore l'affichage plein écran de Doom II. Doom 64 a le sien : santé, munitions et
+armure en rouge transparent, « Santé », « Armure » et les clés.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.2a ») et sur la vidéo de l'utilisateur.
+
+**Fait** :
+- `filter/doom64/zscript/ui/statusbar/doom64_sbar.zs` : `Doom64StatusBar`, écran virtuel de 320 × 240, places et couleurs de Kex.
+- `filter/doom64/textures.txt` et `language.txt` : libellés et clés découpés au démarrage dans les images du WAD, dans la
+  langue du jeu ; aucune image dans le dépôt.
+- Clé refusée : `D64_CheckKeys` la signale (`PlayerPawn.D64KeyRefused`), l'affichage la fait clignoter trois fois avec le
+  son 24. Crâne ou carte selon les clés de la carte jouée (`Level->Doom64KeySkulls`), sauvegardé.
+- `DPSprite::GetYAdjust` : avec la taille d'écran « barre d'état », l'arme reste à sa place du plein écran, car cet affichage ne
+  prend pas de place à la vue. UZDoom ne cherche plus la bordure de Doom, absente du WAD.
+
+**Trouvé pendant les essais** : `DrawString` des barres d'état commence ses textes un pixel à droite ; compensé.
+
+**Tests** :
+- Compilation sans avertissement dans notre code ; `modcheck` OK.
+- Affichage dessiné sur fond noir et comparé aux images du WAD, aux places de Kex : aucun pixel faux (écart 1,5 au plus, dû à
+  l'arrondi) pour quatre états en français, et en allemand, italien, espagnol et polonais (libellés anglais, comme Kex).
+- Même vue que la vidéo de l'utilisateur, en 1920 × 1080 : santé et munitions au même endroit à 2 pixels près. L'armure « 0 » est
+  mesurée moins large dans la vidéo, où la compression efface ses bords.
+- Vulkan, OpenGL et GLES : mêmes images, à 1 ou 2 près.
+- Clé refusée : MAP01 ligne 131 (carte bleue) et MAP10 ligne 1149 (crâne jaune) ; visible des tics 8 à 15, 24 à 31 et 40 à 47.
+  Partie sauvegardée puis chargée pendant le clignotement : il reprend au même tic.
+- Changement d'arme, tronçonneuse et poing sans munitions, BFG, mort, écran 21:9, affichage réduit, affichage alternatif, carte
+  automatique pleine ou par-dessus la vue.
+- DOOM64RR : sa propre image `STATUS` est utilisée.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel, hors de la bande de l'affichage ;
+  - Doom II et Strife identiques au pixel ; Unseen Evil et DOOM 64 CE à quelques pixels près ; Doom, Doom II `-fast`, Heretic et
+    Hexen : bruit habituel ; SVE : un garde saisi à une autre image de sa marche, un essai sur trois identique au pixel ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Une erreur de script de la première version a ouvert plusieurs fenêtres chez l'utilisateur : le contrôle sans fenêtre l'avait
+  vue, mais le script de test continuait. Il refuse maintenant de lancer le jeu sans ce contrôle réussi.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : santé, munitions et armure ; une porte à clé fermée ; les clés
+ramassées ; le changement d'arme ; la carte automatique.
+
+- Test de l'utilisateur : validé (« tout fonctionne correctement », 22/12/2026) : porte bleue de MAP01 refusée, trois clignotements
+  avec le son ; clé affichée une fois ramassée ; dégâts, armure, changement d'arme, poing sans munitions ; affichage caché sous la
+  carte automatique.

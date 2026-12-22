@@ -39,6 +39,23 @@ extend class PlayerPawn
 	virtual void D64SetBFGCount(int count) {}
 	virtual clearscope int D64GetBFGCount() { return 0; }
 
+	// Keys that a DOOM 64 door just refused, for the display to flash them (Kex
+	// 14017a910, D64_CheckKeys in d64_specials.cpp): 0 blue, 1 yellow and 2 red
+	// card, 3 to 5 the skulls. D64KeyRefusedTics gives the tics since then, a high
+	// number if the door did not refuse this key.
+	private int D64KeyRefusedTime[6];
+
+	void D64KeyRefused(int key)
+	{
+		D64KeyRefusedTime[key] = Level.totaltime + 1;
+	}
+
+	clearscope int D64KeyRefusedTics(int key)
+	{
+		int time = D64KeyRefusedTime[key];
+		return time > 0 && time <= Level.totaltime + 1 ? Level.totaltime + 1 - time : int.max;
+	}
+
 	// True while the invulnerability's grey flash is shown: its counter above 61,
 	// or with bit 8 during the last 61 tics. The Kex engine then also leaves out
 	// its display brightness (14018a490), so the view is the scene plus the grey,

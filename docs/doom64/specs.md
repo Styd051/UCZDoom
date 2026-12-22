@@ -787,8 +787,12 @@ feu 17).
   de projet (lecteur, mesure de la synchronisation ; boucle de titre seulement si elles vont jusqu'au
   bout). Prérequis : hasard de Kex (3.16), BLOCKMAP d'origine, phase 4.
 - Intermission : pourcentages qui montent de 4 par tic, musique MUSDONE, mot de passe.
-- HUD sans barre : santé x 49, munitions x 160, armure x 271 (y 215), clés x 78 / 89 / 100,
-  messages en (20, 20) pendant 150 tics.
+- **Affichage en jeu** [Ghidra] [données], étape 6.2a, écran virtuel de 320 × 240 : nombres rouges (255, 0, 0, 160) en grande
+  police, centrés, y 215 : santé x 49, munitions x 160 (arme demandée, sinon arme en main ; rien sans munitions), armure
+  x 271. Libellés gris (104, alpha 180) centrés au-dessus, y 203 : `STATUS` (anglais), `STFR`, `STDE`, `STIT`, `STES`. Clés de 9 × 10,
+  y 216, x 78 bleue, 88 jaune, 98 rouge, crânes à la place des cartes, alpha 160. Une clé refusée clignote : 8 tics cachée,
+  8 tics visible, trois fois, son 24 à chaque apparition. Caché sous la carte automatique.
+- Messages en (20, 20) pendant 150 tics (étape 6.2b).
 - MAPINFO Kex : clés `levelnum, music, classtype, cluster, exitdelay, forcegodmode, clearcheats,
   nointermission, continuemusiconexit, compat_collision` ; clusters `pic, pic_x, pic_y,
   scrolltextend, nointermission, entertext, exittext` [données]. Sens [EX] [Ghidra] :

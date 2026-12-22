@@ -562,6 +562,7 @@ public:
 	TArray<int16_t> Doom64LightTags;		// tag of each entry of the light table (0 for the greys)
 	bool Doom64ColorsDirty = false;		// the light table changed: colours computed again after the tic
 	TArray<FMapThing> Doom64HeldThings;	// things held back by the option 0x20, spawned by special 224 (d64_things.cpp)
+	uint8_t Doom64KeySkulls = 0;			// colours whose key is a skull in this map: 1 blue, 2 yellow, 4 red (d64_specials.cpp)
 	TArray<TObjPtr<AActor *>> D64LateCalls;	// things whose action or removal waits for the end of the tic (D64LATECALL)
 	int Doom64BlockmapOrigin[2] = {};		// origin of the map's own BLOCKMAP lump (stuck things, d64_mobj.cpp)
 	int Doom64BlockmapSize[2] = {};			// columns and rows of the map's own BLOCKMAP lump

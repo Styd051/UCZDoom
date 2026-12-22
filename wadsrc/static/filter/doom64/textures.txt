@@ -1,0 +1,21 @@
+// [UZDoom-64] Parts of the images of DOOM64.WAD, cut when the game starts.
+
+// In-game display (zscript/ui/statusbar/doom64_sbar.zs): "Health" and "Armor", then the keys.
+// STATUS has them in English, the other images in the other languages of the Kex engine.
+Graphic D64HLTH, 40, 6 { Patch "STATUS", 0, 0 }
+Graphic D64ARMR, 36, 6 { Patch "STATUS", -40, 0 }
+Graphic D64HLTHF, 34, 6 { Patch "STFR", 0, 0 }
+Graphic D64ARMRF, 42, 6 { Patch "STFR", 0, -8 }
+Graphic D64HLTHD, 66, 6 { Patch "STDE", 0, 0 }
+Graphic D64ARMRD, 56, 6 { Patch "STDE", 0, -8 }
+Graphic D64HLTHI, 38, 6 { Patch "STIT", 0, 0 }
+Graphic D64ARMRI, 48, 6 { Patch "STIT", 0, -8 }
+Graphic D64HLTHS, 32, 6 { Patch "STES", 0, 0 }
+Graphic D64ARMRS, 56, 6 { Patch "STES", 0, -8 }
+
+Graphic D64KEYBC, 9, 10 { Patch "STATUS", 0, -6 }
+Graphic D64KEYYC, 9, 10 { Patch "STATUS", -9, -6 }
+Graphic D64KEYRC, 9, 10 { Patch "STATUS", -18, -6 }
+Graphic D64KEYBS, 9, 10 { Patch "STATUS", -27, -6 }
+Graphic D64KEYYS, 9, 10 { Patch "STATUS", -36, -6 }
+Graphic D64KEYRS, 9, 10 { Patch "STATUS", -45, -6 }

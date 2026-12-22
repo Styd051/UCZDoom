@@ -42,6 +42,7 @@
 #include "d64_textures.h"
 #include "engineerrors.h"
 #include "g_levellocals.h"
+#include "g_mapinfo.h"
 #include "info.h"
 #include "p_setup.h"
 #include "printf.h"
@@ -499,6 +500,32 @@ int MapLoader::LoadDoom64Things(MapData *map)
 
 //===========================================================================
 //
+// D64_FindKeySkulls
+//
+// The colours whose key is a skull in this map, for the display (Kex engine
+// 14017e3c0): with the things this difficulty has, held back ones too.
+//
+//===========================================================================
+
+static uint8_t D64_FindKeySkulls(const TArray<FMapThing> &things, const TArray<FMapThing> &held)
+{
+	const int skill = G_SkillProperty(SKILLP_SpawnFilter);
+	uint8_t skulls = 0;
+	for (auto list : { &things, &held })
+	{
+		for (auto &thing : *list)
+		{
+			if (!(thing.SkillFilter & skill)) continue;
+			if (thing.EdNum == 40) skulls |= 1;			// blue
+			else if (thing.EdNum == 39) skulls |= 2;	// yellow
+			else if (thing.EdNum == 38) skulls |= 4;	// red
+		}
+	}
+	return skulls;
+}
+
+//===========================================================================
+//
 // MapLoader :: LoadDoom64Lights
 //
 // Light table of the map: entries 0-255 are greys, the next ones come from
@@ -602,6 +629,7 @@ void MapLoader::LoadDoom64Map(MapData *map)
 	D64_SpawnScrollers(Level);	// scrolling walls, floors and ceilings (idem)
 	TexAnim.ResetDoom64Animations();	// the texture animations start over, also when loading a game (Kex 14017a470)
 	const int retained = LoadDoom64Things(map);
+	Level->Doom64KeySkulls = D64_FindKeySkulls(MapThingsConverted, Level->Doom64HeldThings);
 	ForceNodeBuild = true;
 
 	// UZDoom builds its own blockmap, but the Kex engine tests the room of a spawned thing in the

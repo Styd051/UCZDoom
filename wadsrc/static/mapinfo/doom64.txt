@@ -36,7 +36,7 @@ gameinfo
 	defaultbloodparticlecolor = "ff 00 00"
 	backpacktype = "Backpack"
 	armoricons = "ARM1A0", 0.5, "ARM2A0"
-	statusbarclass = "DoomStatusBar"
+	statusbarclass = "Doom64StatusBar"
 	intermissionmusic = "$MUSIC_DM2INT"
 	intermissioncounter = true
 	weaponslot = 1, "Doom64Fist", "Doom64Chainsaw"

@@ -138,7 +138,10 @@ static void D64_PlayerMessage(AActor *player, const char *label)
 //
 // Keys: the card or the skull of the colour opens the line. Like the Kex
 // engine, only one colour is checked (blue, else yellow, else red); without
-// the key, the player gets the message of Doom64.kpf and the "oof" sound.
+// the key, the player gets the message of Doom64.kpf and the "oof" sound, and
+// the display flashes the key: the skull if the map has one of this colour,
+// else the card (Kex engine 14017e3c0; in DOOM64-RE, one skull is enough for
+// the three colours).
 //
 //==========================================================================
 
@@ -166,6 +169,15 @@ static bool D64_CheckKeys(AActor *player, int word)
 
 		D64_PlayerMessage(player, key.message);
 		S_Sound(player, CHAN_VOICE, 0, "*usefail", 1, ATTN_NORM);
+
+		const int color = int(&key - D64Keys);
+		if (player->IsKindOf(NAME_PlayerPawn))
+		{
+			IFVM(PlayerPawn, D64KeyRefused)
+			{
+				CallVM<void>(func, player, color + (player->Level->Doom64KeySkulls & (1 << color) ? 3 : 0));
+			}
+		}
 		return false;
 	}
 	return true;
