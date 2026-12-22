@@ -366,7 +366,9 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   la basse `DONTPEGBOTTOM` (UZDoom + 1), sans effet hors miroir vertical. Pour retrouver la même
   parité en miroir vertical, UZDoom-64 ajoute une hauteur de texture aux sections qu'UZDoom place
   « depuis le bas » (`peg` : haute sans `DONTPEGTOP`, milieu à une face et basse avec
-  `DONTPEGBOTTOM`) et au milieu à deux faces avec `DONTPEGBOTTOM` (étape 2.6b).
+  `DONTPEGBOTTOM`) et au milieu à deux faces avec `DONTPEGBOTTOM` (étape 2.6b). Il faut aussi que la
+  réduction des coordonnées d'UZDoom garde cette parité, ce que la 2.6b n'avait pas vu : voir
+  « Correction avant la phase 6 : textures en miroir vertical ».
 - **Sols liquides** (`0x4` ; dessin `140186e40`) : deux couches : la texture du sol, opaque,
   décalée en X du compteur des liquides (`DAT_1406690d4`, + 0,5 par tic, repli à 64), puis la
   texture suivante (+ 1) à l'alpha 160 / 255, décalée en Y du même compteur en sens inverse ; avec
@@ -3272,6 +3274,41 @@ capture de Kex : brouillard mesuré (10, 19, 2), attendu (05, 0a, 02) × 2 = (10
   le feu. Aucun shader modifié.
 - `d64_skydefs.cpp` : `NextKexWord` coupe les mots comme Kex ; `ParseSkyColor` prend les trois premiers.
   Avec `developer 2`, un message signale chaque couleur lue autrement que son écriture.
+
+### Correction avant la phase 6 dans UZDoom-64 : textures en miroir vertical (22/12/2026)
+L'utilisateur a comparé MAP03 dans les deux moteurs (huit captures, lignes données par Doom Builder
+64) : sous les deux écrans (lignes 53 et 55) et sous la petite trappe (ligne 16), la texture basse
+`SPACEAI` montrait dans UZDoom-64 sa bande sombre au lieu de la bande claire qui continue les murs
+voisins.
+
+**Cause** : ces lignes ont « Lower Unpegged » (`DONTPEGBOTTOM`) **et** le miroir vertical (`VMIRROR`).
+- Kex compte alors la texture depuis le plafond avant : la section commence à (144 − 40) / 64 = 1,625
+  répétition (ligne 16) ou 1,75 (lignes 53 et 55), donc dans la deuxième copie, celle que le miroir
+  retourne.
+- UZDoom ramène les coordonnées près de zéro en retirant un nombre entier de répétitions
+  (`HWWall::CheckTexturePosition`). Sans miroir, l'image ne change pas. En miroir vertical, un nombre
+  **impair** la retourne : 1,625 devenait 0,625, dans la copie normale.
+- Kex ne réduit pas ses coordonnées : il leur ajoute 512 (`DAT_14042340c`), un nombre pair, qui garde le
+  sens de chaque copie.
+
+**Étendue** (formules de `1401854a0` appliquées aux données) : dans DOOM64.WAD, 674 sections sur les
+4 526 en miroir vertical, dans 21 cartes : MAP06 (243), MAP05 et MAP20 (68 chacune), MAP39 (53), MAP15
+et MAP28 (40 chacune), MAP37 (30), MAP03 (23), MAP12 (20), MAP29 (17), MAP17 (16), MAP23 (12), MAP08 (11),
+MAP34 (10), et 7 ou moins dans MAP11, 13, 19, 21, 22, 24 et 38. Ce sont 260 sections hautes, 205 basses
+et 209 milieux à une face ; aucune dans MAP01 ni MAP02. DOOM64RR : 6 378 dans 54 cartes.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Basse « Lower Unpegged » | (plafond avant − sol arrière) / h | même hauteur (`r_phase3.c`) | même hauteur (`r_bsp.cc`) | comme GZDoom | cartes UDMF à lui | cartes de Doom II |
+| Miroir vertical | shader | `G_TX_MIRROR` | `GL_MIRRORED_REPEAT` | `GL_MIRRORED_REPEAT` | clé `user_uv_wrap_v_mirror`, qu'UZDoom ne lit pas | sans objet |
+| Réduction des coordonnées | + 512 (pair) | — | aucune | même défaut, corrigé par GEC : nombre pair (`gl_walls.cpp`) | celle d'UZDoom | sans objet |
+
+**Fait** : `HWWall::CheckTexturePosition` retire un nombre pair de répétitions quand la ligne est en
+miroir vertical, pour les sections haute et basse et le milieu à une face (`DoTexture`). Le milieu à deux
+faces (`DoMidTexture`) n'utilise pas cette réduction. Ces murs sont aussi bornés en hauteur
+(`HWF_CLAMPY`) : le shader replie déjà la coordonnée dans une seule copie, et un filtrage d'UZDoom
+(`d64_filtering` à 0) ne doit pas mêler au bord la ligne opposée de la texture. Rien ne change pour les
+murs sans miroir vertical ni pour les autres jeux.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

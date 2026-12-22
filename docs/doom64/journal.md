@@ -4865,3 +4865,47 @@ et un Baron, se blessent toujours.
   par exemple MAP33 (écran-titre) et MAP62, vert au lieu de rouge sombre.
 
 - Test de l'utilisateur : validé (« Test OK », 22/12/2026).
+
+### Correction avant la phase 6 — Textures en miroir vertical (22/12/2026)
+
+**Signalé par l'utilisateur** (quatrième bogue de portage), avec huit captures de MAP03 et les lignes
+relevées dans Doom Builder 64 : sous les deux écrans (lignes 53 et 55) et sous la petite trappe
+(ligne 16), la texture basse n'est pas alignée avec les murs voisins ; elle l'est dans Kex, sur la N64 et
+dans Doom64EX. Il pensait aux drapeaux « Upper / Lower Unpegged », et à d'autres cartes touchées.
+
+**Il avait raison sur les deux points, avec un drapeau de plus** (détail et tableau des six sources dans
+`kex/kex-notes.md`) : « Lower Unpegged » avec le miroir vertical. La texture commence alors dans sa
+deuxième copie, que le miroir retourne. UZDoom ramène les coordonnées des murs près de zéro en retirant
+un nombre entier de répétitions ; un nombre impair retournait la texture. 674 sections de mur sont
+touchées dans 21 cartes de l'IWAD, 6 378 dans 54 cartes de DOOM64RR.
+
+La 2.6b avait mis la bonne coordonnée avant cette réduction sans voir la réduction elle-même : ses
+captures de MAP01 et MAP02 n'avaient aucun cas impair, et la ligne 65 de MAP03, qui en était un, n'avait
+pas été comparée à Kex.
+
+**Fait** : `HWWall::CheckTexturePosition` (`hw_walls.cpp`) retire un nombre pair de répétitions sur un mur
+en miroir vertical, et borne ces murs en hauteur (utile seulement avec le filtrage d'UZDoom). DZDoom
+avait déjà corrigé le même défaut de la même façon ; aucun code copié.
+
+**Tests** :
+- Compilation sans avertissement ; `modcheck` OK.
+- MAP03, lignes 16, 53 et 55 : la bande claire continue celle des murs voisins, comme dans les captures
+  de Kex de l'utilisateur. Ligne 65 : les bandes du milieu rejoignent celles des côtés.
+- MAP05, MAP06 et MAP12 : murs voisins raccordés, qui ne l'étaient pas avant (par exemple MAP05 ligne
+  117) ; porte de MAP12 (ligne 52) avec son cadre sur les bords. Pas encore comparées à Kex.
+- MAP03 et MAP06 : mêmes images en Vulkan, OpenGL et GLES (à 1 ou 2 près). Six cartes de DOOM64RR regardées après la
+  correction, sans défaut visible ; plusieurs vues étaient trop sombres pour bien juger.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics avec le filtrage d'UZDoom : MAP02 identique au pixel ; quelques pixels changent sur MAP01 (11
+    au plus), MAP05 et MAP12. Un essai sans le bornage donne les quatre cartes identiques au pixel :
+    il est seul en cause. Avec le filtre par défaut, le bornage ne change aucun pixel (MAP01, MAP12) ;
+  - SVE identique au pixel ; Doom, Doom II (+ `-fast`), Heretic, Hexen, Strife, Unseen Evil et
+    DOOM 64 CE : bruit, mesuré en lançant plusieurs fois le même moteur (mêmes zones ; Strife et CE
+    identiques au pixel à un lancement d'avant) ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : MAP03 aux trois endroits de ses captures ;
+MAP05, MAP06 et MAP12, les plus visibles.
+
+- Test de l'utilisateur : validé (« Test OK », 22/12/2026).

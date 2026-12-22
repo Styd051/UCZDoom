@@ -1317,11 +1317,17 @@ bool HWWall::SetWallCoordinates(seg_t * seg, FTexCoordInfo *tci, float textureto
 //
 // Do some tweaks with the texture coordinates to reduce visual glitches
 //
+// [UZDoom-64] mirrory: the texture is in vertical mirror (DOOM 64). Every
+// other repeat is flipped, so only an even number of repeats can be taken
+// off: an odd one would flip the texture. The Kex engine always moves its
+// coordinates by an even number (docs/doom64/kex/kex-notes.md).
+//
 //==========================================================================
 
-void HWWall::CheckTexturePosition(FTexCoordInfo *tci)
+void HWWall::CheckTexturePosition(FTexCoordInfo *tci, bool mirrory)
 {
 	float sub;
+	auto repeats = [mirrory](float v) { return float(mirrory ? 2 * RoundDown(v / 2) : RoundDown(v)); };
 
 	if (texture->isHardwareCanvas()) return;
 
@@ -1331,11 +1337,11 @@ void HWWall::CheckTexturePosition(FTexCoordInfo *tci)
 	{
 		if (tcs[UPLFT].v < tcs[UPRGT].v)
 		{
-			sub = float(RoundDown(tcs[UPLFT].v));
+			sub = repeats(tcs[UPLFT].v);
 		}
 		else
 		{
-			sub = float(RoundDown(tcs[UPRGT].v));
+			sub = repeats(tcs[UPRGT].v);
 		}
 		tcs[UPLFT].v -= sub;
 		tcs[UPRGT].v -= sub;
@@ -1352,11 +1358,11 @@ void HWWall::CheckTexturePosition(FTexCoordInfo *tci)
 	{
 		if (tcs[LOLFT].v < tcs[LORGT].v)
 		{
-			sub = float(RoundDown(tcs[LOLFT].v));
+			sub = repeats(tcs[LOLFT].v);
 		}
 		else
 		{
-			sub = float(RoundDown(tcs[LORGT].v));
+			sub = repeats(tcs[LORGT].v);
 		}
 		tcs[UPLFT].v -= sub;
 		tcs[UPRGT].v -= sub;
@@ -1369,6 +1375,9 @@ void HWWall::CheckTexturePosition(FTexCoordInfo *tci)
 			flags |= HWF_CLAMPY;
 		}
 	}
+
+	// [UZDoom-64] The shader folds a mirrored coordinate back into one repeat: the texture never wraps.
+	if (mirrory) flags |= HWF_CLAMPY;
 
 	// Check if this is marked as a skybox and if so, do the same for x.
 	// This intentionally only tests the seg's frontsector.
@@ -1444,7 +1453,8 @@ void HWWall::DoTexture(HWWallDispatcher *di, int _type,seg_t * seg, int peg,
 	if (peg) floatceilingref += tci.mRenderHeight - flh - v_offset;
 	// [UZDoom-64] DOOM 64 vertical mirror: one more texture height for these sections, so that
 	// the flipped repeats fall where the Kex engine puts them (docs/doom64/kex/kex-notes.md).
-	if (peg && D64_VerticalMirror(di, seg)) floatceilingref += tci.mRenderHeight;
+	const bool mirrory = D64_VerticalMirror(di, seg);
+	if (peg && mirrory) floatceilingref += tci.mRenderHeight;
 
 	if (!SetWallCoordinates(seg, &tci, floatceilingref, topleft, topright, bottomleft, bottomright,
 							seg->sidedef->GetTextureXOffset(texpos), skew)) return;
@@ -1456,7 +1466,7 @@ void HWWall::DoTexture(HWWallDispatcher *di, int _type,seg_t * seg, int peg,
 	else
 	{
 
-		CheckTexturePosition(&tci);
+		CheckTexturePosition(&tci, mirrory);
 
 		// Add this wall to the render list
 		sector_t * sec = sub ? sub->sector : seg->frontsector;

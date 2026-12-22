@@ -233,7 +233,7 @@ public:
 
 	void PutWall(HWWallDispatcher* di, bool translucent);
 	void PutPortal(HWWallDispatcher* di, int ptype, int plane);
-	void CheckTexturePosition(FTexCoordInfo* tci);
+	void CheckTexturePosition(FTexCoordInfo* tci, bool mirrory = false);
 
 	void Put3DWall(HWWallDispatcher* di, lightlist_t* lightlist, bool translucent);
 	bool SplitWallComplex(HWWallDispatcher* di, sector_t* frontsector, bool translucent, float& maplightbottomleft, float& maplightbottomright);
