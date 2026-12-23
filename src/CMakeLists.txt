@@ -929,10 +929,12 @@ set (PCH_SOURCES
 	playsim/doom64/d64_macros.cpp
 	playsim/doom64/d64_mobj.cpp
 	playsim/doom64/d64_movers.cpp
+	playsim/doom64/d64_password.cpp
 	playsim/doom64/d64_random.cpp
 	playsim/doom64/d64_scroll.cpp
 	playsim/doom64/d64_sky.cpp
 	playsim/doom64/d64_specials.cpp
+	playsim/doom64/d64_statscreen.cpp
 	playsim/doom64/d64_switches.cpp
 	playsim/doom64/d64_things.cpp
 	playsim/doom64/d64_view.cpp

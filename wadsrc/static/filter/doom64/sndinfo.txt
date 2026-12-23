@@ -113,6 +113,20 @@ misc/teleport		SFX_058		// 26, both teleport fogs
 
 //===========================================================================
 //
+// Statistics between two maps (step 6.4b, Kex 1401418b0): the pistol while a
+// value goes up, the explosion for the rest.
+//
+//===========================================================================
+
+// (An alias does not take the volume of its sound.)
+$alias		intermission/tick			doom64/weapons/pistol	// 1
+$volume	intermission/tick	0.557
+$alias		intermission/nextstage		world/barrelx			// 52
+$alias		intermission/paststats		world/barrelx
+$alias		intermission/pastcoopstats	world/barrelx
+
+//===========================================================================
+//
 // Things
 //
 //===========================================================================

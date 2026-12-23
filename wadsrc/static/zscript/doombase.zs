@@ -110,6 +110,7 @@ extend struct TexMan
 extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);
+	native static void D64DrawBackground(TextureID tex);	// [UZDoom-64] as high as the screen, centered, smoothed
 	// This is a leftover of the abandoned Inventory.DrawPowerup method.
 	deprecated("2.5", "Use StatusBar.DrawTexture() instead") static ui void DrawHUDTexture(TextureID tex, double x, double y)
 	{
@@ -663,6 +664,7 @@ struct LevelLocals native
 	native void ChangeLevel(string levelname, int position = 0, int flags = 0, int skill = -1);
 
 	native clearscope String D64AutomapTitle() const;	// [UZDoom-64] title of the DOOM 64 automap, empty with UZDoom's
+	native clearscope static String D64EncodePassword(PlayerInfo player, int map);	// [UZDoom-64] DOOM 64 password to enter a map, empty if it has none
 
 	native String GetClusterName();
 	native String GetEpisodeName();

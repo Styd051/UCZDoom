@@ -112,6 +112,7 @@
 #include "d64_sprites.h"
 #include "d64_strings.h"
 #include "d64_automap.h"
+#include "d64_statscreen.h"
 #include "d64_wipe.h"
 #include "d64_colors.h"
 #include "d64_skydefs.h"
@@ -4225,7 +4226,7 @@ static int D_DoomMain_Internal (void)
 		System_LanguageChanged,
 		OkForLocalization,
 		[]() ->FConfigFile* { return GameConfig; },
-		nullptr,
+		D64_ScreenBlocksMenu,	// [UZDoom-64] Escape opens no menu over the statistics of DOOM 64
 		RemapUserTranslation,
 		System_DisableAnisotropicFiltering
 	};

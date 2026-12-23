@@ -50,6 +50,7 @@
 
 #include "serializer.h"
 #include "s_music.h"
+#include "d64_statscreen.h"	// [UZDoom-64]
 
 CVAR(Bool, wi_percents, true, CVAR_ARCHIVE)
 CVAR(Bool, wi_showtotaltime, true, CVAR_ARCHIVE)
@@ -455,7 +456,7 @@ bool DInterBackground::LoadBackground(bool isenterpic)
 						if (IsExMy(wbs->next.GetChars())) return false;
 					}
 				}
-				lumpname = "INTERPIC";
+				lumpname = gameinfo.flags & GI_DOOM64 ? "EVIL" : "INTERPIC";	// [UZDoom-64]
 				tilebackground = false;
 			}
 			break;
@@ -1159,6 +1160,7 @@ IMPLEMENT_CLASS(DInterBackground, true, false)
 DObject* WI_Start(wbstartstruct_t *wbstartstruct)
 {
 	FName screenclass = deathmatch ? gameinfo.statusscreen_dm : multiplayer ? gameinfo.statusscreen_coop : gameinfo.statusscreen_single;
+	screenclass = D64_StatusScreenClass(screenclass);	// [UZDoom-64]
 	if (screenclass == NAME_None)
 	{
 		// Keyword to explicitly disable the intermission

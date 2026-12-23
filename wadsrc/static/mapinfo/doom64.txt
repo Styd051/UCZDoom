@@ -37,7 +37,7 @@ gameinfo
 	backpacktype = "Backpack"
 	armoricons = "ARM1A0", 0.5, "ARM2A0"
 	statusbarclass = "Doom64StatusBar"
-	intermissionmusic = "$MUSIC_DM2INT"
+	intermissionmusic = "MUSDONE"	// Kex music 21 (1401415a0)
 	intermissioncounter = true
 	weaponslot = 1, "Doom64Fist", "Doom64Chainsaw"
 	weaponslot = 2, "Doom64Pistol"
@@ -85,7 +85,7 @@ gameinfo
 
 	statscreen_coop = "CoopStatusScreen"
 	statscreen_dm = "DeathmatchStatusScreen"
-	statscreen_single = "DoomStatusScreen"
+	statscreen_single = "Doom64KexStatusScreen"	// d64_statscreen 0: DoomStatusScreen
 	messageboxclass = "MessageBoxMenu"
 	helpmenuclass = "ReadThisMenu"
 	menudelegateclass = "DoomMenuDelegate"

@@ -1,0 +1,292 @@
+/*
+** d64_password.cpp
+**
+** [UZDoom-64] The passwords of DOOM 64.
+**
+**---------------------------------------------------------------------------
+**
+** Copyright 2026 UZDoom-64 Contributors
+**
+** SPDX-License-Identifier: GPL-3.0-or-later
+**
+**---------------------------------------------------------------------------
+**
+** Format of the Kex engine (written 140152a50, read 140152f00), the same as
+** that of DOOM64-RE and Doom64EX (m_password.c), so a password goes from one
+** game to the other. Checked with a password shown by the Kex engine on a
+** video (docs/doom64/kex/kex-notes.md, "Étape 6.4b"). Written for UZDoom: no
+** code is copied.
+**
+** 80 bits, shown as 16 characters of 5 bits each:
+** - byte 0: map (6 bits), skill (2 bits);
+** - byte 1: weapons, one bit each, without the fist and the pistol;
+** - bytes 2 and 3: bullets, shells, cells and rockets, 4 bits each, in eighths
+**   of the maximum (twice as much with the backpack), rounded up;
+** - byte 4: health and armor, 4 bits each, in eighths of 200, rounded up;
+** - byte 5: type of armor (2 bits), artifacts (3 bits), backpack (last bit);
+** - bytes 6 to 9: two checks of the three words before (sum, exclusive or), with
+**   the high byte first as on the N64;
+** - then each byte, in order, is mixed with another one.
+**
+*/
+
+#include "d64_password.h"
+
+#include "actor.h"
+#include "c_dispatch.h"
+#include "d_player.h"
+#include "doomstat.h"
+#include "g_levellocals.h"
+#include "printf.h"
+#include "vm.h"
+
+static const char PasswordChars[] = "bcdfghjklmnpqrstvwxyz0123456789?";
+
+// The byte that each byte is mixed with.
+static const uint8_t MixedWith[10] = { 1, 8, 9, 5, 6, 2, 7, 0, 4, 3 };
+
+static uint16_t Word(const uint8_t *data, int i)
+{
+	return uint16_t(data[i] << 8 | data[i + 1]);
+}
+
+static uint16_t SumCheck(const uint8_t *data)
+{
+	return uint16_t(~(Word(data, 0) + Word(data, 2) + Word(data, 4)));
+}
+
+static uint16_t XorCheck(const uint8_t *data)
+{
+	return uint16_t(~(Word(data, 0) ^ Word(data, 2) ^ Word(data, 4)));
+}
+
+//==========================================================================
+//
+// FD64Password :: Encode
+//
+//==========================================================================
+
+FString FD64Password::Encode() const
+{
+	if (map < 1 || map >= MAPS) return FString();
+
+	uint8_t data[10];
+	data[0] = uint8_t(map << 2 | (skill & 3));
+	data[1] = uint8_t(weapons);
+	data[2] = uint8_t(bullets << 4 | shells);
+	data[3] = uint8_t(cells << 4 | rockets);
+	data[4] = uint8_t(health << 4 | armor);
+	data[5] = uint8_t((armortype & 3) | (artifacts & 7) << 2 | (backpack ? 0x80 : 0));
+
+	const uint16_t sum = SumCheck(data), exor = XorCheck(data);
+	data[6] = uint8_t(sum >> 8);
+	data[7] = uint8_t(sum);
+	data[8] = uint8_t(exor >> 8);
+	data[9] = uint8_t(exor);
+
+	for (int i = 0; i < 10; i++)
+	{
+		data[i] ^= data[MixedWith[i]];
+	}
+
+	FString text;
+	for (int i = 0; i < LENGTH; i++)
+	{
+		int value = 0;
+		for (int bit = i * 5; bit < i * 5 + 5; bit++)
+		{
+			value = value << 1 | (data[bit >> 3] >> (7 - (bit & 7)) & 1);
+		}
+		text += PasswordChars[value];
+	}
+	return text;
+}
+
+//==========================================================================
+//
+// FD64Password :: Decode
+//
+//==========================================================================
+
+bool FD64Password::Decode(const char *text)
+{
+	uint8_t data[10] = {};
+	int count = 0;
+	for (; *text != 0; text++)
+	{
+		if (*text == ' ') continue;
+		const char *found = strchr(PasswordChars, tolower(uint8_t(*text)));
+		if (found == nullptr || count == LENGTH) return false;
+
+		const int value = int(found - PasswordChars);
+		for (int i = 0; i < 5; i++)
+		{
+			const int bit = count * 5 + i;
+			if (value >> (4 - i) & 1) data[bit >> 3] |= 0x80 >> (bit & 7);
+		}
+		count++;
+	}
+	if (count != LENGTH) return false;
+
+	for (int i = 9; i >= 0; i--)
+	{
+		data[i] ^= data[MixedWith[i]];
+	}
+	if (Word(data, 6) != SumCheck(data) || Word(data, 8) != XorCheck(data)) return false;
+
+	FD64Password read;
+	read.map = data[0] >> 2;
+	read.skill = data[0] & 3;
+	read.weapons = data[1];
+	read.bullets = data[2] >> 4;
+	read.shells = data[2] & 15;
+	read.cells = data[3] >> 4;
+	read.rockets = data[3] & 15;
+	read.health = data[4] >> 4;
+	read.armor = data[4] & 15;
+	read.armortype = data[5] & 3;
+	read.artifacts = data[5] >> 2 & 7;
+	read.backpack = !!(data[5] & 0x80);
+	if (read.map < 1 || read.map >= MAPS || read.armortype > 2) return false;
+	for (int amount : { read.bullets, read.shells, read.cells, read.rockets, read.health, read.armor })
+	{
+		if (amount > 8) return false;
+	}
+	*this = read;
+	return true;
+}
+
+//==========================================================================
+//
+// FD64Password :: Read
+//
+// The amounts are kept within what a password can say, for the mods that
+// allow more.
+//
+//==========================================================================
+
+static AActor *FindItem(AActor *owner, const char *name)
+{
+	PClassActor *cls = PClass::FindActor(name);
+	return cls == nullptr ? nullptr : owner->FindInventory(cls, true);
+}
+
+static int Eighths(int amount, int maximum)
+{
+	return clamp((amount * 8 + maximum - 1) / maximum, 0, 8);
+}
+
+void FD64Password::Read(player_t *player, int nextmap)
+{
+	static const char *const weaponnames[] =
+	{
+		"Doom64Chainsaw", "Doom64Shotgun", "Doom64SuperShotgun", "Doom64Chaingun",
+		"Doom64RocketLauncher", "Doom64PlasmaRifle", "Doom64BFG9000", "Doom64Unmaker",
+	};
+	static const char *const artifactnames[] = { "Doom64Artifact1", "Doom64Artifact2", "Doom64Artifact3" };
+
+	*this = FD64Password();
+	map = nextmap;
+	skill = clamp<int>(gameskill, 0, 3);
+	if (player == nullptr || player->mo == nullptr) return;
+
+	AActor *mo = player->mo;
+	for (size_t i = 0; i < countof(weaponnames); i++)
+	{
+		if (FindItem(mo, weaponnames[i]) != nullptr) weapons |= 1 << i;
+	}
+	for (size_t i = 0; i < countof(artifactnames); i++)
+	{
+		if (FindItem(mo, artifactnames[i]) != nullptr) artifacts |= 1 << i;
+	}
+	backpack = FindItem(mo, "BackpackItem") != nullptr;
+
+	auto ammo = [=](const char *name, int maximum)
+	{
+		AActor *item = FindItem(mo, name);
+		return item == nullptr ? 0 : Eighths(max(item->IntVar(NAME_Amount), 0), backpack ? maximum * 2 : maximum);
+	};
+	bullets = ammo("Clip", 200);
+	shells = ammo("Shell", 50);
+	cells = ammo("Cell", 300);
+	rockets = ammo("RocketAmmo", 50);
+
+	health = Eighths(max(player->health, 0), 200);
+	if (AActor *item = FindItem(mo, "BasicArmor"); item != nullptr && item->IntVar(NAME_Amount) > 0)
+	{
+		armor = Eighths(item->IntVar(NAME_Amount), 200);
+		armortype = item->FloatVar(NAME_SavePercent) < 0.5 ? 1 : 2;
+	}
+}
+
+//==========================================================================
+//
+// For the statistics screen: "cg5k zbps ttpt n1k8", or nothing.
+//
+//==========================================================================
+
+static FString Spaced(const FString &password)
+{
+	FString text;
+	for (unsigned i = 0; i < password.Len(); i++)
+	{
+		if (i > 0 && i % 4 == 0) text += ' ';
+		text += password[i];
+	}
+	return text;
+}
+
+DEFINE_ACTION_FUNCTION(FLevelLocals, D64EncodePassword)
+{
+	PARAM_PROLOGUE;
+	PARAM_POINTER(player, player_t);
+	PARAM_INT(map);
+
+	FD64Password password;
+	password.Read(player, map);
+	ACTION_RETURN_STRING(Spaced(password.Encode()));
+}
+
+//==========================================================================
+//
+// CCMD d64_password
+//
+// Without parameter: the password to enter the next map with what the player
+// has now. With a password: what it says. With the 12 numbers that a password
+// keeps, in the order of FD64Password: that password (tests).
+//
+//==========================================================================
+
+CCMD(d64_password)
+{
+	FD64Password password;
+	if (argv.argc() == 13)
+	{
+		int *const fields[] = { &password.map, &password.skill, &password.weapons, &password.bullets, &password.shells, &password.cells,
+			&password.rockets, &password.health, &password.armor, &password.armortype, &password.artifacts };
+		for (size_t i = 0; i < countof(fields); i++) *fields[i] = atoi(argv[int(i) + 1]);
+		password.backpack = atoi(argv[12]) != 0;
+	}
+	else if (argv.argc() > 1)
+	{
+		FString text;
+		for (int i = 1; i < argv.argc(); i++) text += argv[i];
+		if (!password.Decode(text.GetChars()))
+		{
+			Printf("Not a DOOM 64 password.\n");
+			return;
+		}
+	}
+	else if (gamestate == GS_LEVEL)
+	{
+		password.Read(&players[consoleplayer], primaryLevel->levelnum + 1);
+	}
+	else
+	{
+		Printf("Usage: d64_password [password]\n");
+		return;
+	}
+	Printf("%s: map %d skill %d weapons %02x bullets %d shells %d cells %d rockets %d health %d armor %d type %d artifacts %d backpack %d\n",
+		Spaced(password.Encode()).GetChars(), password.map, password.skill, password.weapons, password.bullets, password.shells, password.cells,
+		password.rockets, password.health, password.armor, password.armortype, password.artifacts, password.backpack);
+}

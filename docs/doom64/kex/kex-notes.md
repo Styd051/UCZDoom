@@ -3493,13 +3493,11 @@ sont celles des fiches de l'exécutable.
     carte dans « Features » (`14014f8c0`).
   - Vu sur les vidéos du 22/12/2026 : au début d'une partie, le menu disparaît d'un coup, l'image du titre reprend sa pleine
     lumière, puis s'éteint ; au retour au menu principal, fonte de 80 tics puis fondu de 26 ; la santé et l'arme fondent avec l'image.
-- **Statistiques** : fond EVIL ; carte finie et « Finished » en y 20 et 36, blanc ; Kills, Items, Secrets et Time en
-  x 57, y 60 / 78 / 99 / 120, rouge ; valeurs en x 210, + 4 par tic, pause de 60 tics entre deux lignes, son 52 à la
-  fin de chacune et son 1 tous les 4 tics ; puis « Entering », la carte suivante, « Password » et le mot de passe
-  en y 145, 161, 187 et 203. Un appui affiche tout, un second continue. Musique 21.
+- **Statistiques** (départ `1401415a0`, tic `1401418b0`, dessin `140141d20`) : un seul écran, sur l'image EVIL ; compteurs, temps, carte
+  suivante et mot de passe s'ajoutent les uns sous les autres. Un appui affiche tout, un second continue. Musique 21. Détail : « Étape 6.4b ».
 - Pas de statistiques si la carte a `nointermission`, ni si le cluster de la suivante l'a (MAP32) (`14017f330`).
-- **Mot de passe** (`140152a50`, lecture `140152f00`) : 16 signes parmi 32, comme RE : carte, difficulté, armes,
-  munitions, santé, armure, sac, artefacts. Trois mots secrets : la 4ᵉ démo, les Lost Levels et les « Features ».
+- **Mot de passe** (`140152a50`, lecture `140152f00`) : 16 signes parmi 32, comme RE. Format : « Étape 6.4b ». Trois mots secrets : la 4ᵉ démo,
+  les Lost Levels et les « Features ».
 
 ### Textes et fin du jeu
 - **Texte** entre deux clusters (`14013eb40`) : image du cluster en fondu (+ 8 par tic), lignes blanches centrées
@@ -3695,7 +3693,71 @@ console ; les menus ne s'ouvrent pas. Une commande validée pendant l'effet atte
 - Après une mort, UZDoom reprend la dernière sauvegarde s'il y en a une : la fonte est jouée aussi.
 - Les touches appuyées pendant la fonte ne font pas passer l'écran suivant.
 - Aucune transition en réseau, comme dans UZDoom.
-- Boucle du titre (6.8), statistiques (6.4b), textes et fin (6.5), « Restart Level » (6.6a) : à leurs étapes.
+- Boucle du titre (6.8), textes et fin (6.5), « Restart Level » (6.6a) : à leurs étapes.
+
+### Étape 6.4b dans UZDoom-64 : les statistiques (23/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Fond | EVIL, toute la hauteur, pleine lumière | EVIL en (63, 25), moitié de lumière | EVIL en (63, 25), pleine lumière | réglage non trouvé | image à lui, par cluster | EVIL |
+| Places | titres x 57, valeurs x 210, « % » x 248 ; y 60 / 78 / 99 / 120 | idem | idem | idem (bloc `statscreen`) | x 50, lignes de 26 ou 28 | lignes de 20 |
+| Titres | tous dès le début, sauf « Time » | chacun avec son compteur | comme Kex | comme Kex | tous | tous |
+| Compteur | + 4 par tic | + 4 | + 4 | + 2 | + 2 (UZDoom) | + 2 |
+| Attente entre deux lignes | 61 tics | 91 tics | 61 tics | 60 tics | 1 s | 1 s |
+| Temps | d'un coup ; minutes sans limite | d'un coup ; « --:-- » après une heure | comme Kex | d'un coup | compté | compté |
+| Son de la carte suivante | seulement entre deux Lost Levels | toujours | comme Kex | non | UZDoom | UZDoom |
+| Touches | tirer, utiliser | presque tous les boutons | tirer, utiliser | les commandes du joueur | n'importe laquelle | n'importe laquelle |
+| Carte suivante | sous les compteurs | idem | idem | idem, sans mot de passe | second écran, ou le même (réglage) | sous les compteurs |
+| Mot de passe | cartes 1 à 39 | cartes 2 à la dernière | cartes 1 à 33 | aucun | réglage `psw_enabled` | faux : somme de contrôle de la carte |
+| Menu | ne s'ouvre pas | pas de menu | s'ouvre | s'ouvre | s'ouvre | s'ouvre |
+| Musique | MUSDONE | idem | idem | idem | la sienne | la sienne |
+| Pas d'écran | carte `nointermission`, ou cluster suivant `nointermission` | vers MAP32 | comme Kex | `NoIntermission` | `nointermission` | `nointermission` |
+
+**Sixième vidéo de l'utilisateur** (1 min 11, 60 images par seconde, hors du dépôt : données de compte lisibles dans la console) : MAP01 en « Watch Me
+Die! », 23 % de monstres, 9 % d'objets, 25 % de secrets, compteurs laissés jusqu'au bout. Tout concorde au tic près avec le code.
+
+**Déroulement** (écran de 320 × 240 ; tic 0 = l'écran apparaît, d'un coup) :
+- dès le tic 0 : nom de la carte et « Finished » en blanc (y 20 et 36, centrés), « Kills », « Items », « Secrets » et leurs « % » en rouge
+  (192, 0, 0) ; mesuré sur la vidéo : 0,752 fois le blanc, soit 192 / 255 ;
+- tic 1 : son 52. Tic 2 : premier compteur. Chaque valeur part de − 1 et gagne 4 par tic (3, 7, 11…). Quand elle dépasse le total, elle prend le
+  total, avec le son 52. Son 1 à chaque tic compté dont le numéro (`14075b1fc`) est un multiple de 4 ;
+- le compteur suivant commence 61 tics plus tard (`14075b1fc` − départ < 61 : rien) ;
+- « Time » et le temps (y 120) apparaissent avec la dernière valeur des secrets ;
+- 61 tics plus tard, d'un coup : « Entering » (y 145), la carte suivante (161), « Password » (187), le mot de passe (203). Son 52 seulement si les
+  deux cartes ont un numéro au-dessus de 33 ;
+- rien de tout cela s'il n'y a pas de carte suivante ;
+- appui sur tirer ou utiliser : le premier donne toutes les valeurs, le second quitte (fondu) ; son 52 à chacun.
+- Pourcentage : quotient entier ; 100 si la carte n'a rien à compter.
+- Fond (`140140690`, `1400a6730`) : EVIL (196 × 192) agrandie à la hauteur de l'écran, centrée, avec un filtre lissé ; écart de 0,8 niveau sur 255
+  avec la vidéo (1,8 sans filtre).
+- `1401415a0` ferme les menus et met à 0 `1404af83d`, que le tic des menus (`1401472c0`) lit avant d'en ouvrir un.
+
+**Mot de passe** (80 bits, 16 signes de 5 bits parmi `bcdfghjklmnpqrstvwxyz0123456789?`) :
+| Octet | Contenu |
+|---|---|
+| 0 | carte × 4 + difficulté (0 à 3) |
+| 1 | armes : tronçonneuse, fusil, super fusil, mitrailleuse, lance-roquettes, plasma, BFG, Unmaker (bits 0 à 7) |
+| 2, 3 | balles, cartouches, cellules, roquettes : 4 bits chacune, en huitièmes du maximum (200, 50, 300, 50 ; le double avec le sac), arrondis au-dessus |
+| 4 | santé et armure, en huitièmes de 200, arrondis au-dessus |
+| 5 | type d'armure (bits 0 et 1), artefacts (2 à 4), sac (7) |
+| 6 à 9 | deux contrôles des trois mots précédents, octet fort d'abord : l'inverse de leur somme, puis l'inverse de leur « ou exclusif » |
+
+Puis chaque octet, dans l'ordre, est mêlé par « ou exclusif » à un autre (1, 8, 9, 5, 6, 2, 7, 0, 4, 3). Preuve : le mot de la vidéo,
+`CG5K ZBPS TTPT N1K8`, passe les deux contrôles et donne MAP02, difficulté 3, fusil, 32 cartouches (6 / 8), santé 92 (4 / 8), armure verte 100 (4 / 8).
+
+**Totaux** : ceux d'UZDoom-64 comparés au WAD (drapeaux `MF_COUNTKILL` et `MF_COUNTITEM` de la table de Kex, options, secteurs secrets) : 160 cas
+(40 cartes, 4 difficultés), 157 égaux ; les trois autres ont un ou deux monstres coincés, retirés comme dans Kex (`140163410`).
+
+**Fait** : `Doom64KexStatusScreen` (`filter/doom64/zscript/ui/statscreen/doom64_statscreen.zs`), `d64_password.cpp` (écriture et lecture),
+`d64_statscreen.cpp` (fond lissé, réglage, menus). Textes de `Doom64.kpf` (`in_kills`…), donc dans la langue du jeu.
+
+**Écarts voulus** :
+- `d64_statscreen 0` rend l'écran d'UZDoom, avec ses réglages et son second écran, sur l'image EVIL.
+- Le son du compteur suit les tics de l'écran, pas ceux du jeu : dans UZDoom, plusieurs tics d'écran peuvent passer pendant un seul tic de jeu.
+- Carte suivante de numéro 40 ou plus (mods) : pas de mot de passe. Kex affiche celui d'un écran précédent, ou seize « b ».
+- Tirer et utiliser au même tic pendant le compte : tout s'affiche. Kex reste alors bloqué sur des valeurs incomplètes jusqu'à l'appui suivant.
+- `wi_autoadvance` (UZDoom) fait partir l'écran tout seul, une fois tout affiché.
+- Coopératif et deathmatch : écrans d'UZDoom (Kex n'a pas ces modes).
+- Fin du jeu et textes : étape 6.5. Taper un mot de passe : étape 6.7.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

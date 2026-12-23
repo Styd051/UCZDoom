@@ -5284,3 +5284,48 @@ complète, l'écart est de 1,1 niveau sur 255 en moyenne sur trois fontes.
 **À tester en jeu par l'utilisateur** : ouvrir et fermer la console pendant la fonte, et en pleine partie (le jeu continue derrière).
 
 - Test de l'utilisateur : validé (« Test OK », 23/12/2026).
+
+## Étape 6.4b — Écran des statistiques (23/12/2026)
+
+**But** : à la fin d'une carte, UZDoom-64 montrait encore l'écran de Doom II, sur fond noir et sans musique, puis un second écran.
+
+**Vidéo de l'utilisateur** (1 min 11, donnée avant l'analyse, à ma demande) : MAP01 finie avec des monstres tués et un secret, compteurs laissés jusqu'au
+bout. Elle montre chaque ligne, les durées et un vrai mot de passe. Vidéo et images hors du dépôt (données de compte lisibles dans la console).
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.4b »). Le code de Kex et la vidéo concordent au tic près. Le mot de
+passe de la vidéo, décodé avec la règle trouvée dans le code, passe ses deux contrôles et décrit la partie filmée. Les totaux de monstres, d'objets
+et de secrets d'UZDoom-64 étaient déjà ceux de Kex (40 cartes, 4 difficultés).
+
+**Fait** :
+- Écran de Kex : un seul écran, le démon en fond, compteurs, temps, carte suivante et mot de passe, dans la langue du jeu, avec sa musique et ses sons.
+- « Tirer » et « utiliser » seulement ; Échap n'ouvre pas le menu ; la console marche.
+- Mots de passe de la N64 et de Kex, dans les deux sens (`d64_password.cpp`). Les taper dans un menu viendra à l'étape 6.7.
+- Pas de statistiques vers MAP32 : le texte vient tout de suite, comme dans Kex.
+- `d64_statscreen 0` : l'écran d'UZDoom.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- 25 écrans comparés tic par tic à la règle de Kex, écrite à part : 0 à 434 %, sans appui, appuis à chaque étape, deux touches au même tic, Lost Levels.
+  Lignes, valeurs et sons identiques. Avec les nombres de la vidéo : lignes aux tics 8, 71, 138 et 199, comme dans Kex.
+- Mot de passe : le même inventaire que dans la vidéo donne `CG5K ZBPS TTPT N1K8`. 3 000 parties tirées au hasard, écrites puis relues : aucune différence
+  avec un second calcul. 300 mots avec un signe faux : 298 refusés ; les deux autres sont justes aussi pour le second calcul (limite du format).
+- Image comparée à celle de la vidéo, en Vulkan, OpenGL et GLES : chaque texte au même endroit, écart moyen de 0,8 niveau sur 255.
+- Français, anglais, allemand, italien, espagnol ; polonais (textes en anglais, Kex n'a pas cette langue) ; fenêtre presque carrée, 4:3, 16:9, très large.
+- Fin du jeu (rien d'annoncé), MAP08 vers MAP09 (texte après l'écran), MAP31 vers MAP32 (texte sans statistiques), plus de 60 minutes, `wi_autoadvance`.
+- Fenêtre filmée avec de vraies touches : fonte, statistiques, Échap et A sans effet, console ouverte puis fermée par Échap, « utiliser » deux fois, fondu,
+  MAP02.
+- DOOM64RR : son image de démon ; pas de mot de passe vers MAP42.
+- Trouvé pendant les tests et corrigé : le son du compteur était joué à pleine force, car un nom de renvoi (`$alias`) ne prend pas le volume du son
+  d'origine.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Doom II, Strife, DOOM 64 CE et Unseen Evil : images identiques à une série d'avant l'étape ; Doom, Heretic, Hexen et SVE : bruit habituel
+    (visage du marine, flammes, garde) ;
+  - écrans de fin de carte de Doom II, DOOM 64 CE et Unseen Evil : les leurs, sans erreur ; Hexen et Strife n'en montrent pas entre deux cartes du même lieu ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- La musique et les sons n'ont pas été écoutés : la musique en cours est bien `MUSDONE`, et chaque son est lancé au bon tic.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : finir une carte et laisser les compteurs, appuyer pendant le compte, avec le son.
+
+- Test de l'utilisateur : validé (« Test OK », 23/12/2026).

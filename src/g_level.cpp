@@ -711,6 +711,10 @@ bool FLevelLocals::ShouldDoIntermission(cluster_info_t* nextcluster, cluster_inf
 	if ((sv_alwaystally == 0) && (flags & LEVEL_NOINTERMISSION))
 		return false;
 
+	// [UZDoom-64] No statistics before a cluster with 'nointermission' (Kex engine 14017f330).
+	if ((sv_alwaystally == 0) && (gameinfo.flags & GI_DOOM64) && nextcluster != nullptr && nextcluster->d64.NoIntermission)
+		return false;
+
 	bool withinSameCluster = (nextcluster == thiscluster);
 	bool clusterIsHub = (thiscluster->flags & CLUSTER_HUB);
 	bool hubNoIntermission = !(thiscluster->flags & CLUSTER_ALLOWINTERMISSION);

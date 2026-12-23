@@ -788,7 +788,12 @@ feu 17).
   puis l'état de la manette à chaque tic. UZDoom-64 ne les joue pas encore : étape optionnelle de fin
   de projet (lecteur, mesure de la synchronisation ; boucle de titre seulement si elles vont jusqu'au
   bout). Prérequis : hasard de Kex (3.16), BLOCKMAP d'origine, phase 4.
-- Intermission : pourcentages qui montent de 4 par tic, musique MUSDONE, mot de passe.
+- **Statistiques** [code machine, vidéo] (étape 6.4b, `doom64_statscreen.zs`) : un écran, sur l'image EVIL et la musique MUSDONE. Kills, Items et
+  Secrets montent de 4 par tic, 61 tics entre deux lignes ; le temps vient avec la fin des secrets ; 61 tics plus tard, la carte suivante et son
+  mot de passe. Tirer ou utiliser : tout montrer, puis continuer. Pas d'écran si la carte ou le cluster de la suivante a `nointermission`.
+  Places, sons et écarts : `kex/kex-notes.md`, « Étape 6.4b ». `d64_statscreen 0` : écran d'UZDoom.
+- **Mots de passe** [Ghidra] [RE] [vidéo] (`d64_password.cpp`) : 16 signes, mêmes que sur la N64 ; format dans `kex/kex-notes.md`, « Étape 6.4b ».
+  Commande `d64_password` : celui de la carte suivante ; `d64_password <mot>` : ce qu'il contient.
 - **Affichage en jeu** [Ghidra] [données], étape 6.2a, écran virtuel de 320 × 240 : nombres rouges (255, 0, 0, 160) en grande
   police, centrés, y 215 : santé x 49, munitions x 160 (arme demandée, sinon arme en main ; rien sans munitions), armure
   x 271. Libellés gris (104, alpha 180) centrés au-dessus, y 203 : `STATUS` (anglais), `STFR`, `STDE`, `STIT`, `STES`. Clés de 9 × 10,
