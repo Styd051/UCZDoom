@@ -39,6 +39,13 @@
 ** The messages that only UZDoom has (deaths, cheats, saved games, chat, console)
 ** come below, in the same way, at most con_notifylines of them.
 **
+** Automap (Kex 140136ed0), unless it is UZDoom's (d64_automap 0):
+** - its title, "Level 1: Staging Area", in white at (20, 20) while the game has
+**   no message of its own to show there;
+** - the artifacts of the Unmaker, half transparent, at the bottom: from the
+**   third to the first, at x 280 then 40 further to the left each, y 255.
+** Neither the time, the monsters nor the secrets.
+**
 */
 
 class Doom64StatusBar : BaseStatusBar
@@ -69,6 +76,7 @@ class Doom64StatusBar : BaseStatusBar
 	private int mNumberColor;
 	private InventoryBarState mInventoryBar;
 	private int mLastTime;
+	private bool mAltHud;	// with UZDoom's alternative display, which has its own automap texts
 
 	override void Init()
 	{
@@ -128,10 +136,34 @@ class Doom64StatusBar : BaseStatusBar
 				DrawInventoryBar(mInventoryBar, (0, 0), 7, DI_SCREEN_CENTER_BOTTOM, HX_SHADOW);
 			}
 		}
+		mAltHud = state == HUD_AltHud;
 		if (menuactive == Menu.Off)
 		{
 			BeginStatusBar();
 			DrawMessages();
+			if (automapactive && !viewactive && !mAltHud && Level.D64AutomapTitle().Length() > 0) DrawArtifacts();
+		}
+	}
+
+	override void DrawAutomapHUD(double ticFrac)
+	{
+		if (Level.D64AutomapTitle().Length() == 0) Super.DrawAutomapHUD(ticFrac);	// UZDoom's
+	}
+
+	protected virtual void DrawArtifacts()
+	{
+		static const Name artifacts[] = { "Doom64Artifact3", "Doom64Artifact2", "Doom64Artifact1" };
+		static const String images[] = { "ART3A0", "ART2A0", "ART1A0" };
+
+		if (CPlayer == null || CPlayer.mo == null) return;
+		int x = 280;
+		for (int i = 0; i < 3; i++)
+		{
+			if (CPlayer.mo.CountInv(artifacts[i]) > 0)
+			{
+				DrawImage(images[i], (x, 255), DI_ITEM_OFFSETS, 128 / 255.);
+				x -= 40;
+			}
 		}
 	}
 
@@ -270,6 +302,11 @@ class Doom64StatusBar : BaseStatusBar
 		for (int kind = NUM_MSGKINDS - 1; kind >= 0; kind--)
 		{
 			if (mMessages[kind].Length() > 0) y = DrawMessage(mMessages[kind], mMessageTics[kind], y, Font.FindFontColor(colors[kind]));
+		}
+		if (y == MESSAGE_Y && automapactive && !viewactive && !mAltHud && am_showlevelname)
+		{
+			String title = Level.D64AutomapTitle();
+			if (title.Length() > 0) y = DrawMessage(title, 0, y, Font.CR_UNTRANSLATED);
 		}
 		for (int i = 0; i < mOtherMessages.Size(); i++)
 		{

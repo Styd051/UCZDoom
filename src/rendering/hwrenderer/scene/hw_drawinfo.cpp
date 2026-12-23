@@ -20,6 +20,7 @@
 #include "r_sky.h"
 #include "d_player.h"
 #include "g_levellocals.h"
+#include "d64_view.h"
 #include "hw_d64sky.h"
 #include "hw_fakeflat.h"
 #include "hw_portal.h"
@@ -486,7 +487,12 @@ void HWDrawInfo::CreateScene(bool drawpsprites)
 {
 	const auto &vp = Viewpoint;
 	angle_t a1 = FrustumAngle(); // horizontally clip the back of the viewport
-	mClipper->SafeAddClipRangeRealAngles(vp.Angles.Yaw.BAMs() + a1, vp.Angles.Yaw.BAMs() - a1);
+	if (Level->maptype == MAPTYPE_DOOM64 && !Viewpoint.bDoOob && a1 < ANGLE_180)
+	{
+		mClipper->SafeAddClipRangeDoom64(vp.Angles.Yaw.BAMs(), a1,
+			DAngle::fromDeg(D64_ViewAngle(Viewpoint.FieldOfView.Degrees(), r_viewwindow.WidescreenRatio)).BAMs());	// [UZDoom-64]
+	}
+	else mClipper->SafeAddClipRangeRealAngles(vp.Angles.Yaw.BAMs() + a1, vp.Angles.Yaw.BAMs() - a1);
 	Viewpoint.FrustAngle = a1;
 	if (Viewpoint.bDoOob) // No need for vertical clipper if viewpoint not allowed out of bounds
 	{

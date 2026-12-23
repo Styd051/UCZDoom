@@ -5174,3 +5174,50 @@ automatique.
   double secret de MAP10 sans son ; carte automatique et menu pendant un message ; les trois artefacts, sur MAP29, MAP30 et MAP31, avec six
   captures comparées à Kex : mêmes textes (français chez nous, anglais dans Kex), même place, même rouge. Sur MAP29, les murs sont plus
   clairs dans une des images : la lumière de la pièce clignote (type 202), les deux captures ne sont pas prises au même moment.
+
+### Étape 6.3 — Carte automatique, et troisième vidéo de Kex (23/12/2026)
+
+**But** : la touche de la carte ouvrait encore celle d'UZDoom : fixe, vue de très haut, aux couleurs de Doom, avec le temps et le nombre de monstres.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.3 »). Question restée ouverte à l'étape 6.2b : les lignes entre deux
+secteurs, plus claires dans la vidéo que dans les notes. Les notes étaient justes ; Kex double la luminosité de toute la carte, comme celle de la
+vue 3D, et une ligne d'un pixel perd la moitié de sa couleur dans une vidéo.
+
+**Vidéo de l'utilisateur** (1 min 25, vue en entier, donnée avant le code) : la carte au départ de MAP01, sa rotation, les trois artefacts, « Map
+Everything ». Elle confirme le plan. Vidéo et images hors du dépôt (données de compte lisibles dans la console).
+
+**Fait** :
+- Deux vues (sols, puis lignes), tournées avec le joueur, à la hauteur, au zoom et aux couleurs de Kex ; triangle qui clignote ; déplacement avec
+  « utiliser » ; titre dans la langue du jeu ; artefacts ; séisme ; ouverte à la mort.
+- Sols dessinés avec les sous-secteurs du WAD (`LEAFS`), pas ceux qu'UZDoom reconstruit : c'est ce qui donne les mêmes morceaux que Kex.
+- **Lignes découvertes comme Kex** : au premier essai, il manquait des sols sur les côtés. Kex parcourt le monde jusqu'à 65° de chaque côté, et
+  compare un angle exact à un angle approché : jusqu'à 69° selon la direction. Repris tel quel.
+- 56 lignes de l'IWAD (12 jaunes) qu'UZDoom ne notait jamais « vues ».
+- `d64_automap 0` : la carte d'UZDoom, avec toutes ses options et les couleurs de Kex.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- MAP01 au départ, à côté de l'image de Kex : 0 point différent sur 228 723 pour les sols (hors compression) ; mêmes formes, même titre, mêmes
+  artefacts ; mêmes triangles avec « Map Everything » en « Watch Me Die! ».
+- Sols recalculés depuis le WAD (contours, texture, couleur, filtre) : MAP01 aux hauteurs 200, 850 et 3000, écart 0,6 au plus ; MAP10, MAP20, MAP28 et
+  MAP36, seuls les triangles des objets les couvrent. Lignes de ces quatre cartes : 2 610 sur 2 613 entières, à leur place et de
+  leur couleur ; les trois autres à 55 % (triangles de trois objets posés dessus) et 90 %.
+- Zoom aux deux bornes ; déplacement mesuré 130,1 unités, calculé 130,3, sans que le joueur tourne ; retour au relâchement ; séisme 6 et 3
+  pixels ; menu, message, mort (carte ouverte, triangle à 79), changement de carte, sauvegarde ; français, anglais, allemand ; 4:3, 16:9, 21:9 ;
+  `am_overlay`, `d64_automap 0`, affichage alternatif, grille, suivi coupé.
+- Vulkan, OpenGL et GLES : mêmes sols à 1 près ; les lignes en biais tombent parfois sur le pixel voisin.
+- DOOM64RR MAP05 et MAP52 : 100 à 205 images par seconde sur la carte.
+- Carte automatique de Doom, Doom II, Heretic, Hexen et Strife (six vues chacune) : pas plus de différences avec l'ancienne version qu'entre deux
+  passages de la nouvelle ; Strife identique au pixel.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Doom II, SVE, DOOM 64 CE et Unseen Evil identiques au pixel ; Doom, Doom II `-fast`, Heretic et Hexen : bruit habituel ; Strife : un garde
+    saisi à un autre moment de sa marche dans deux passages sur cinq, une image déjà vue à l'étape 5.6 ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Trouvé en relisant : la souris serait restée bloquée si on fermait la carte en tenant « utiliser ». Corrigé et testé.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : les deux vues, la rotation en marchant, le zoom, le déplacement en tenant « utiliser »,
+un message pendant que la carte est ouverte, la mort carte ouverte, les artefacts.
+
+- Test de l'utilisateur : validé (« tout semble fonctionner correctement », 23/12/2026) : tout essayé en jeu à côté de Kex, aucun bogue trouvé.

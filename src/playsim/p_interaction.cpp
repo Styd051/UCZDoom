@@ -52,6 +52,7 @@
 #include "events.h"
 #include "actorinlines.h"
 #include "d_main.h"
+#include "d64_automap.h"
 #include "d64_random.h"
 
 static FRandom pr_botrespawn ("BotRespawn");
@@ -657,7 +658,7 @@ void AActor::Die (AActor *source, AActor *inflictor, int dmgflags, FName MeansOf
 			VMCall(func, &param, 1, nullptr, 0);
 		}
 
-		if (Level->isCamera(this) && automapactive)
+		if (Level->isCamera(this) && automapactive && !D64_KexAutomap(Level))	// [UZDoom-64] the automap of the Kex engine stays open
 		{
 			// don't die in auto map, switch view prior to dying
 			AM_Stop ();

@@ -417,6 +417,7 @@ void HWDrawInfo::AddLine (seg_t *seg, bool portalclip)
 				if (!tex || !tex->isValid()) 
 				{
 					// nothing to do here!
+					if (Level->maptype == MAPTYPE_DOOM64) seg->linedef->flags |= ML_MAPPED;	// [UZDoom-64] but the automap of DOOM 64 shows it (Kex engine 140181e30)
 					seg->linedef->validcount=validcount;
 					return;
 				}

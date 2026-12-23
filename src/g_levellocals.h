@@ -106,6 +106,15 @@ struct FDoom64MacroRecord
 	int special;
 };
 
+// [UZDoom-64] A subsector of the nodes of a DOOM 64 map (SSECTORS, SEGS and LEAFS lumps), a floor of its automap.
+struct FDoom64Subsector
+{
+	int sector;
+	int line;				// line of its first seg: once seen, the automap shows the floor
+	unsigned firstpoint;	// outline, in Doom64Outlines
+	unsigned numpoints;
+};
+
 struct FLevelLocals
 {
 	void *level;
@@ -566,6 +575,8 @@ public:
 	TArray<TObjPtr<AActor *>> D64LateCalls;	// things whose action or removal waits for the end of the tic (D64LATECALL)
 	int Doom64BlockmapOrigin[2] = {};		// origin of the map's own BLOCKMAP lump (stuck things, d64_mobj.cpp)
 	int Doom64BlockmapSize[2] = {};			// columns and rows of the map's own BLOCKMAP lump
+	TArray<FDoom64Subsector> Doom64Subsectors;	// subsectors of the map's own nodes, for the automap (d64_automap.cpp)
+	TArray<DVector2> Doom64Outlines;		// their corners
 	int Doom64SkyIndex = -1;				// texture list entry of the map's sky (SKYDEFS), -1 if none (d64_sky.cpp)
 	int Doom64SkyFade = 0;					// opacity of the background faded in by special 254 (0 to 255)
 	bool Doom64SkyFadeOn = false;			// special 254 started the fade

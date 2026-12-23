@@ -3409,15 +3409,33 @@ Relues à l'étape 6.1 (voir « Étape 6.1 dans UZDoom-64 »).
 - **Couleur** : les lettres sont grises, multipliées par la couleur du texte, sans filtre. Menus et statistiques
   (192, 0, 0) ; affichage et défilé (255, 0, 0) ; messages jaunes (255, 255, 0).
 
-### Carte automatique (`1401356d0`, `140136ed0`)
-- La touche passe de « fermée » à **texturée**, puis à **lignes**, puis à « fermée ». Échelle 200 à 3000, 32 par
-  tic ; déplacement libre en maintenant « utiliser ».
-- Lignes (`140136300`) : une face ou secret, rouge (164, 0, 0) ; special visible, jaune (204, 204, 0) ; deux
-  faces, brun (138, 92, 48) ; pas encore vues mais révélées par la carte complète, gris (128, 128, 128).
-- Le joueur est un triangle vert qui clignote ; avec la carte complète, les objets aussi. Titre « Level N : nom »
-  en (20, 20), artefacts en bas à droite, pas d'affichage de santé.
-- Vidéo du 22/12/2026 : confirme l'ordre texturée, lignes, fermée ; le titre ; les artefacts, à moitié transparents, rangés de droite à
-  gauche (x 280, 240, 200). Les lignes entre deux secteurs y sont plus claires que (138, 92, 48) : à relire à l'étape 6.3.
+### Carte automatique (tic `1401356d0`, dessin `140136ed0`)
+Relue à l'étape 6.3 avec deux vidéos de l'utilisateur (la troisième, 1 min 25, ne montre que la carte).
+- **Touche** : fermée, **sols**, **lignes**, fermée (`+0x224` du joueur : 1 sols, 2 lignes, 4 déplacée). Pas lue quand le joueur est mort : une
+  carte ouverte le reste. Fermée au début de chaque carte (`14017eb30`).
+- **Vue** : de dessus, 45° de champ vertical, tournée avec le joueur (toujours pointé vers le haut), hauteur 850 à chaque apparition du joueur
+  (`1401631e0`, `+0x220`), de 200 à 3000 avec les touches de zoom (R et Q par défaut), 32 par tic. Un séisme la déplace de l'angle >> 7 et de la
+  hauteur, pris comme des unités.
+- **Déplacement** : « utiliser » tenu, le joueur ne tourne plus et la souris (ou le stick) déplace la vue : 1024 par radian, 128 au plus par tic, ×
+  hauteur × 0,001067 unité ; bornée au rectangle du BLOCKMAP tourné comme la vue (`140134fd0`). Relâché : retour au joueur.
+- **Sols** (`140136700`) : les sous-secteurs du WAD (contours `LEAFS`), quand la ligne de leur **premier seg** a été vue (`0x100`), sauf ciel et secteurs
+  `0x200`. Couleur du sol × texture, sans lumière, 64 unités par texture, sans défilement, filtre 3 points, une seule couche pour un
+  liquide. La carte complète (bonus) ne les montre pas ; la triche, si.
+- **Lignes** (`140136300`) : jamais celles à `0x80`. Pas encore vue mais montrée par la carte complète ou la triche : gris (128, 128, 128). Secret : rouge
+  (164, 0, 0). Special, sauf `0x2000000` : jaune (204, 204, 0). Une face : rouge. Deux faces : brun (138, 92, 48).
+- **Lignes vues** (`140181e30`) : toute ligne tournée vers le joueur et pas cachée, jusqu'à un angle plus large que l'image (`140189330`) :
+  partie entière de atan(tan((74° + 0,5 rad) / 2) × rapport d'écran), soit 65° en 16:9. Les points sont comparés avec un angle approché
+  (y / (|x| + |y|), `140181c30`), donc un peu plus loin selon la direction : 69° quand le joueur regarde le long d'un axe. Le monde est encore
+  parcouru sous la carte ouverte (`14018a830`) : elle se complète en marchant.
+- `am_showcrosslines` (0 par défaut) : lignes à franchir en vert (16, 164, 16), ou bleu (16, 16, 164) si seul le côté avant compte.
+- **Joueur** (`140135e50`) : triangle de 32 unités, plein sur les sols, trois lignes sinon ; vert de 79 à 255 et retour par pas de 16 (95 au
+  départ), 79 une fois mort. Avec la triche « Map Everything » (`0x40`), les objets aussi : rouge (164, 0, 0) si on peut les blesser ou si ce sont des
+  projectiles, bleu (51, 115, 179) sinon.
+- **Luminosité d'écran** (`14018a390`) par-dessus la carte : par défaut tout est **deux fois plus clair**. Le brun devient (255, 184, 96), le gris blanc, le
+  bleu (102, 230, 255). Dans une vidéo, une ligne d'un pixel perd la moitié de sa couleur, d'où le (216, 184, 144) relevé à l'étape 6.2b.
+- **Textes**, pas éclaircis, rien sous un menu : titre `$am_level_name` en blanc à (20, 20) (nom seul pour `classtype` 2), remplacé par les messages ;
+  artefacts 3, 2, 1 (sprites `0x2f`, `0x2e`, `0x2d`) à x 280, puis 40 plus à gauche chacun, y 255, blanc alpha 128. Ni santé, ni temps, ni
+  monstres.
 
 ### Menus (dessin `140144d60`, tic `1401472c0`)
 Relu le 22/12/2026 avec une vidéo de l'utilisateur (tous les menus, 6 min 55) : les places mesurées à l'image
@@ -3596,6 +3614,39 @@ montrait le message d'UZDoom au centre de l'écran, avec un son : il a celui de 
   durée, au plus `con_notifylines`.
 - Avec `show_messages` à 0, rien sur la carte automatique non plus.
 - « Quick saved... » et « Autorun: On » : aux étapes 6.6a et 6.6b, avec les sauvegardes et les commandes.
+
+### Étape 6.3 dans UZDoom-64 : la carte automatique (23/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Touche | sols, lignes, fermée | idem | idem | une vue, réglages de GZDoom | UZDoom | UZDoom |
+| Rotation | avec le joueur | idem | idem | idem (`am_rotate` 1) | réglage | réglage |
+| Hauteur de départ | 850 à chaque carte | non cherchée | 640, gardée | échelle de GZDoom | UZDoom | UZDoom |
+| Zoom | 200 à 3000, 32 par tic | 200 à 1500, avec « utiliser » | 200 à 1500 | GZDoom | UZDoom | UZDoom |
+| Déplacement | « utiliser » + souris | « utiliser » + stick, sans marcher | touche à part | GZDoom | UZDoom | UZDoom |
+| Sols visibles | 1re ligne du sous-secteur vue | sous-secteur affiché une fois | comme Kex | GZDoom | UZDoom | UZDoom |
+| Carte complète | lignes seulement | sols et lignes | lignes | GZDoom | UZDoom | UZDoom |
+| Couleurs | rouge, jaune, brun, gris, doublés à l'écran | les mêmes, non doublés | idem RE, clés en couleur au choix | les mêmes, bloc `automap` | bloc `automap`, rouge (152, 0, 0) | — |
+| Joueur | triangle plein ou en lignes, 79 à 255 | idem | idem, 95 à 255 | clignote | flèche d'UZDoom | flèche d'UZDoom |
+| Artefacts | x 280, 240, 200, y 255, alpha 128 | idem | idem | y 210 centré | à droite, plus grands | — |
+| Mort | reste ouverte | idem | se ferme | se ferme | se ferme | se ferme |
+
+**Vidéos de l'utilisateur** : carte ouverte au départ de MAP01 sans bouger ; calculée depuis le WAD et comparée à l'image de Kex, elle donne les mêmes
+formes (les 35 sous-secteurs jugeables), et 400 points des sols à la même couleur (écart moyen 4, la compression). Triangle mesuré 83 pixels,
+calculé 83,8. « Map Everything » activé puis désactivé : triangles, lignes blanches, retour à l'état d'avant. La vidéo ne montre ni le zoom, ni le
+déplacement, ni la mort : ces points viennent du code seul. Des données de compte sont lisibles dans la console : vidéos hors du dépôt.
+
+**Fait** : `d64_automap.cpp` a les règles, `am_map.cpp` dessine. Le chargeur garde les sous-secteurs du WAD (`Doom64Subsectors`), le jeu utilise toujours
+ceux qu'UZDoom reconstruit. `Clipper::SafeAddClipRangeDoom64` élargit le parcours du monde comme Kex, sans changer l'image. UZDoom ne notait pas
+« vues » les lignes sans texture dont les deux côtés sont dans le même secteur : 56 dans l'IWAD, dont 12 jaunes (MAP10, MAP28, MAP31, MAP36).
+
+**Écarts voulus** :
+- `d64_automap 0` rend la carte d'UZDoom et toutes ses options, aux couleurs de Kex (bloc `automap` du MAPINFO), avec des sols à la bonne taille et à la
+  bonne couleur.
+- Avec la carte de Kex restent : molette et touches de zoom d'UZDoom, suivi coupé (F) et flèches, P (l'autre vue), G (grille), 0 (tout voir),
+  épaisseur et transparence des lignes, `am_overlay` (les lignes par-dessus la vue 3D), les autres joueurs. `am_cheat` 1 montre la carte, 2 les
+  objets aussi. `am_showtriggerlines` remplace `am_showcrosslines`.
+- Les touches pour tourner déplacent aussi la vue (Kex : la souris et le stick seulement).
+- « Map Everything » dans le menu Features : étape 6.6b.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

@@ -111,6 +111,7 @@
 #include "d64_textures.h"
 #include "d64_sprites.h"
 #include "d64_strings.h"
+#include "d64_automap.h"
 #include "d64_colors.h"
 #include "d64_skydefs.h"
 #include "types.h"
@@ -3197,7 +3198,7 @@ static bool System_DispatchEvent(event_t* ev)
 
 	if (ev->type == EV_Mouse && (menuactive == MENU_Off || (menuactive == MENU_GameplayMenu && CurrentMenu && !CurrentMenu->mMouseCapture))&& ConsoleState != c_down && ConsoleState != c_falling && !primaryLevel->localEventManager->Responder(ev) && !paused)
 	{
-		if (buttonMap.ButtonDown(Button_Mlook) || freelook)
+		if (buttonMap.ButtonDown(Button_Mlook) || freelook || D64_AutomapLook(0, 0))	// [UZDoom-64]
 		{
 			int look = int(ev->y * m_pitch * 16.0);
 			G_AddViewPitch(look, true);

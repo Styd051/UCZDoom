@@ -162,7 +162,7 @@ Les cartes Kex utilisent les flags jusqu'à `0xC7FFFFFF` [données].
 | `0x10` | défilement rapide (× 3) |
 | `0x20` | secret : compté dans le total au chargement ; trouvé (compteur, message `$p_found_secret_area`, sans son) quand le joueur est au sol dans le secteur, puis le drapeau est retiré [Ghidra] |
 | `0x40` / `0x80` / `0x100` | dégâts de 5 / 10 / 20 PV tous les 32 tics de la carte, pour un joueur au sol ; la combinaison protège des 5 et 10, et du 20 sauf si un tirage (fait à chaque tic avec la combinaison) est < 5 [Ghidra] |
-| `0x200` | caché sur l'automap texturée |
+| `0x200` | caché sur la carte automatique avec les sols |
 | `0x400` / `0x800` | défilement du plafond / du sol |
 | `0x1000` / `0x2000` / `0x4000` / `0x8000` | défilement vers l'ouest / l'est / le nord / le sud, 1 unité par tic (3 si rapide) ; un sol défilant pousse le joueur au sol de 0,125 unité par tic de vitesse (0,375 si rapide) [Ghidra] ; drapeaux de tous les secteurs relus à chaque tic (220) ; UZDoom-64 : étapes 2.6a et 4.5b |
 
@@ -796,6 +796,11 @@ feu 17).
   de haut en bas : artefacts en rouge (255, 0, 0), secrets en jaune (255, 255, 0), tout le reste en blanc. Un message remplace celui de sa
   sorte, reste 120 tics, perd 8 d'alpha par tic, disparaît au 150ᵉ. Texte coupé au dernier espace avant x = 300. Cachés sous un menu,
   sans fondu sur la carte automatique. Objet secret : `$p_got_secret_item`, sans son.
+- **Carte automatique** [Ghidra] [données], étape 6.3 : la touche montre les sols, puis les lignes, puis ferme. Vue de dessus à 45°, tournée avec
+  le joueur, hauteur 850 au début de chaque carte, 200 à 3000. Sols : contours `LEAFS` des sous-secteurs dont la ligne du premier seg a été vue.
+  Lignes : rouge (164, 0, 0) une face ou secret, jaune (204, 204, 0) special, brun (138, 92, 48) deux faces, gris (128, 128, 128) montrée sans avoir été
+  vue ; le tout doublé par la luminosité d'écran. Triangle vert de 32 unités. Titre en (20, 20), artefacts en bas à droite. « Utiliser » tenu :
+  la souris déplace la vue. Réglage `d64_automap` (0 : carte d'UZDoom).
 - MAPINFO Kex : clés `levelnum, music, classtype, cluster, exitdelay, forcegodmode, clearcheats,
   nointermission, continuemusiconexit, compat_collision` ; clusters `pic, pic_x, pic_y,
   scrolltextend, nointermission, entertext, exittext` [données]. Sens [EX] [Ghidra] :

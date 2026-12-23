@@ -113,6 +113,7 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 		state.SetScreenFade(cmd.mScreenFade);
 
 		state.SetTextureMode(cmd.mDrawMode);
+		state.SetD64Filter(!!(cmd.mFlags & F2DDrawer::DTF_D64Filter));	// [UZDoom-64]
 
 		int sciX, sciY, sciW, sciH;
 		if (cmd.mFlags & F2DDrawer::DTF_Scissor)
@@ -240,6 +241,7 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 
 	}
 	state.SetScissor(-1, -1, -1, -1);
+	state.SetD64Filter(false);	// [UZDoom-64]
 
 	state.SetRenderStyle(STYLE_Translucent);
 	state.SetVertexBuffer(screen->mVertexData);

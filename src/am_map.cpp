@@ -28,6 +28,8 @@
 #include "c_buttons.h"
 #include "c_dispatch.h"
 #include "colorspace.h"
+#include "d64_automap.h"
+#include "d64_colors.h"
 #include "d_buttons.h"
 #include "d_event.h"
 #include "d_main.h"
@@ -130,6 +132,7 @@ CUSTOM_CVAR(Int, am_showalllines, -1, CVAR_NOINITCALL) // This is a cheat so don
 }
 
 EXTERN_CVAR(Bool, sv_cheats)
+EXTERN_CVAR(Bool, d64_filtering)	// [UZDoom-64]
 CUSTOM_CVARD(Int, am_cheat, 0, 0, "Reveals map following IDDT usage levels. Values >=4 don't reveal hidden lines ")
 {
 	// No automap cheat in net games when cheats are disabled!
@@ -140,6 +143,12 @@ CUSTOM_CVARD(Int, am_cheat, 0, 0, "Reveals map following IDDT usage levels. Valu
 }
 
 CVAR(Int, am_rotate, 0, CVAR_ARCHIVE);
+
+static bool AM_IsRotating()
+{
+	return am_rotate == 1 || (am_rotate == 2 && viewactive) || D64_KexAutomap(primaryLevel);	// [UZDoom-64] always in the Kex engine
+}
+
 CUSTOM_CVAR(Int, am_overlay, 0, CVAR_ARCHIVE)
 {
 	// stop overlay if we're told not to use it anymore.
@@ -215,6 +224,12 @@ CCMD(am_togglegrid)
 
 CCMD(am_toggletexture)
 {
+	if (automapactive && !viewactive && D64_KexAutomap(primaryLevel))
+	{
+		// [UZDoom-64] the two views of the DOOM 64 automap
+		if (!D64_NextAutomapView()) D64_OpenAutomap();
+		return;
+	}
 	am_textured = !am_textured;
 	Printf("%s\n", GStrings.GetString(am_textured ? "AMSTR_TEXON" : "AMSTR_TEXOFF"));
 }
@@ -1079,6 +1094,15 @@ class DAutomap :public DAutomapBase
 	void drawAuthorMarkers();
 	void drawCrosshair(const AMColor &color);
 
+	// [UZDoom-64] the automap of the Kex engine (d64_automap.cpp)
+	double getDoom64Height() const;
+	void setDoom64Height(double height);
+	FVector2 mapToScreen(double x, double y);
+	void drawDoom64Floors();
+	void drawDoom64Walls(bool allmap);
+	void drawDoom64Triangle(double x, double y, DAngle angle, PalEntry color);
+	void drawDoom64Things();
+
 public:
 	bool Responder(event_t* ev, bool last) override;
 	void Ticker(void) override;
@@ -1245,6 +1269,13 @@ void DAutomap::calcMinMaxMtoF()
 
 	min_scale_mtof = a < b ? a : b;
 	max_scale_mtof = twod->GetHeight() / (2*AutoMap::Defaults::PLAYERRADIUS);
+
+	if (D64_KexAutomap(Level))
+	{
+		// [UZDoom-64] the heights of the Kex engine
+		min_scale_mtof = twod->GetHeight() / (2 * D64_AM_HALFVIEW * D64_AM_MAXHEIGHT);
+		max_scale_mtof = twod->GetHeight() / (2 * D64_AM_HALFVIEW * D64_AM_MINHEIGHT);
+	}
 }
 
 //=============================================================================
@@ -1255,7 +1286,7 @@ void DAutomap::calcMinMaxMtoF()
 
 void DAutomap::ClipRotatedExtents (double pivotx, double pivoty)
 {
-	if (am_rotate == 0 || (am_rotate == 2 && !viewactive))
+	if (!AM_IsRotating())
 	{
 		if (m_x + m_w/2 > max_x)
 			m_x = max_x - m_w/2;
@@ -1329,7 +1360,7 @@ void DAutomap::changeWindowLoc ()
 
 	oincx = incx = m_paninc.x * twod->GetWidth() / 320;
 	oincy = incy = m_paninc.y * twod->GetHeight() / 200;
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (AM_IsRotating())
 	{
 		rotate(&incx, &incy, players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90.));
 	}
@@ -1418,7 +1449,33 @@ void DAutomap::LevelInit ()
 		scale_mtof = min_scale_mtof;
 	scale_ftom = 1.0 / scale_mtof;
 
+	if (D64_KexAutomap(Level))
+	{
+		// [UZDoom-64] Each map starts with the automap closed (also after the death of the player,
+		// who leaves it open) and with the same zoom.
+		if (automapactive) AM_Stop();
+		D64_ResetAutomap();
+		setDoom64Height(D64_AM_HEIGHT);
+	}
+
 	UpdateShowAllLines();
+}
+
+//=============================================================================
+//
+// [UZDoom-64] The zoom of the Kex engine: the height the map is seen from
+//
+//=============================================================================
+
+double DAutomap::getDoom64Height() const
+{
+	return twod->GetHeight() / (2 * D64_AM_HALFVIEW * scale_mtof);
+}
+
+void DAutomap::setDoom64Height(double height)
+{
+	scale_mtof = twod->GetHeight() / (2 * D64_AM_HALFVIEW * clamp(height, D64_AM_MINHEIGHT, D64_AM_MAXHEIGHT));
+	scale_ftom = 1.0 / scale_mtof;
 }
 
 //=============================================================================
@@ -1536,6 +1593,15 @@ void DAutomap::changeWindowScale (double delta)
 
 	double mtof_zoommul;
 
+	if (D64_KexAutomap(Level) && am_zoomdir == 0)
+	{
+		// [UZDoom-64] by equal steps
+		const double step = D64_AM_ZOOM * GameTicRate * min(delta, 0.1);
+		if (buttonMap.ButtonDown(Button_AM_ZoomIn)) setDoom64Height(getDoom64Height() - step);
+		else if (buttonMap.ButtonDown(Button_AM_ZoomOut)) setDoom64Height(getDoom64Height() + step);
+		return;
+	}
+
 	if (am_zoomdir > 0)
 	{
 		mtof_zoommul = AutoMap::Defaults::M_OLDZOOMIN * am_zoomdir;
@@ -1578,6 +1644,18 @@ void DAutomap::doFollowPlayer ()
 {
 	double sx, sy;
 	auto cam = players[consoleplayer].camera;
+
+	if (D64_KexAutomap(Level) && cam != nullptr)
+	{
+		// [UZDoom-64] the player, or the place the view was moved to
+		const DVector2 center = D64_AutomapCenter(Level, cam->InterpolatedAngles(r_viewpoint.TicFrac).Yaw, getDoom64Height());
+		m_x = center.X - m_w / 2;
+		m_y = center.Y - m_h / 2;
+		m_x2 = m_x + m_w;
+		m_y2 = m_y + m_h;
+		return;
+	}
+
 	if (cam != nullptr)
 	{
 		double delta = cam->player ? cam->player->viewz - cam->Z() : cam->GetCameraHeight();
@@ -1593,7 +1671,7 @@ void DAutomap::doFollowPlayer ()
 			// do the parallax parchment scrolling.
 			sx = (ampos.X - f_oldloc.x);
 			sy = (f_oldloc.y - ampos.Y);
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (AM_IsRotating())
 			{
 				rotate(&sx, &sy, cam->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90));
 			}
@@ -1617,6 +1695,7 @@ void DAutomap::Ticker ()
 		return;
 
 	amclock++;
+	if (D64_KexAutomap(Level)) D64_TickAutomap(Level);	// [UZDoom-64]
 }
 
 //=============================================================================
@@ -1805,10 +1884,19 @@ void DAutomap::drawMline (mline_t *ml, const AMColor &color)
 
 	if (clipMline (ml, &fl))
 	{
-		const int x1 = f_x + fl.a.x;
-		const int y1 = f_y + fl.a.y;
-		const int x2 = f_x + fl.b.x;
-		const int y2 = f_y + fl.b.y;
+		double x1 = f_x + fl.a.x;
+		double y1 = f_y + fl.a.y;
+		double x2 = f_x + fl.b.x;
+		double y2 = f_y + fl.b.y;
+		if (D64_KexAutomap(Level))
+		{
+			// [UZDoom-64] not rounded to whole pixels: the map turns smoothly
+			const FVector2 a = mapToScreen(ml->a.x, ml->a.y), b = mapToScreen(ml->b.x, ml->b.y);
+			x1 = a.X;
+			y1 = a.Y;
+			x2 = b.X;
+			y2 = b.Y;
+		}
 
 		const int thickness = (am_linethickness > 0) ? am_linethickness : line_thickness_scaled;
 
@@ -1918,7 +2006,7 @@ void DAutomap::drawGrid (int color)
 		ml.b.x = x;
 		ml.a.y = miny - exty;
 		ml.b.y = ml.a.y + minlen;
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (AM_IsRotating())
 		{
 			rotatePoint (&ml.a.x, &ml.a.y);
 			rotatePoint (&ml.b.x, &ml.b.y);
@@ -1941,7 +2029,7 @@ void DAutomap::drawGrid (int color)
 		ml.b.x = ml.a.x + minlen;
 		ml.a.y = y;
 		ml.b.y = y;
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (AM_IsRotating())
 		{
 			rotatePoint (&ml.a.x, &ml.a.y);
 			rotatePoint (&ml.b.x, &ml.b.y);
@@ -2122,7 +2210,7 @@ void DAutomap::drawSubsectors()
 		{
 			mpoint_t pt = { sub->firstline[j].v1->fX(),
 							sub->firstline[j].v1->fY() };
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (AM_IsRotating())
 			{
 				rotatePoint(&pt.x, &pt.y);
 			}
@@ -2152,6 +2240,19 @@ void DAutomap::drawSubsectors()
 
 			scalex = sec->GetXScale(sector_t::floor);
 			scaley = sec->GetYScale(sector_t::floor);
+
+			if (Level->maptype == MAPTYPE_DOOM64)
+			{
+				// [UZDoom-64] a texture covers 64 units whatever its size, and has the colour of the floor
+				auto doom64tex = TexMan.GetGameTexture(maptex);
+				if (doom64tex != nullptr && doom64tex->isValid())
+				{
+					scalex *= doom64tex->GetDisplayWidth() / 64.;
+					scaley *= doom64tex->GetDisplayHeight() / 64.;
+				}
+				colormap.LightColor = sec->SpecialColors[sector_t::floor];
+				floorlight = 255;
+			}
 
 			if (sec->e->XFloor.ffloors.Size())
 			{
@@ -2226,7 +2327,7 @@ void DAutomap::drawSubsectors()
 				rotate(&originpt.x, &originpt.y, rotation);
 			}
 			// Apply the automap's rotation to the texture origin.
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (AM_IsRotating())
 			{
 				rotation = rotation + DAngle::fromDeg(90.) - players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 				rotatePoint(&originpt.x, &originpt.y);
@@ -2365,7 +2466,7 @@ void DAutomap::drawSeg(seg_t *seg, const AMColor &color)
 	l.b.x = seg->v2->fX();
 	l.b.y = seg->v2->fY();
 
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (AM_IsRotating())
 	{
 		rotatePoint (&l.a.x, &l.a.y);
 		rotatePoint (&l.b.x, &l.b.y);
@@ -2381,7 +2482,7 @@ void DAutomap::drawPolySeg(FPolySeg *seg, const AMColor &color)
 	l.b.x = seg->v2.pos.X;
 	l.b.y = seg->v2.pos.Y;
 
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (AM_IsRotating())
 	{
 		rotatePoint (&l.a.x, &l.a.y);
 		rotatePoint (&l.b.x, &l.b.y);
@@ -2683,7 +2784,7 @@ void DAutomap::drawWalls (bool allmap)
 			l.b.x = (line.v2->fX() + offset.X);
 			l.b.y = (line.v2->fY() + offset.Y);
 
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (AM_IsRotating())
 			{
 				rotatePoint(&l.a.x, &l.a.y);
 				rotatePoint(&l.b.x, &l.b.y);
@@ -2914,7 +3015,7 @@ void DAutomap::drawPlayers ()
 		DVector2 pos = players[consoleplayer].mo->InterpolatedPosition(r_viewpoint.TicFrac).XY();
 		pt.x = pos.X;
 		pt.y = pos.Y;
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (AM_IsRotating())
 		{
 			angle = DAngle::fromDeg(90.);
 			rotatePoint (&pt.x, &pt.y);
@@ -2982,7 +3083,7 @@ void DAutomap::drawPlayers ()
 
 			angle = p->mo->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (AM_IsRotating())
 			{
 				rotatePoint (&pt.x, &pt.y);
 				angle -= players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90.);
@@ -3023,7 +3124,7 @@ void DAutomap::drawKeys ()
 
 		angle = key->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (AM_IsRotating())
 		{
 			rotatePoint (&p.x, &p.y);
 			angle += -players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw + DAngle::fromDeg(90.);
@@ -3113,7 +3214,7 @@ void DAutomap::drawThings (bool allmap)
 						frame = &SpriteFrames[spriteIndex];
 						DAngle angle = DAngle::fromDeg(270.) - t->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - t->SpriteRotation;
 						if (frame->Texture[0] != frame->Texture[1]) angle += DAngle::fromDeg(180. / 16);
-						if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+						if (AM_IsRotating())
 						{
 							angle += players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90.);
 						}
@@ -3139,7 +3240,7 @@ void DAutomap::drawThings (bool allmap)
 			drawTriangle:
 					angle = t->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 
-					if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+					if (AM_IsRotating())
 					{
 						rotatePoint (&p.x, &p.y);
 						angle += -players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw + DAngle::fromDeg(90.);
@@ -3228,7 +3329,7 @@ void DAutomap::DrawMarker (FGameTexture *tex, double x, double y, int yadjust,
 		flip = !flip;
 		xscale = -xscale;
 	}
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (AM_IsRotating())
 	{
 		rotatePoint (&x, &y);
 	}
@@ -3279,7 +3380,7 @@ void DAutomap::drawMarks ()
 				double x = markpoints[i].x;
 				double y = markpoints[i].y;
 
-				if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+				if (AM_IsRotating())
 				{
 					rotatePoint (&x, &y);
 				}
@@ -3380,6 +3481,146 @@ void DAutomap::drawCrosshair (const AMColor &color)
 
 //=============================================================================
 //
+// [UZDoom-64] The automap of the Kex engine (rules in d64_automap.cpp)
+//
+//=============================================================================
+
+FVector2 DAutomap::mapToScreen(double x, double y)
+{
+	return FVector2(float(f_x + (x - m_x) * scale_mtof), float(f_y + f_h - (y - m_y) * scale_mtof));
+}
+
+void DAutomap::drawDoom64Floors()
+{
+	TArray<FVector4> corners;
+	TArray<unsigned> indices;
+
+	for (auto &sub : Level->Doom64Subsectors)
+	{
+		if (!D64_AutomapShowsFloor(Level, sub, am_cheat != 0)) continue;
+		const sector_t &sec = Level->sectors[sub.sector];
+		const FTextureID texid = sec.GetTexture(sector_t::floor);
+		if (!texid.isValid() || texid == skyflatnum) continue;
+
+		// A texture covers 64 units, whatever its size, and does not scroll here.
+		const DVector2 *outline = &Level->Doom64Outlines[sub.firstpoint];
+		const double tx = floor(outline[0].X / 64), ty = floor(outline[0].Y / 64);
+		FVector2 low(FLT_MAX, FLT_MAX), high(-FLT_MAX, -FLT_MAX);
+		corners.Resize(sub.numpoints);
+		for (unsigned i = 0; i < sub.numpoints; i++)
+		{
+			double x = outline[i].X, y = outline[i].Y;
+			rotatePoint(&x, &y);
+			const FVector2 pos = mapToScreen(x, y);
+			corners[i] = FVector4(pos.X, pos.Y, float(outline[i].X / 64 - tx), float(ty - outline[i].Y / 64));
+			low.X = min(low.X, pos.X);
+			low.Y = min(low.Y, pos.Y);
+			high.X = max(high.X, pos.X);
+			high.Y = max(high.Y, pos.Y);
+		}
+		if (high.X < f_x || high.Y < f_y || low.X > f_x + f_w || low.Y > f_y + f_h) continue;
+
+		indices.Clear();
+		for (unsigned i = 2; i < sub.numpoints; i++)
+		{
+			indices.Push(0);
+			indices.Push(i - 1);
+			indices.Push(i);
+		}
+		PalEntry color = sec.SpecialColors[sector_t::floor];
+		color.a = 255;
+		twod->AddPoly(TexMan.GetGameTexture(texid, true), corners.Data(), corners.Size(), indices.Data(), indices.Size(), NO_TRANSLATION,
+			color, LegacyRenderStyles[STYLE_Translucent], nullptr, d64_filtering ? F2DDrawer::DTF_D64Filter : 0);
+	}
+}
+
+void DAutomap::drawDoom64Walls(bool allmap)
+{
+	PalEntry color;
+	for (auto &line : Level->lines)
+	{
+		if (!D64_AutomapLineColor(Level, line, am_cheat != 0, allmap, am_showallenabled, color)) continue;
+
+		mline_t l = { { line.v1->fX(), line.v1->fY() }, { line.v2->fX(), line.v2->fY() } };
+		rotatePoint(&l.a.x, &l.a.y);
+		rotatePoint(&l.b.x, &l.b.y);
+		if (viewactive) color = D64_AutomapBrightColor(color);
+		drawMline(&l, AMColor(color.d));
+	}
+}
+
+// A triangle of 32 units that points to 'angle', filled over the floors.
+void DAutomap::drawDoom64Triangle(double x, double y, DAngle angle, PalEntry color)
+{
+	mpoint_t tips[3];
+	for (int i = 0; i < 3; i++)
+	{
+		const DVector2 corner = (angle + DAngle::fromDeg(i == 0 ? 0. : i == 1 ? 225. : 135.)).ToVector(32);
+		tips[i] = { x + corner.X, y + corner.Y };
+		rotatePoint(&tips[i].x, &tips[i].y);
+	}
+
+	if (D64_AutomapShowsLines())
+	{
+		if (viewactive) color = D64_AutomapBrightColor(color);
+		for (int i = 0; i < 3; i++)
+		{
+			mline_t l = { tips[i], tips[(i + 1) % 3] };
+			drawMline(&l, AMColor(color.d));
+		}
+		return;
+	}
+
+	FVector4 corners[3];
+	for (int i = 0; i < 3; i++)
+	{
+		const FVector2 pos = mapToScreen(tips[i].x, tips[i].y);
+		corners[i] = FVector4(pos.X, pos.Y, 0, 0);
+	}
+	const unsigned indices[] = { 0, 1, 2 };
+	color.a = 255;
+	twod->AddPoly(TexMan.GetGameTexture(TexMan.GetWhiteTexture()), corners, 3, indices, 3, NO_TRANSLATION,
+		color, LegacyRenderStyles[STYLE_Translucent], nullptr);
+}
+
+void DAutomap::drawDoom64Things()
+{
+	const double ticfrac = r_viewpoint.TicFrac;
+	player_t *player = D64_AutomapPlayer();
+	if (player != nullptr)
+	{
+		const DVector3 pos = player->mo->InterpolatedPosition(ticfrac);
+		drawDoom64Triangle(pos.X, pos.Y, player->mo->InterpolatedAngles(ticfrac).Yaw, D64_AutomapPlayerColor(player));
+	}
+
+	// The other players, which the Kex engine does not have.
+	for (int i = 0; i < MAXPLAYERS && multiplayer; i++)
+	{
+		player_t *other = &players[i];
+		if (!playeringame[i] || other == player || other->mo == nullptr || (dmflags2 & DF2_NO_AUTOMAP_ALLIES)) continue;
+		if (deathmatch && !demoplayback && !other->mo->IsTeammate(players[consoleplayer].mo)) continue;
+
+		float h, s, v, r, g, b;
+		D_GetPlayerColor(i, &h, &s, &v, nullptr);
+		HSVtoRGB(&r, &g, &b, h, s, v);
+		const DVector3 pos = other->mo->InterpolatedPosition(ticfrac);
+		drawDoom64Triangle(pos.X, pos.Y, other->mo->InterpolatedAngles(ticfrac).Yaw,
+			PalEntry(255, clamp(int(r * 255.f), 0, 255), clamp(int(g * 255.f), 0, 255), clamp(int(b * 255.f), 0, 255)));
+	}
+
+	if (am_cheat < 2 || am_cheat == 4) return;
+	auto it = Level->GetThinkerIterator<AActor>();
+	while (AActor *thing = it.Next())
+	{
+		PalEntry color;
+		if (!D64_AutomapThingColor(thing, color)) continue;
+		const DVector3 pos = thing->InterpolatedPosition(ticfrac);
+		drawDoom64Triangle(pos.X, pos.Y, thing->InterpolatedAngles(ticfrac).Yaw, color);
+	}
+}
+
+//=============================================================================
+//
 //
 //
 //=============================================================================
@@ -3438,7 +3679,8 @@ void DAutomap::Drawer (int bottom)
 		f_w = twod->GetWidth ();
 		f_h = bottom;
 
-		clearFB(AMColors[AMColors.Background]);
+		if (D64_KexAutomap(Level)) ClearRect(twod, 0, 0, f_w, f_h, -1, 0xff000000);	// [UZDoom-64]
+		else clearFB(AMColors[AMColors.Background]);
 	}
 	else
 	{
@@ -3449,8 +3691,24 @@ void DAutomap::Drawer (int bottom)
 	}
 	activateNewScale();
 
+	if (D64_KexAutomap(Level))
+	{
+		// [UZDoom-64] the automap of the Kex engine
+		if (!D64_AutomapShowsLines()) drawDoom64Floors();
+		if (am_showgrid) drawGrid(AMColors.GridColor);
+		if (D64_AutomapShowsLines()) drawDoom64Walls(allmap);
+		drawDoom64Things();
+		drawAuthorMarkers();
+		drawMarks();
+		if (!viewactive) D64_DrawDisplayBrightness(twod, &players[consoleplayer]);
+		LastMS = ms;
+		return;
+	}
+
 	if ((am_textured && !viewactive) || (AMColors.isValid(AMColors.SectorFillColor) && AMColors.fillAlpha > 0.0))
 		drawSubsectors();
+	if (am_textured && !viewactive && Level->maptype == MAPTYPE_DOOM64)
+		D64_DrawDisplayBrightness(twod, &players[consoleplayer]);	// [UZDoom-64] as bright as the floors of the 3D view
 
 	if (am_showgrid)
 		drawGrid(AMColors.GridColor);
@@ -3511,6 +3769,13 @@ void DAutomap::Serialize(FSerializer &arc)
 		("mapback", mapback)
 		("level", Level);
 
+	if (D64_KexAutomap(Level))
+	{
+		// [UZDoom-64] The zoom as a height, for any size of the window. Older games do not have it.
+		double height = arc.isReading() ? D64_AM_HEIGHT : getDoom64Height();
+		arc("doom64height", height);
+		if (arc.isReading()) setDoom64Height(height);
+	}
 }
 
 //=============================================================================
@@ -3602,6 +3867,11 @@ void AM_ToggleMap()
 	if (!primaryLevel || !primaryLevel->automap)
 		return;
 
+	// [UZDoom-64] The automap of the Kex engine only listens to a living player.
+	const bool doom64 = D64_KexAutomap(primaryLevel);
+	if (doom64 && players[consoleplayer].playerstate != PST_LIVE)
+		return;
+
 	if (!automapactive)
 	{
 		// Reset AM buttons
@@ -3612,6 +3882,7 @@ void AM_ToggleMap()
 		buttonMap.ClearButton(Button_AM_ZoomIn);
 		buttonMap.ClearButton(Button_AM_ZoomOut);
 
+		if (doom64) D64_OpenAutomap();
 		primaryLevel->automap->startDisplay();
 		automapactive = true;
 		viewactive = (am_overlay != 0.f);
@@ -3622,7 +3893,7 @@ void AM_ToggleMap()
 		{
 			viewactive = false;
 		}
-		else
+		else if (!doom64 || viewactive || !D64_NextAutomapView())	// [UZDoom-64] the floors, then the lines
 		{
 			AM_Stop();
 		}

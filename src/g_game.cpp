@@ -81,6 +81,7 @@
 #include "version.h"
 #include "vm.h"
 #include "wi_stuff.h"
+#include "d64_automap.h"
 #include "d64_random.h"
 
 // MACROS ------------------------------------------------------------------
@@ -960,6 +961,7 @@ void G_AddViewPitch (int look, bool mouse)
 		return;
 	}
 	look = LookAdjust(look);
+	if (D64_AutomapLook(0, look)) return;	// [UZDoom-64] moves the view of the DOOM 64 automap
 	if (!primaryLevel->IsFreelookAllowed())
 	{
 		LocalViewPitch = 0;
@@ -1002,6 +1004,7 @@ void G_AddViewAngle (int yaw, bool mouse)
 
 	}
 	yaw = LookAdjust(yaw);
+	if (D64_AutomapLook(yaw, 0)) return;	// [UZDoom-64] moves the view of the DOOM 64 automap
 	LocalViewAngle -= yaw;
 	if (yaw != 0)
 	{

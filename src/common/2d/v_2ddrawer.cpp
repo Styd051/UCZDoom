@@ -789,7 +789,7 @@ void F2DDrawer::AddPoly(FGameTexture *texture, FVector2 *points, int npoints,
 //
 //==========================================================================
 
-void F2DDrawer::AddPoly(FGameTexture* img, FVector4* vt, size_t vtcount, const unsigned int* ind, size_t idxcount, FTranslationID translation, PalEntry color, FRenderStyle style, const IntRect* clip)
+void F2DDrawer::AddPoly(FGameTexture* img, FVector4* vt, size_t vtcount, const unsigned int* ind, size_t idxcount, FTranslationID translation, PalEntry color, FRenderStyle style, const IntRect* clip, uint8_t extraflags)
 {
 	RenderCommand dg;
 
@@ -811,7 +811,7 @@ void F2DDrawer::AddPoly(FGameTexture* img, FVector4* vt, size_t vtcount, const u
 	dg.mVertIndex = (int)mVertices.Reserve(vtcount);
 	dg.mRenderStyle = LegacyRenderStyles[STYLE_Translucent];
 	dg.mIndexIndex = mIndices.Size();
-	dg.mFlags |= DTF_Wrap;
+	dg.mFlags |= DTF_Wrap | extraflags;
 	auto ptr = &mVertices[dg.mVertIndex];
 
 	for (size_t i=0;i<vtcount;i++)

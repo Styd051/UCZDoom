@@ -157,6 +157,12 @@ FVector2 D64_GetQuakeWeaponOffset(const player_t *player)
 	return FVector2(float(D64QuakeAngle >> 24), float(D64QuakeHeight >> 16));
 }
 
+// The automap (Kex engine 140136ed0) moves by the angle >> 7 and the height, taken as map units.
+DVector2 D64_GetQuakeMapOffset()
+{
+	return DVector2((D64QuakeAngle >> 7) / 65536., D64QuakeHeight / 65536.);
+}
+
 //==========================================================================
 //
 // Cameras
@@ -438,4 +444,19 @@ bool D64_SetMovingCamera(FLevelLocals *Level, AActor *activator, int tag)
 	mo->SetOrigin(DVector3(view->X(), view->Y(), mo->Z()), false);
 	D64_SetView(player, mo);
 	return true;
+}
+
+//==========================================================================
+//
+// D64_ViewAngle
+//
+// Kex engine 140189330: half a radian is added to the field of view up and
+// down, and the angle to the side is cut to whole degrees: 65 at 16:9.
+//
+//==========================================================================
+
+double D64_ViewAngle(double fov, double aspect)
+{
+	const double vertical = round(2 * g_atan(g_tan(fov * M_PI / 360) * 0.75) * 180 / M_PI);
+	return floor(g_atan(g_tan((vertical * M_PI / 180 + 0.5) * 0.5) * aspect) * 180 / M_PI);
 }

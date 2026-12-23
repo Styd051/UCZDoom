@@ -917,6 +917,7 @@ set (PCH_SOURCES
 	maploader/compatibility.cpp
 	maploader/postprocessor.cpp
 	maploader/doom64.cpp
+	playsim/doom64/d64_automap.cpp
 	playsim/doom64/d64_checkmaps.cpp
 	playsim/doom64/d64_colors.cpp
 	playsim/doom64/d64_copies.cpp

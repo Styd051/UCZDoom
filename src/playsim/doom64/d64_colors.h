@@ -49,6 +49,7 @@ PalEntry D64_FlashColor(player_t *player);
 void D64_DrawFlash(F2DDrawer *drawer, player_t *player);
 
 // Brightens the 3D view like the Kex engine's display brightness setting.
-// Called once the view is drawn, before the status bar, automap and menus.
+// Called once the view is drawn, before the status bar, automap and menus, and
+// once the automap of DOOM 64 is drawn over it.
 // Left out while the console player's invulnerability flash is shown, as in Kex.
 void D64_DrawDisplayBrightness(F2DDrawer *drawer, player_t *player);

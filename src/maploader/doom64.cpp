@@ -71,6 +71,21 @@ struct mapsector64_t
 	uint16_t flags;
 };
 
+struct mapsubsector64_t
+{
+	uint16_t numsegs;
+	uint16_t firstseg;
+};
+
+struct mapseg64_t
+{
+	uint16_t v1, v2;
+	int16_t angle;
+	uint16_t linedef;
+	int16_t side;
+	int16_t offset;
+};
+
 struct mapsidedef64_t
 {
 	int16_t textureoffset;
@@ -607,6 +622,68 @@ void MapLoader::LoadDoom64Macros(MapData *map)
 
 //===========================================================================
 //
+// MapLoader :: LoadDoom64Subsectors
+//
+// The subsectors of the map's own nodes, whose floors the automap of the Kex
+// engine shows. The game and the renderer use the nodes UZDoom builds. LEAFS
+// gives the outline of each subsector: a count, then vertices and segs.
+//
+//===========================================================================
+
+void MapLoader::LoadDoom64Subsectors(MapData *map)
+{
+	Level->Doom64Subsectors.Clear();
+	Level->Doom64Outlines.Clear();
+
+	auto ssdata = map->Read(ML_SSECTORS);
+	auto segdata = map->Read(ML_SEGS);
+	auto leafdata = map->Read(ML_LEAFS);
+	auto subs = (const mapsubsector64_t *)ssdata.Data();
+	auto segs = (const mapseg64_t *)segdata.Data();
+	auto leafs = (const uint16_t *)leafdata.Data();
+	const unsigned numsubs = ssdata.Size() / sizeof(mapsubsector64_t);
+	const unsigned numsegs = segdata.Size() / sizeof(mapseg64_t);
+	const unsigned leafsize = leafdata.Size() / sizeof(uint16_t);
+
+	// The loader leaves out the lines of length 0.
+	TArray<int> newlines(map->Size(ML_LINEDEFS) / sizeof(maplinedef64_t), true);
+	for (auto &line : newlines) line = -1;
+	for (unsigned i = 0; i < linemap.Size(); i++) newlines[linemap[i]] = i;
+
+	unsigned pos = 0;
+	for (unsigned i = 0; i < numsubs; i++)
+	{
+		const unsigned count = pos < leafsize ? (uint16_t)LittleShort(leafs[pos]) : 0xffff;
+		pos++;
+		if (count * 2 > leafsize - min(pos, leafsize))
+		{
+			Printf("LEAFS ends before the outline of subsector %u: the automap shows no floor from there\n", i);
+			return;
+		}
+
+		const unsigned first = (uint16_t)LittleShort(subs[i].firstseg);
+		const unsigned linenum = first < numsegs ? (uint16_t)LittleShort(segs[first].linedef) : 0xffff;
+		const int line = linenum < newlines.Size() ? newlines[linenum] : -1;
+		if (count >= 3 && line >= 0)
+		{
+			const sector_t *sector = LittleShort(segs[first].side) ? Level->lines[line].backsector : Level->lines[line].frontsector;
+			const unsigned firstpoint = Level->Doom64Outlines.Size();
+			bool valid = sector != nullptr;
+			for (unsigned j = 0; j < count && valid; j++)
+			{
+				const unsigned vertex = (uint16_t)LittleShort(leafs[pos + j * 2]);
+				valid = vertex < Level->vertexes.Size();
+				if (valid) Level->Doom64Outlines.Push(Level->vertexes[vertex].fPos());
+			}
+			if (valid) Level->Doom64Subsectors.Push({ sector->sectornum, line, firstpoint, count });
+			else Level->Doom64Outlines.Clamp(firstpoint);
+		}
+		pos += count * 2;
+	}
+}
+
+//===========================================================================
+//
 // MapLoader :: LoadDoom64Map
 //
 // Called by LoadLevel instead of the Doom format loaders. The DOOM 64 nodes
@@ -628,6 +705,7 @@ void MapLoader::LoadDoom64Map(MapData *map)
 	D64_StartFadeIn(Level);		// the light comes up from black (replaced by the saved state when loading a game)
 	D64_SpawnScrollers(Level);	// scrolling walls, floors and ceilings (idem)
 	TexAnim.ResetDoom64Animations();	// the texture animations start over, also when loading a game (Kex 14017a470)
+	LoadDoom64Subsectors(map);
 	const int retained = LoadDoom64Things(map);
 	Level->Doom64KeySkulls = D64_FindKeySkulls(MapThingsConverted, Level->Doom64HeldThings);
 	ForceNodeBuild = true;

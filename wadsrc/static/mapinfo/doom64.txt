@@ -95,6 +95,33 @@ gameinfo
 	normsidemove = 0x1C, 0x2C
 }
 
+// Colours of UZDoom's own automap on the DOOM 64 maps (d64_automap 0): those of the Kex engine, as
+// its display brightness makes them (twice as bright). Its automap is in d64_automap.cpp.
+automap
+{
+	base = "Doom"
+	showlocks = false
+	background = "00 00 00"
+	yourcolor = "00 ff 00"
+	wallcolor = "ff 00 00"
+	twosidedwallcolor = "ff b8 60"
+	floordiffwallcolor = "ff b8 60"
+	ceilingdiffwallcolor = "ff b8 60"
+	extrafloorwallcolor = "ff b8 60"
+	specialwallcolor = "ff ff 00"
+	secretwallcolor = "ff 00 00"
+	lockedcolor = "ff ff 00"
+	intrateleportcolor = "ff ff 00"
+	interteleportcolor = "ff ff 00"
+	notseencolor = "ff ff ff"
+	thingcolor = "66 e6 ff"
+	thingcolor_item = "66 e6 ff"
+	thingcolor_countitem = "66 e6 ff"
+	thingcolor_monster = "ff 00 00"
+	thingcolor_nocountmonster = "ff 00 00"
+	thingcolor_friend = "66 e6 ff"
+}
+
 // Map defaults (they also apply to the maps of the Kex MAPINFO).
 // - DOOM 64 has square pixels: no 1.2 vertical stretch like Doom's 320x200 screen. The Kex engine
 //   renders with a 74-degree vertical field of view (r_fov), which is UZDoom's 90-degree view at 4:3

@@ -38,6 +38,11 @@ bool D64_ViewFromCamera(const player_t *player);
 // Special 225: the view shakes for 'tics' tics (true: it always succeeds).
 bool D64_StartQuake(FLevelLocals *Level, int tics);
 
+// How far to each side of the view, in degrees, the Kex engine walks through
+// the map to draw it: more than what is seen, which decides what the automap
+// shows. 'fov' is UZDoom's (90 is the 74 degrees up and down of Kex).
+double D64_ViewAngle(double fov, double aspect);
+
 // What the quake adds to the view now: an angle and a height (both 0 when
 // no quake runs). Used by R_SetupFrame.
 void D64_GetQuakeViewOffsets(DAngle &yaw, double &z);
@@ -45,3 +50,6 @@ void D64_GetQuakeViewOffsets(DAngle &yaw, double &z);
 // What the quake adds to the position of the weapon of a player standing on
 // the floor, in the weapon's 320 x 240 frame. Used by the weapon renderer.
 FVector2 D64_GetQuakeWeaponOffset(const player_t *player);
+
+// What the quake adds to the place of the player on the automap.
+DVector2 D64_GetQuakeMapOffset();

@@ -140,6 +140,17 @@ public:
 		SafeAddClipRange(AngleToPseudo(startangle), AngleToPseudo(endangle));
 	}
 
+	// [UZDoom-64] What is behind the view: further than 'side' to each side, and than 'doom64' too, the
+	// angle of the Kex engine (D64_ViewAngle), which decides what the automap of DOOM 64 shows. That
+	// engine compares the pseudo angles of the points to true angles of the view (140189330, 140181c30).
+	void SafeAddClipRangeDoom64(angle_t yaw, angle_t side, angle_t doom64)
+	{
+		const angle_t middle = AngleToPseudo(yaw);
+		const angle_t left = max(yaw + doom64 - middle, AngleToPseudo(yaw + side) - middle);
+		const angle_t right = max(middle - (yaw - doom64), middle - AngleToPseudo(yaw - side));
+		SafeAddClipRange(middle + left, middle - right);
+	}
+
 	void SafeAddClipRangeDegPitches(double startpitch, double endpitch)
 	{
 		SafeAddClipRange(PitchToPseudo(startpitch), PitchToPseudo(endpitch));
