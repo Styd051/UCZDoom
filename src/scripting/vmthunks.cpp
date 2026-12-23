@@ -41,6 +41,7 @@
 #include "a_weapons.h"
 #include "d_player.h"
 #include "p_setup.h"
+#include "p_tick.h"
 #include "am_map.h"
 #include "v_video.h"
 #include "gi.h"
@@ -505,7 +506,7 @@ int WorldPaused(bool checkLag)
 	if (netgame || gamestate != GS_LEVEL)
 		return false;
 
-	return pauseext || menuactive == MENU_On || ConsoleState == c_down || ConsoleState == c_falling;
+	return pauseext || menuactive == MENU_On || P_ConsolePauses();	// [UZDoom-64]
 }
 
 DEFINE_ACTION_FUNCTION_NATIVE(FLevelLocals, WorldPaused, WorldPaused)

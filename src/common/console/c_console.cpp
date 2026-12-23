@@ -105,6 +105,7 @@ bool		cursoron = false;
 int			ConBottom, ConScroll, RowAdjust;
 uint64_t	CursorTicker;
 uint8_t		ConsoleState = c_up;
+bool		C_DelayCommands;	// [UZDoom-64] the commands typed wait for the end of a transition of DOOM 64
 
 DEFINE_GLOBAL(ConsoleState)
 
@@ -1081,7 +1082,8 @@ static bool C_HandleKey (event_t *ev, FCommandBuffer &buffer)
 			}
 			HistPos = NULL;
 			buffer.SetString("");
-			AddCommandString(bufferText.GetChars());
+			if (C_DelayCommands && bufferText.Len() != 0) AddCommandString(FStringf("wait 1;%s", bufferText.GetChars()).GetChars());	// [UZDoom-64]
+			else AddCommandString(bufferText.GetChars());
 			TabbedLast = false;
 			TabbedList = false;
 			break;

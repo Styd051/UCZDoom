@@ -106,6 +106,7 @@ public:
 		DTF_Burn = 4,
 		DTF_Indexed = 8,
 		DTF_D64Filter = 16,	// [UZDoom-64] 3-point filter of the N64, for the floors of the DOOM 64 automap
+		DTF_Linear = 32,	// [UZDoom-64] linear filter whatever the options, for the transitions of DOOM 64
 	};
 
 

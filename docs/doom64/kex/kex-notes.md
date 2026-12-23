@@ -2647,7 +2647,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - **Doom64EX** : option `r_wipe` (`WIPE_MeltScreen`, `WIPE_FadeScreen`).
 - **DZDoom** : `MapWipe Melt64` (`gl_wipe.cpp`, LGPL).
 - **CE** : shader de post-traitement facultatif.
-- Fait partie de l'étape 6.4a.
+- Faites à l'étape 6.4a : voir « Étape 6.4a dans UZDoom-64 ».
 
 ### Comparaison
 
@@ -3487,10 +3487,10 @@ sont celles des fiches de l'exécutable.
 ### Fin de carte
 - **Transitions** (RE : les mêmes ; la note de la phase 5, qui disait « aucune », était fausse). Chaque fois qu'on quitte une
   carte : « fonte » (`14019d5c0`), l'image glisse vers le bas en se teintant de rouge pendant 80 tics, puis fondu au noir de
-  26 tics (− 10 par tic). Tous les autres changements d'écran : le fondu seul.
+  26 tics (− 10 par tic). Tous les autres changements d'écran, partie chargée comprise : le fondu seul. Détail : « Étape 6.4a ».
   - Le tic de l'écran rend 3 pour la fonte, 2 pour le fondu (`14013a1d0`). 3 vient de la fin de carte (`14017f330`), de la reprise
-    après la mort (`14017f4c0`), du retour au menu principal (`14014acd0`) et du choix d'une carte dans « Features »
-    (`14014f8c0`).
+    après la mort ou de « Restart Level » (`14014ad20`, `14017f4c0`), du retour au menu principal (`14014acd0`) et du choix d'une
+    carte dans « Features » (`14014f8c0`).
   - Vu sur les vidéos du 22/12/2026 : au début d'une partie, le menu disparaît d'un coup, l'image du titre reprend sa pleine
     lumière, puis s'éteint ; au retour au menu principal, fonte de 80 tics puis fondu de 26 ; la santé et l'arme fondent avec l'image.
 - **Statistiques** : fond EVIL ; carte finie et « Finished » en y 20 et 36, blanc ; Kills, Items, Secrets et Time en
@@ -3647,6 +3647,55 @@ ceux qu'UZDoom reconstruit. `Clipper::SafeAddClipRangeDoom64` élargit le parcou
   objets aussi. `am_showtriggerlines` remplace `am_showcrosslines`.
 - Les touches pour tourner déplacent aussi la vue (Kex : la souris et le stick seulement).
 - « Map Everything » dans le menu Features : étape 6.6b.
+
+### Étape 6.4a dans UZDoom-64 : les transitions (23/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Fonte | 80 tics, opacité 16 / 255 ; le haut descend de 0 à 20 lignes, le bas de 0 à 40 ; rouge + 1 | 79 images, 22 / 255, 0 à 40 lignes partout, rouge + 15 dans la copie (environ + 1,3) | 80 tics, 16 / 255, 0 à 40 lignes partout, rouge + 1 | `Melt64` : 80 pas, comme EX, environ 1 pixel réel par pas | shader : coulée et rouge | shader : étirement, 50 % de rouge |
+| Fondu après la fonte | − 10 par tic, 26 tics, la fonte continue | − 8, 32 images, image figée | − 6, 43 tics, figée | − 6, figée | — | + 3 par tic |
+| Fondu seul | − 10 par tic, 26 tics | − 8, 32 images | − 6 ou − 8 | `FadeScreen`, − 8 | fondu enchaîné d'UZDoom | — |
+| Fonte quand | toute carte quittée | toute carte quittée, sauf une démo arrêtée | idem, sauf « warp » rapide ; réglage `r_wipe` | `mapwipe = Melt64` | fin et mort | fin de carte |
+| Partie chargée | fondu seul | sans objet | aucune transition | celle de GZDoom | UZDoom | UZDoom |
+| Moment | avant le chargement, écran noir pendant | idem | idem | après le chargement | pendant la partie | pendant la partie |
+| Musique | arrêtée au début, sauf `continuemusiconexit` (MAP33) | arrêtée au début | idem Kex | GZDoom | UZDoom | UZDoom |
+| Console pendant l'effet | s'ouvre et se ferme, l'effet continue | pas de console | bloquée (`r_wipe.cc` ne lit pas les touches) | bloquée | elle marche (l'effet passe pendant la partie) | idem |
+| Partie, console ouverte | continue | — | continue | pause | pause (UZDoom) | pause (UZDoom) |
+
+**Formule de la fonte** (`14019d5c0` pour une image, `14019d400` pour la copie, `14019da60` pour le tic, `14019d250` au départ). Chaque image est
+faite à partir de la précédente, gardée en 8 bits par couleur :
+- p part de 0 (une image est dessinée avant le premier tic) et gagne 1,5 par tic, jusqu'à 120 ;
+- l'image est redessinée sur elle-même avec une opacité de 16 / 255, à partir de la ligne d = p / 6 (écran de 240 lignes) et sur 240 + d lignes : le
+  rectangle de Kex (`1400961c0`) prend une largeur et une hauteur, pas un coin opposé. Elle est donc aussi étirée, et le bas descend deux fois plus
+  que le haut. La première lecture (une simple descente) ne collait pas à la vidéo : l'image coulait 1,4 fois trop lentement ;
+- puis le rouge gagne 2 × (1 − p / 360), arrondi en dessous : 2 à la première image, 1 ensuite ;
+- à partir du 80ᵉ tic, ce qui est montré est multiplié par 245, 235… 5 / 255 (`14019d090`), mais l'image gardée continue de fondre ; fin au 105ᵉ tic.
+
+**Fondu seul** (`14019ce30`, `14019d090`, `14019d220`) : la dernière image, fixe, multipliée par 255, 245… 5 / 255.
+
+**Quatrième vidéo de l'utilisateur** (1 min 31, 60 images par seconde) : cinq fontes (menu principal deux fois, « Restart Level », mort, fin de MAP01) et
+trois fondus (nouvelle partie, partie chargée, statistiques vers MAP02). La formule rejouée sur trois fontes, de la première image au noir, donne un
+écart moyen de 1,1 niveau sur 255, le bruit de la compression. Hors du dépôt (données de compte lisibles dans la console).
+- La montée de lumière au départ d'une carte n'est pas une transition (« Fondu d'entrée ») : 73 tics mesurés. Sur la partie chargée, 56 : elle reprend où
+  elle en était dans la sauvegarde. UZDoom-64 sauvegarde aussi ce facteur.
+- Titre et statistiques arrivent d'un coup, sans fondu d'entrée.
+
+**Fait** : `d64_wipe.cpp`. `D64_LeaveScreen` est appelée avant que l'écran soit détruit (`G_DoCompleted`, `G_DoWorldDone`, `G_DoNewGame`, `G_InitNew`,
+`G_DoLoadGame`, `D_StartTitle`), pas après le chargement comme les transitions d'UZDoom : la carte suivante et sa musique commencent quand l'écran
+est noir. La dernière image est redessinée sans menu ni console. Entre les statistiques et un texte, le fondu seul (`D64_NextPicture`), comme Kex.
+
+**Console** (cinquième vidéo de l'utilisateur, 15 s, hors du dépôt) : ouverte et fermée cinq fois pendant la fonte de Kex, qui garde son rythme ; elle est
+dessinée par-dessus, pas prise dans l'image. Elle ne met jamais le jeu en pause : au départ de MAP02, la lumière monte derrière elle, et le tic de
+la carte ne s'arrête que pour un menu (`14017f4c0`, `140148b90`). Dans UZDoom-64, la boucle de la transition lit donc les touches et fait bouger la
+console ; les menus ne s'ouvrent pas. Une commande validée pendant l'effet attend sa fin.
+
+**Écarts voulus** :
+- `d64_wipe 0` rend les transitions d'UZDoom (`wipetype`) ; `d64_consolepause 1` rend sa pause quand la console est ouverte.
+- La console garde l'aspect et le glissement de celle d'UZDoom (celle de Kex apparaît d'un coup, sur 68 % de l'écran). Pendant le fondu depuis l'image du
+  titre, où elle prend tout l'écran, sa touche agit à l'arrivée sur la carte.
+- Après une mort, UZDoom reprend la dernière sauvegarde s'il y en a une : la fonte est jouée aussi.
+- Les touches appuyées pendant la fonte ne font pas passer l'écran suivant.
+- Aucune transition en réseau, comme dans UZDoom.
+- Boucle du titre (6.8), statistiques (6.4b), textes et fin (6.5), « Restart Level » (6.6a) : à leurs étapes.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

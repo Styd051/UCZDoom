@@ -478,7 +478,8 @@ void ActivateEndGameMenu()
 		{
 			if (demorecording)
 				G_CheckDemoStatus();
-			D_StartTitle();
+			if (gameinfo.flags & GI_DOOM64) gameaction = ga_titleloop;	// [UZDoom-64] its transition cannot run from a menu
+			else D_StartTitle();
 		}
 	});
 

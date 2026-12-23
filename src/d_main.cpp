@@ -112,6 +112,7 @@
 #include "d64_sprites.h"
 #include "d64_strings.h"
 #include "d64_automap.h"
+#include "d64_wipe.h"
 #include "d64_colors.h"
 #include "d64_skydefs.h"
 #include "types.h"
@@ -1122,7 +1123,8 @@ static void DrawRateStuff()
 	}
 }
 
-static void DrawOverlays()
+// [UZDoom-64] not static: also drawn over the transitions of DOOM 64 (d64_wipe.cpp)
+void D_DrawOverlays()
 {
 	if(menuactive == MENU_GameplayMenu)
 	{ // draw console above gameplay menus
@@ -1304,6 +1306,8 @@ void D_Display ()
 		return;
 	}
 
+	D64_NextPicture();	// [UZDoom-64] DOOM 64 transition between two scenes
+
 	cycle_t cycles;
 
 	cycles.Reset();
@@ -1352,7 +1356,7 @@ void D_Display ()
 	}
 
 	// [RH] Allow temporarily disabling wipes
-	if (netgame || NoWipe || !CanWipe())
+	if (netgame || NoWipe || !CanWipe() || D64_DrawingLastPicture())	// [UZDoom-64]
 	{
 		if (NoWipe > 0) NoWipe--;
 		wipestart = nullptr;
@@ -1575,12 +1579,12 @@ void D_Display ()
 	{
 		if (wipestart != nullptr) wipestart->DecRef();
 		wipestart = nullptr;
-		DrawOverlays();
+		if (!D64_DrawingLastPicture()) D_DrawOverlays();	// [UZDoom-64]
 		End2DAndUpdate ();
 	}
 	else
 	{
-		PerformWipe(wipestart, screen->WipeEndScreen(), wipe_type, false, DrawOverlays);
+		PerformWipe(wipestart, screen->WipeEndScreen(), wipe_type, false, D_DrawOverlays);
 	}
 	cycles.Unclock();
 	FrameCycles = cycles;
@@ -1985,10 +1989,12 @@ void D_DoAdvanceDemo (void)
 
 void D_StartTitle (void)
 {
+	const bool black = D64_LeaveScreen(gamestate == GS_LEVEL, true);	// [UZDoom-64] DOOM 64 transition
 	playedtitlemusic = false;
 	gameaction = ga_nothing;
 	demosequence = -1;
 	D_AdvanceDemo ();
+	if (black) D_DoAdvanceDemo ();	// [UZDoom-64] now: the screen left must not be drawn again
 }
 
 //==========================================================================

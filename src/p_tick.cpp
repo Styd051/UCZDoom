@@ -31,6 +31,8 @@
 #include "events.h"
 #include "actorinlines.h"
 #include "g_game.h"
+#include "gi.h"
+#include "p_tick.h"
 #include "am_map.h"
 #include "i_interface.h"
 #include "d64_mobj.h"
@@ -106,6 +108,22 @@ void P_RunClientSideLogic()
 
 //==========================================================================
 //
+// P_ConsolePauses
+//
+// [UZDoom-64] True if the console is open and pauses the game. That of the
+// Kex engine does not: with DOOM 64, only if asked for.
+//
+//==========================================================================
+
+CVAR(Bool, d64_consolepause, false, CVAR_ARCHIVE)
+
+bool P_ConsolePauses()
+{
+	return (ConsoleState == c_down || ConsoleState == c_falling) && (!(gameinfo.flags & GI_DOOM64) || d64_consolepause);
+}
+
+//==========================================================================
+//
 // P_CheckTickerPaused
 //
 // Returns true if the ticker should be paused. In that case, it also
@@ -120,7 +138,7 @@ bool P_CheckTickerPaused ()
 	if ( !netgame
 		 && gamestate != GS_TITLELEVEL
 		 && ((menuactive != MENU_Off && menuactive != MENU_OnNoPause && menuactive != MENU_GameplayMenu) ||
-			 ConsoleState == c_down || ConsoleState == c_falling)
+			 P_ConsolePauses())	// [UZDoom-64]
 		 && !demoplayback
 		 && !demorecording
 		 && players[consoleplayer].viewz != NO_VALUE

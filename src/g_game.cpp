@@ -82,6 +82,7 @@
 #include "vm.h"
 #include "wi_stuff.h"
 #include "d64_automap.h"
+#include "d64_wipe.h"
 #include "d64_random.h"
 
 // MACROS ------------------------------------------------------------------
@@ -2085,6 +2086,7 @@ void G_DoLoadGame ()
 		demoplayback = false;
 	}
 	hidecon = gameaction == ga_loadgamehidecon;
+	const bool died = gameaction == ga_autoloadgame && gamestate == GS_LEVEL;	// [UZDoom-64]
 	gameaction = ga_nothing;
 
 	std::unique_ptr<FResourceFile> resfile(FResourceFile::OpenResourceFile(savename.GetChars(), true));
@@ -2203,6 +2205,8 @@ void G_DoLoadGame ()
 		return;
 	}
 
+
+	D64_LeaveScreen(died);	// [UZDoom-64] DOOM 64 transition: the melt after a death, else the fade
 
 	// Read intermission data for hubs
 	G_SerializeHub(arc);

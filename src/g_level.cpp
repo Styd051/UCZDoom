@@ -90,6 +90,7 @@
 
 #include "texturemanager.h"
 #include "d64_macros.h"
+#include "d64_wipe.h"
 
 void STAT_StartNewGame(const char *lev);
 void STAT_ChangeLevel(const char *newl, FLevelLocals *Level);
@@ -503,6 +504,7 @@ void G_NewInit ()
 
 void G_DoNewGame (void)
 {
+	D64_LeaveScreen(gamestate == GS_LEVEL);	// [UZDoom-64] DOOM 64 transition, while the players still exist
 	G_NewInit ();
 	playeringame[consoleplayer] = 1;
 	if (d_skill != -1)
@@ -562,6 +564,8 @@ void G_InitNew (const char *mapname, bool bTitleLevel)
 {
 	bool wantFast;
 	unsigned int i;
+
+	if (!savegamerestore) D64_LeaveScreen(gamestate == GS_LEVEL);	// [UZDoom-64] DOOM 64 transition
 
 	// did we have any level before?
 	if (primaryLevel->info != nullptr)
@@ -1118,6 +1122,8 @@ void G_DoCompleted (void)
 		return;
 	}
 
+	D64_LeaveScreen(true, true);	// [UZDoom-64] DOOM 64 transition, of the automap if it is open
+
 	if (automapactive)
 		AM_Stop ();
 
@@ -1606,6 +1612,7 @@ void G_DoMapWarp()
 
 void G_DoWorldDone (void)
 {
+	D64_LeaveScreen(false);	// [UZDoom-64] DOOM 64 transition from the statistics
 	Net_ResetCommands(true);
 	gamestate = GS_LEVEL;
 	if (nextlevel.IsEmpty())

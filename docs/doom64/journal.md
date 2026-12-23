@@ -5221,3 +5221,66 @@ Everything ». Elle confirme le plan. Vidéo et images hors du dépôt (données
 un message pendant que la carte est ouverte, la mort carte ouverte, les artefacts.
 
 - Test de l'utilisateur : validé (« tout semble fonctionner correctement », 23/12/2026) : tout essayé en jeu à côté de Kex, aucun bogue trouvé.
+
+### Étape 6.4a — Transitions, et quatrième vidéo de Kex (23/12/2026)
+
+**But** : en changeant d'écran, UZDoom-64 montrait encore la transition de Doom II, après avoir chargé la carte suivante et lancé sa musique.
+
+**Vidéo de l'utilisateur** (1 min 31, donnée avant l'analyse) : il y voyait deux fondus, un noir au départ des cartes et un rouge quand on les quitte.
+C'est exact, et il y en a un troisième, un fondu au noir simple. Le premier est la lumière de la carte qui monte, faite à l'étape 2.5e. Vidéo et images
+hors du dépôt (données de compte lisibles dans la console).
+
+**Vérifié d'abord** dans les six sources (tableau et formule dans `kex/kex-notes.md`, « Étape 6.4a »). Ma première lecture de la fonte de Kex était
+incomplète : rejouée sur la vidéo, l'image coulait trop lentement. Le code machine a donné la réponse : Kex étire aussi l'image. Avec la formule
+complète, l'écart est de 1,1 niveau sur 255 en moyenne sur trois fontes.
+
+**Fait** :
+- Fonte rouge puis fondu à la fin d'une carte, à la mort, au retour au titre, avec une nouvelle partie ou un changement de carte depuis une carte.
+- Fondu simple du titre vers une partie, au chargement d'une sauvegarde, des statistiques vers un texte ou la carte suivante.
+- L'effet passe avant le chargement, sans menu ni console dans l'image, musique arrêtée (sauf `continuemusiconexit`).
+- `d64_wipe 0` : les transitions d'UZDoom. Commande `d64_transition melt|fade [tic]` pour les tests.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Chaque pixel comparé à la formule aux tics 0, 1, 20, 40, 79, 80, 90 et 104, sur MAP01, MAP02 et MAP24 : écart moyen de 0,75 niveau au plus en Vulkan
+  et OpenGL, 0,4 en GLES ; fondu seul : 0,3. MAP24 au tic 1 seulement : 1 % des points un peu plus sombres, sans doute une lumière qui clignote (cause
+  pas cherchée ; les tics suivants sont justes).
+- Fenêtre filmée : fonte de 2,66 s et fondu de 0,87 s ; sortie du noir de 73 tics, comme dans Kex ; partie chargée qui reprend sa montée de lumière ;
+  sortie de MAP01 avec la carte automatique ouverte ; console ouverte (nette par-dessus la fonte) ; chargement pendant les statistiques ;
+  sauvegarde abîmée (aucun effet) ; `d64_wipe 0`.
+- Retour au titre à côté de la vidéo de Kex, au même endroit et aux mêmes tics : mêmes images.
+- Douze cartes à la suite avec la fonte, en Vulkan et OpenGL : mémoire stable. DOOM64RR MAP24 et MAP52 OK.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Strife, SVE, DOOM 64 CE et Unseen Evil : une image déjà vue avant l'étape ; Doom, Doom II, Heretic et Hexen : bruit habituel (le regard du marine
+    dans la barre d'état, au hasard) ;
+  - sélecteur OK ; `check_mod_names.py` : aucune collision fatale.
+- Trouvé pendant les tests et corrigé : la carte réapparaissait un instant avant le titre ; les statistiques passaient au texte avec la transition d'UZDoom.
+- La musique n'a pas été écoutée : son arrêt et sa reprise viennent du code seul.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : finir une carte, mourir puis recommencer, revenir au titre, charger une partie, avec le son.
+
+- Test de l'utilisateur (23/12/2026), avec le son, à côté de Kex : « tout fonctionne correctement », sauf un point. **La console ne s'ouvrait ni ne se
+  fermait pendant la fonte.** Il l'a filmé dans Kex (15 s, hors du dépôt) : cinq ouvertures et fermetures pendant la fonte, qui garde son rythme.
+
+**Correction (23/12/2026)** :
+- Cause : la transition est une boucle fermée de 3,5 s, qui dessinait la console sans lire les touches. Les transitions d'UZDoom font pareil.
+- La boucle lit maintenant les touches à chaque tic : la console s'ouvre, se ferme et se remplit. Les menus restent fermés, comme dans Kex. Une
+  commande validée pendant l'effet attend sa fin, sinon elle serait perdue au milieu du changement de carte.
+- La vidéo montre aussi que Kex ne met pas la partie en pause quand la console est ouverte ; UZDoom, si. Choix de l'utilisateur : comme Kex, avec le
+  réglage `d64_consolepause` pour rendre la pause d'UZDoom.
+
+**Tests de la correction** :
+- `d64_transition melt console` (la touche de la console tous les 12 tics) filmée en Vulkan, OpenGL et GLES : la console glisse et se referme, la
+  fonte garde son rythme. Les pixels de la fonte sont inchangés. (UZDoom ne ferme pas la console quand sa fenêtre n'est pas active.)
+- Fin de MAP01 : Échap ferme la console en pleine fonte ; `map MAP05` tapé pendant l'effet s'exécute après ; console laissée ouverte jusqu'à MAP02, la
+  lumière monte derrière.
+- 60 tics avec la console ouverte : 60 tics de jeu avec DOOM 64, 0 avec `d64_consolepause 1`, 0 dans Doom II.
+- Pas testé : l'ouverture avec une vraie touche pendant l'effet (une autre fenêtre était au premier plan).
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 identiques au pixel ; les autres jeux : bruit
+  habituel, avec des images déjà vues ; sélecteur et noms des mods OK.
+
+**À tester en jeu par l'utilisateur** : ouvrir et fermer la console pendant la fonte, et en pleine partie (le jeu continue derrière).
+
+- Test de l'utilisateur : validé (« Test OK », 23/12/2026).

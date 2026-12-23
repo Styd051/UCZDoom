@@ -24,6 +24,7 @@
 // Carries out all thinking of monsters and players.
 void P_Ticker (void);
 bool P_CheckTickerPaused ();
+bool P_ConsolePauses();	// [UZDoom-64]
 
 
 #endif

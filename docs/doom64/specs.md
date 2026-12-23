@@ -506,8 +506,10 @@ feu 17).
     lettre, un `0` initial est un mot à lui seul. `5a 2a 00` donne donc (05, 0a, 02) ; un mot qui
     commence par une lettre (`d0`, `ff`) reste entier. Sans effet sur l'IWAD.
   - **Dégradé** des nuages et du feu : les deux couleurs, dans les trois rendus (même correction).
-- **Transition** : RE : « melt » teinté de rouge sur 40 px, puis fondu de 248 à 0 par pas de 8.
-  Kex : aucune transition de fin de carte trouvée (à confirmer en jeu, phase 6).
+- **Transitions** [code machine, vidéo] (étape 6.4a, `d64_wipe.cpp`) : une carte quittée (fin, mort, recommencer, titre, autre carte) coule vers le
+  bas en rougissant pendant 80 tics, puis s'éteint en 26 tics ; tout autre changement d'écran, partie chargée comprise, a le fondu de 26 tics seul.
+  L'effet passe avant le chargement, musique arrêtée. Formule et écarts : `kex/kex-notes.md`, « Étape 6.4a ». `d64_wipe 0` : transitions d'UZDoom.
+- **Console** [code machine, vidéo] (étape 6.4a) : utilisable pendant les transitions ; elle ne met pas la partie en pause (`d64_consolepause 1` : si).
 - **Objets nightmare** [Ghidra] : silhouette verte calculée pixel par pixel (HSV : teinte 0,35556,
   saturation 1, valeur `V^0,816`, alpha = valeur) ; Doom64EX : couleur (64, 255, 0) et mélange
   `SRC_COLOR / ONE_MINUS_SRC_COLOR`. Étape 3.12b : dans le shader (OpenGL, Vulkan, GLES) pour les
