@@ -764,9 +764,13 @@ feu 17).
 - Sorties secrètes : 4 → 29, 12 → 30, 18 → 31, 1 → 32. Écrans de texte entre 8 et 9 et pour ces
   quatre sorties ; pas d'écran de stats vers MAP32 ; carte suivante ≥ 34 → finale (texte, défilement,
   défilé de 15 monstres).
-- Sorties des cartes Kex [données] : 24 → 28, 27 → 1 (124), 29 → 5, 31 → 19, 32 → 2 ; 28 et 39 →
-  99, 30 → 70, 40 → 41 : cartes absentes, donc fin du jeu (Kex `14013e5c0` : texte du cluster puis
-  finale, phase 6) ; 33 (titre) → 34, mais Kex repart sur la boucle de titre (`14017f330`).
+- Sorties des cartes Kex [données] : 24 → 28, 27 → 1 (124), 29 → 5, 30 → 13 (interrupteur de tag 13, special
+  copié par une macro), 31 → 19, 32 → 2 ; 28 et 39 → 99, 40 → 41 : cartes absentes, donc fin du jeu ; 33 (titre) → 34,
+  mais Kex repart sur la boucle de titre (`14017f330`).
+- **Textes de l'histoire et fin** [code machine, vidéo] (étape 6.5a, `doom64_story.zs`, `d64_story.cpp`) : image du cluster sur toute la hauteur, 32 tics
+  d'attente, puis des lignes blanches centrées, une toutes les 43 tics (15 après un appui). Un appui continue ; avec `scrolltextend`, le texte monte
+  pendant 240 tics. Fin du jeu quand la carte suivante n'existe pas : texte de sortie du cluster (MAP28, MAP39), sinon le titre (MAP40).
+  Détail et écarts : `kex/kex-notes.md`, « Étape 6.5a ». `d64_storyscreen 0` : écran d'UZDoom.
 - **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
   ce que Kex fait et pas encore UZDoom-64 (« to do »), ce que Kex ne connaît pas non plus (« unknown
   to the Kex engine ») et des notes (sorties, verrous sans clé dans la carte, numéros d'objets

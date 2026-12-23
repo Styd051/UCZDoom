@@ -90,6 +90,7 @@
 
 #include "texturemanager.h"
 #include "d64_macros.h"
+#include "d64_story.h"
 #include "d64_wipe.h"
 
 void STAT_StartNewGame(const char *lev);
@@ -1089,6 +1090,7 @@ void RunIntermission(level_info_t* fromMap, level_info_t* toMap, DIntermissionCo
 	}
 	VMValue val[3] = { cutscene.runner, intermissionScreen, statusScreen };
 	VMCall(func, val, 3, nullptr, 0);
+	D64_AppendStory(cutscene.runner, statusScreen != nullptr);	// [UZDoom-64]
 
 	if (toMap)
 	{
@@ -1153,7 +1155,8 @@ void G_DoCompleted (void)
 		statusScreen = WI_Start (&staticWmInfo);
 	}
 	bool endgame = strncmp(nextlevel.GetChars(), "enDSeQ", 6) == 0;
-	intermissionScreen = primaryLevel->CreateIntermission();
+	if (!D64_FindStory(primaryLevel, nextlevel.GetChars()))	// [UZDoom-64] the texts and the end of DOOM 64
+		intermissionScreen = primaryLevel->CreateIntermission();
 	auto nextinfo = !playinter || endgame? nullptr : FindLevelInfo(nextlevel.GetChars(), false);
 	RunIntermission(primaryLevel->info, nextinfo, intermissionScreen, statusScreen, endgame, [=](bool)
 	{

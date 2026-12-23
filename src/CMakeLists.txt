@@ -935,6 +935,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_sky.cpp
 	playsim/doom64/d64_specials.cpp
 	playsim/doom64/d64_statscreen.cpp
+	playsim/doom64/d64_story.cpp
 	playsim/doom64/d64_switches.cpp
 	playsim/doom64/d64_things.cpp
 	playsim/doom64/d64_view.cpp

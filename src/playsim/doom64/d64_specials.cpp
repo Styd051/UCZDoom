@@ -305,7 +305,8 @@ public:
 		const level_info_t *info = FindLevelByNum(m_Map);
 		if (info == nullptr)
 		{
-			Printf("DOOM 64: no map number %d to go to.\n", m_Map);
+			DPrintf(DMSG_NOTIFY, "DOOM 64 exit to map %d, which does not exist: end of the game\n", m_Map);
+			Level->ChangeLevel("", 0, 0);
 		}
 		else
 		{

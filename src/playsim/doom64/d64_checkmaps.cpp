@@ -341,11 +341,29 @@ static void D64_CheckMap(MapData *map, FD64MapCheck &check, FD64CheckTotals &tot
 		exits[target] = line;
 		order.Push(target);
 	};
+	// A macro can copy the special of the line whose tag is the macro integer (204) onto other lines,
+	// which keep their own tag (230). The exit of MAP30 is made that way: its line of tag 70 is a model.
+	TMap<int, int> copies;	// tag of a model -> tag of the lines that get its special
+	for (const auto &macro : macros)
+	{
+		int integer = 0;
+		for (const auto &rec : macro)
+		{
+			const int recnumber = rec.special & D64_SPECIAL_NUMBER;
+			if (recnumber == 204) integer = rec.tag;
+			else if (recnumber == 230 && integer != rec.tag) copies[integer] = rec.tag;
+		}
+	}
 	for (unsigned i = 0; i < numlines; i++)
 	{
 		const uint8_t *line = lines.Data() + i * 16;
 		const int number = D64_ReadWord(line + 8) & D64_SPECIAL_NUMBER;
-		if (number == 52 || number == 124) addexit(number, D64_ReadShort(line + 10), i);
+		if (number == 52 || number == 124)
+		{
+			const int tag = D64_ReadShort(line + 10);
+			const int *copy = copies.CheckKey(tag);
+			addexit(number, copy != nullptr ? *copy : tag, i);
+		}
 		else if ((number & D64_SPECIAL_MACRO) && (unsigned)(number - D64_SPECIAL_MACRO) < macros.Size())
 		{
 			for (const auto &rec : macros[number - D64_SPECIAL_MACRO])
@@ -362,7 +380,7 @@ static void D64_CheckMap(MapData *map, FD64MapCheck &check, FD64CheckTotals &tot
 		exitlist.AppendFormat("%sMAP%02d (line %d)%s", exitlist.IsEmpty() ? "" : ", ", target, exits[target], exists ? "" : " missing");
 		if (!exists)
 		{
-			check.Add(D64CHECK_NOTE, FStringf("line %d exits to map %d, which does not exist: end of the game (screens of phase 6)", exits[target], target));
+			check.Add(D64CHECK_NOTE, FStringf("line %d exits to map %d, which does not exist: end of the game", exits[target], target));
 		}
 	}
 	if (order.Size() == 0) check.Add(D64CHECK_NOTE, "no exit");

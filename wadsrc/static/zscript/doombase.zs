@@ -110,7 +110,7 @@ extend struct TexMan
 extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);
-	native static void D64DrawBackground(TextureID tex);	// [UZDoom-64] as high as the screen, centered, smoothed
+	native static void D64DrawBackground(TextureID tex, int light = 255);	// [UZDoom-64] as high as the screen, centered, smoothed
 	// This is a leftover of the abandoned Inventory.DrawPowerup method.
 	deprecated("2.5", "Use StatusBar.DrawTexture() instead") static ui void DrawHUDTexture(TextureID tex, double x, double y)
 	{

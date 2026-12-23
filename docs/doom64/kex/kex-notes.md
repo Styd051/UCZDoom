@@ -2351,8 +2351,9 @@ fin de carte `14017f330` et `14013e5c0`.
 - **Données** :
   - IWAD : rien d'inconnu sauf les specials de secteur 13 (MAP07, 2 secteurs), 18 (MAP10, 12) et
     207 (MAP21, 4).
-  - Sorties vers des cartes absentes : MAP28 et MAP39 (124 vers 99), MAP30 (124 vers 70) et MAP40
-    (macro, 52 vers 41).
+  - Sorties vers des cartes absentes : MAP28 et MAP39 (124 vers 99) et MAP40 (macro, 52 vers 41).
+    MAP30 n'en est pas une (note corrigée à l'étape 6.5a) : sa ligne de tag 70 est un modèle, dont la
+    macro 16 copie le special (230) sur l'interrupteur de tag 13. Elle mène donc à MAP13.
   - DOOM64RR : special 112 (MAP04, une ligne), 33 et 34 (MAP22, dans une macro). Objets 11
     (départs deathmatch, 66) et 32000 (caméras de Doom Builder, 4). Pas de sortie dans les arènes
     MAP52-59.
@@ -3500,11 +3501,10 @@ sont celles des fiches de l'exécutable.
   les Lost Levels et les « Features ».
 
 ### Textes et fin du jeu
-- **Texte** entre deux clusters (`14013eb40`) : image du cluster en fondu (+ 8 par tic), lignes blanches centrées
-  tous les 14 pixels autour de y 120, une par une (+ 6 d'alpha par tic, + 18 après un appui). RE : gris, texte
-  collé en haut. Avec `scrolltextend`, le texte défile pendant 240 tics, puis vient le défilé.
+- **Texte** entre deux clusters (`14013eb40`) : image du cluster, lignes blanches centrées qui apparaissent une par une. Avec
+  `scrolltextend`, le texte défile pendant 240 tics, puis vient le défilé. Détail : « Étape 6.5a ».
 - **Défilé** (`14013f2b0`) : 14 monstres et le joueur, fond EVIL, sprite en (160, 180), nom rouge en y 208, sortie
-  du noir de + 2 par tic. Les pas de côté le font tourner, une touche le tue. RE : sprite en (160, 190). Voir la fin
+  du noir de + 2 par tic. Les touches de rotation le font tourner, une autre le tue. RE : sprite en (160, 190). Voir la fin
   débloque les Lost Levels.
 
 ### Titre
@@ -3758,6 +3758,45 @@ Puis chaque octet, dans l'ordre, est mêlé par « ou exclusif » à un autre (1
 - `wi_autoadvance` (UZDoom) fait partir l'écran tout seul, une fois tout affiché.
 - Coopératif et deathmatch : écrans d'UZDoom (Kex n'a pas ces modes).
 - Fin du jeu et textes : étape 6.5. Taper un mot de passe : étape 6.7.
+
+### Étape 6.5a dans UZDoom-64 : les textes et la fin du jeu (23/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Une ligne | 43 tics, 15 après un appui | 32 tics, un appui n'accélère pas | 43 tics, un appui n'accélère pas | en fondu, `TextSpeed` 2 | en fondu, vitesse réglable | ses propres textes |
+| Place, couleur | centré autour de y 120, blanc | y 15, 43 ou 71, gris (192) | comme Kex | y 15, 43 ou 71 | réglée page par page | — |
+| Fond | toute la hauteur de l'écran | EVIL en (63, 25), moitié de lumière ; FINAL, 160 / 255 | place `pic_x`, `pic_y` | `PicPosition` 64, 30 | plein écran | — |
+| Avant le texte | 32 tics | rien (EVIL), 27 tics (FINAL) | 32 tics | 64 tics à la fin | fondu | — |
+| Après un appui, à la fin | le texte monte, 240 tics | monte tout seul, 216 tics | comme Kex | monte tout seul, 248 tics | fondu des lignes ou montée | — |
+| Fin du jeu | la carte suivante n'existe pas | numéro de carte 34 ou plus | la carte suivante n'existe pas | `next = "Doom64_End"` | carte `CAST` | fin de Doom II |
+| Musique | celle du cluster, sinon silence | silence ; musique de la fin | comme Kex | `NOSOUND` ; MUSFINAL | la sienne | la sienne |
+| Menu | ne s'ouvre pas | s'ouvre | ne s'ouvre pas | s'ouvre | s'ouvre | s'ouvre |
+
+**Septième vidéo de l'utilisateur** (7 min 20, 60 images par seconde, hors du dépôt : données de compte lisibles dans la console) : MAP08 vers MAP09 sans
+appuyer puis en appuyant, fin de MAP28 deux fois, un tour complet du défilé.
+
+**Déroulement du texte** (départ `14013e5c0`, tic `14013eb40`, appui `14013eaf0`, dessin `14013ed80`) :
+- l'image du cluster remplit la hauteur de l'écran, comme EVIL dans les statistiques. `pic_x` et `pic_y` sont lus, mais ne servent pas ;
+- un compteur monte de 8 par tic jusqu'à 255 : 32 tics sans texte. Avec `scrolltextend`, il donne aussi la lumière de l'image, qui sort du noir ;
+- n lignes tous les 14 pixels, à partir de y = 120 − 7 × n. La ligne en cours gagne 6 d'alpha par tic ; à 255, la suivante commence. Mesuré : 43,0 tics
+  par ligne ;
+- appui (tirer ou utiliser) : 18 par tic pour toutes les lignes qui restent. Mesuré : 15,0 tics ;
+- quand tout est écrit, un appui continue : carte suivante, avec un fondu. Avec `scrolltextend`, le texte monte d'abord d'un pixel par tic ;
+- après la montée, le défilé arrive d'un coup, si le texte est un texte de sortie (`exittext`). Sinon, la carte suivante ;
+- une ligne vide compte comme une ligne ; le texte s'arrête avant une dernière ligne vide.
+
+**Quand** (`1401418b0`) : le cluster change, et celui de la carte suivante a un texte d'entrée, ou celui de la carte finie un texte de sortie. Une carte
+suivante qui n'existe pas n'a pas de cluster : il reste le texte de sortie. MAP28 (cluster 6) et MAP39 (cluster 7) en ont un, avec `scrolltextend`. MAP40
+n'a pas de cluster : `140140d70` ne trouve pas la carte et revient au titre.
+
+**Fait** : `Doom64StoryScreen` (`filter/doom64/zscript/ui/intermission/doom64_story.zs`), `d64_story.cpp` (choix du texte). Une sortie vers une carte absente
+termine le jeu, au lieu d'écrire un message. `d64_checkmaps` suit les copies de special : MAP30 mène à MAP13.
+
+**Écarts voulus** :
+- `d64_storyscreen 0` rend l'écran de texte d'UZDoom.
+- Si le cluster fini a un texte de sortie et que le suivant existe, UZDoom-64 montre ce texte de sortie. Kex montre alors le texte du suivant, même
+  vide. Aucun cas dans le jeu.
+- Les textes qu'un mod écrit pour une carte (`exittext` d'une carte, séquences de fin) restent à UZDoom.
+- En attendant l'étape 6.5b, le texte de fin mène à l'écran-titre.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

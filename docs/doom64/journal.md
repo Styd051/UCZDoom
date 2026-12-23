@@ -3805,6 +3805,7 @@ tableau) :
   - 0 « to do » ;
   - inconnus de Kex : specials de secteur 13 (MAP07), 18 (MAP10) et 207 (MAP21) ;
   - notes : MAP28 et MAP39 sortent vers 99, MAP30 vers 70, MAP40 vers 41 (fins du jeu, phase 6).
+    (Corrigé à l'étape 6.5a : la sortie de MAP30 mène à MAP13, la ligne de tag 70 n'est qu'un modèle.)
   - Le résultat est identique à un recensement indépendant en Python.
 - **DOOM64RR** (61 cartes) : 0 « to do ». Inconnus de Kex : special 112, et 33 / 34 dans une macro.
   Notes :
@@ -5329,3 +5330,46 @@ et de secrets d'UZDoom-64 étaient déjà ceux de Kex (40 cartes, 4 difficultés
 **À tester en jeu par l'utilisateur** (et à comparer avec Kex) : finir une carte et laisser les compteurs, appuyer pendant le compte, avec le son.
 
 - Test de l'utilisateur : validé (« Test OK », 23/12/2026).
+
+## Étape 6.5a — Textes de l'histoire et fin du jeu (23/12/2026)
+
+**But** : entre certaines cartes, UZDoom-64 écrivait encore le texte lettre par lettre, en petit, en haut à gauche, comme Doom II. À la fin du jeu, la
+sortie écrivait seulement « no map number » dans la console.
+
+**Vidéo de l'utilisateur** (7 min 20, donnée avant l'analyse) : texte de MAP08 vers MAP09 sans appuyer puis en appuyant, fin de MAP28 deux fois, un tour
+complet du défilé avec des rotations et un tir sur chaque personnage. Hors du dépôt (données de compte lisibles dans la console).
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.5a »). Le code de Kex et la vidéo concordent : 43,0 tics par ligne,
+15,0 après un appui, silence pendant les textes sans musique. Étape découpée en 6.5a (textes et fin) et 6.5b (défilé).
+
+**Erreur trouvée dans mes notes** (étape 4.8) : MAP30 ne sort pas vers la carte 70. Cette ligne est un modèle, qu'une macro copie sur l'interrupteur de tag
+13. Le jeu a donc trois fins : MAP28 et MAP39 avec un texte, MAP40 sans.
+
+**Fait** :
+- Écran de texte de Kex : image du cluster sur toute la hauteur, lignes centrées en fondu, dans la langue du jeu.
+- « Tirer » et « utiliser » accélèrent, puis continuent ; Échap n'ouvre pas le menu.
+- Une sortie vers une carte absente termine le jeu : statistiques, texte de sortie qui monte, puis l'écran-titre. Le défilé viendra à l'étape 6.5b.
+- `d64_storyscreen 0` : l'écran de texte d'UZDoom. `d64_checkmaps` suit les copies de special.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Sept écrans comparés tic par tic à la règle de Kex, écrite à part (sans appui, appuis à tous les moments, deux au même tic, avec et sans montée) :
+  identiques.
+- Images de MAP08 et de MAP28 comparées à la vidéo, en Vulkan, OpenGL et GLES : chaque ligne au même endroit, écart moyen de 2,4 niveaux sur 255 au plus.
+- Les sept textes en anglais, français, allemand, italien et espagnol.
+- Fin de MAP28 filmée avec de vraies touches, depuis la vraie sortie : fonte, statistiques, fondu, texte accéléré, montée, fondu, titre. Échap sans effet.
+- MAP40 : statistiques puis titre, sans texte. MAP39, depuis sa vraie sortie : son texte. MAP30 : la macro 16, puis l'interrupteur, mènent à MAP13.
+- Écrans 4:3, 16:9 et 21:9. `d64_storyscreen 0` : le texte d'UZDoom.
+- Musique en cours : aucune pendant le texte de MAP08, `MUSFINAL` pendant celui de MAP28.
+- DOOM64RR : six de ses textes, avec ses images (dont une ligne vide seule, et un texte de sortie sans montée).
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Doom II, Strife, SVE, DOOM 64 CE et Unseen Evil : images identiques à une série précédente ; Doom, Doom II rapide, Heretic et Hexen : bruit habituel ;
+  - écran de texte et statistiques de Doom II, statistiques de DOOM 64 CE et d'Unseen Evil : les leurs, sans erreur ;
+  - sélecteur de jeux sans erreur ; `check_mod_names.py` : aucune collision fatale.
+- Les sons et la musique n'ont pas été écoutés.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : MAP08 vers MAP09, une carte secrète, et la fin de MAP28.
+
+**Test de l'utilisateur** : validé (« Test OK », 23/12/2026).

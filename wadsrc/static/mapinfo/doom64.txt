@@ -75,7 +75,7 @@ gameinfo
 	cursorpic = "doomcurs"
 	textscreenx = 10
 	textscreeny = 10
-	defaultendsequence = "Inter_Cast"
+	defaultendsequence = "Inter_Titlescreen"	// after the last text (d64_story.cpp)
 	maparrow = "maparrows/arrow.txt", "maparrows/ddtarrow.txt"
 	statscreen_mapnamefont = "*BigFont"
 	statscreen_finishedfont = "*BigFont", "red"
