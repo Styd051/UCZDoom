@@ -5520,3 +5520,53 @@ Pas essayé dans Kex. À décider à l'étape 6.7.
 - Pas essayé par moi : une vraie molette.
 
 **Nouveau test de l'utilisateur** : validé (« la molette de ma souris fonctionne […] tout fonctionne correctement », 24/12/2026).
+
+## Étape 6.6c — Les réglages de Kex (24/12/2026)
+
+**But** : « Options » ouvrait encore les écrans d'UZDoom.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.6c ») et sur une vidéo de l'utilisateur (6 min 18) : les réglages de Display et Sound avec leur effet en jeu, une
+touche changée, « Reset Binds ». L'ancienne étape 6.6c est coupée en deux : « Bindings » et les touches de départ deviennent la 6.6d.
+
+**Choix de l'utilisateur** : touches de départ de Kex (à la 6.6d) ; une ligne « Toutes les options » en plus ; « Controller » et « Video » ouvrent les écrans d'UZDoom.
+
+**Fait** :
+- Options, Input, Sound, Display, Language, Mouse et « Reset to Defaults », avec les places, les réglettes et les sons de Kex, au clavier, à la manette et à la souris. F4 les ouvre.
+- Sang vert, accélération et lissage de la souris de Kex, éteints au départ.
+- Champ de vision de 74 à 140 comme Kex, visible tout de suite derrière le menu.
+- Image réduite entourée de briques du jeu, au lieu du damier bleu des images absentes.
+
+**Erreurs trouvées en comparant** :
+- L'écart de 1 à 9 % de mes calculs sur la taille des menus : Kex compte 6 pixels de plus par texte. Les menus de la 6.6a oubliaient ces 6 pixels (visible seulement avec un texte juste sous la limite).
+- Les images des menus (crâne, flèche, réglette) étaient une demi-unité trop bas : Kex les lit 0,775 pixel plus loin que leur bord (`1401962e0`).
+- Lignes de la carte automatique trop sombres quand la luminosité globale dépasse 1 : × 3 au lieu de × 4 à fond.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Menus comparés à la vidéo, en 1920 × 1080 : textes, valeurs, réglettes et titres à 1 pixel près. Échelles et colonnes calculées et relevées égales dans les cinq langues (1,242 et 187 pour Display en
+  anglais). Vulkan, OpenGL, GLES ; 4:3, 16:9, 21:9.
+- Vrais messages de clavier et de souris envoyés à la fenêtre de test :
+  - gauche et droite tenues : 31 pas en une seconde, arrêt aux bornes ; Entrée sur une réglette : rien ; valeurs en boucle ; lettres ; molette ;
+  - réglette à la souris : appui, glissement, bout, arrêt dès que le pointeur sort, clic sur le texte ; clic sur une valeur ;
+  - « Reset to Defaults » : « Cancel » ne change rien, « Continue » remet les valeurs du menu ;
+  - langue changée menu ouvert (français, allemand, anglais) ; tous les sous-menus, aller et retour.
+- Valeurs écrites dans la configuration à la sortie du jeu.
+- Champ de vision à 140 : même image que Kex à 5 pixels près au bord de l'écran, derrière le menu et en jeu, aussi quand il est réglé à l'écran-titre.
+- Sang vert : seules les gouttes changent, même déjà en l'air. Carte automatique à 0, 1, 1,5 et 2 : (138, 92, 48) devient × 1, × 2, × 3, × 4.
+- Souris : le fichier du moteur, compilé à part, donne les angles de la règle de Kex dans 100 cas (cinq accélérations, quatre lissages, 35 à 1 000 images par seconde).
+- `d64_menus 0` : options d'UZDoom. Mods : menu principal à lui, ligne ajoutée à la pause, barre d'état à lui (image réduite comprise).
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ; Strife, SVE, CE et Unseen Evil : identiques à une série précédente ;
+  Doom, Doom II, Heretic, Hexen : bruit habituel ; sélecteur et noms des mods OK.
+- Pas essayé : une vraie souris en jeu avec l'accélération et le lissage, une manette, les volumes à l'oreille.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : les réglages de Display, Sound, Mouse et Language, au clavier et à la souris ; « Reset to Defaults » ; « Toutes les options ».
+
+**Test de l'utilisateur : validé** (24/12/2026, « tout semble fonctionner correctement »), avec une vidéo d'UZDoom-64 (8 min 28, MAP01, hors du dépôt) regardée en entier :
+- Luminosités, mesurées sur la même vue et comparées au réglage de départ : globale à 0 et à fond × 0,46 et × 2 (règle de Kex : 0,5 et 2) ; ambiante à 0 et à fond × 0,65 et × 1,35 (0,67 et 1,33). Les
+  petits écarts viennent des arrondis dans les couleurs sombres.
+- « Status Bar », « Messages », « Filtering » et les trois valeurs d'« Antialiasing » : changés puis remis. Champ de vision d'un bout à l'autre : effet immédiat derrière le menu, puis en jeu.
+- Sang vert puis rouge, menu ouvert : les gouttes en l'air changent aussitôt.
+- « Sound » : les deux volumes à 0 donnent un silence complet (relevé sur le son de la vidéo), puis le son revient.
+- « Mouse » : une vraie souris en jeu, avec la sensibilité, l'accélération et les lissages 2x, 3x et 4x.
+- « Reset to Defaults » dans Display et Mouse ; « Toutes les options », aller et retour.
+- Pas montrés : « Language », les écrans « Controller » et « Video », « Max FPS » changé, une manette.

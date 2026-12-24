@@ -422,7 +422,9 @@ void DMenu::CallTicker()
 	IFVIRTUAL(DMenu, Ticker)
 	{
 		VMValue params[] = { (DObject*)this };
+		InMenu++;	// [UZDoom-64] a slider that is held changes its setting on each tic
 		VMCall(func, params, 1, nullptr, 0);
+		InMenu--;
 	}
 }
 

@@ -1,10 +1,10 @@
 // [UZDoom-64] The menus of DOOM 64: titles, places and lines of the Kex engine (records 1405417d0,
-// 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0, 1405410f0;
-// docs/doom64/kex/kex-notes.md, "Étape 6.6a" and "Étape 6.6b"). Its texts come from Doom64.kpf. How they look and work is in
-// zscript/ui/menu/doom64_menus.zs, which one is opened in src/playsim/doom64/d64_menus.cpp.
+// 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0, 1405410f0, 140540510, 140540700,
+// 140540a20, 1405408d0, 140540ee0, 140540b70, 140540e20; docs/doom64/kex/kex-notes.md, "Étape 6.6a" to
+// "Étape 6.6c"). Its texts come from Doom64.kpf. How they look and work is in zscript/ui/menu/doom64_menus.zs
+// and doom64_settings.zs, which one is opened in src/playsim/doom64/d64_menus.cpp.
 //
-// Left out: Bethesda.net, News and Achievements, services of Bethesda. Until step 6.6c, "Options"
-// opens the options of UZDoom.
+// Left out: Bethesda.net, News and Achievements, services of Bethesda.
 
 ListMenu "Doom64MainMenu"
 {
@@ -16,7 +16,7 @@ ListMenu "Doom64MainMenu"
 	Position 115, 70
 	TextItem "$M_NEW_GAME", "n", "PlayerclassMenu"
 	TextItem "$M_LOAD_GAME", "l", "LoadGameMenu"
-	TextItem "$M_OPTIONS", "o", "OptionsMenu"
+	TextItem "$M_OPTIONS", "o", "Doom64OptionsMenu"
 	TextItem "$M_QUIT_GAME", "q", "Doom64QuitMenu"
 }
 
@@ -28,7 +28,7 @@ ListMenu "Doom64PauseMenu"
 	LineSpacing 20
 	StaticTextCentered 160, 20, "$M_PAUSE"
 	Position 112, 80
-	TextItem "$M_OPTIONS", "o", "OptionsMenu"
+	TextItem "$M_OPTIONS", "o", "Doom64OptionsMenu"
 	TextItem "$M_MAIN_MENU", "m", "Doom64EndGameMenu"
 	TextItem "$M_RESTART_LEVEL", "r", "Doom64RestartMenu"
 	TextItem "$M_FEATURES", "f", "Doom64FeaturesMenu"
@@ -89,6 +89,156 @@ ListMenu "Doom64FeaturesMenu"
 	TextItem "$M_SECURITY_KEYS", "s", "Doom64Keys"
 	TextItem "$M_WEAPONS", "w", "Doom64Weapons"
 	TextItem "$M_MAP_EVERYTHING", "m", "Doom64Map"
+}
+
+// The settings. "All options", which the Kex engine does not have, opens those of UZDoom; "Bindings", "Controller"
+// and "Video" are its own menus too.
+
+ListMenu "Doom64OptionsMenu"
+{
+	Class "Doom64ListMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_OPTIONS"
+	Position 120, 64
+	TextItem "$M_INPUT", "i", "Doom64InputMenu"
+	TextItem "$M_SOUND", "s", "Doom64SoundMenu"
+	TextItem "$M_DISPLAY", "d", "Doom64DisplayMenu"
+	TextItem "$M_LANGUAGE", "l", "Doom64LanguageMenu"
+	TextItem "$M_VIDEO", "v", "VideoModeMenu"
+	TextItem "$D64_ALLOPTIONS", "a", "OptionsMenu"
+	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+ListMenu "Doom64InputMenu"
+{
+	Class "Doom64ListMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_INPUT"
+	Position 120, 64
+	TextItem "$M_BINDINGS", "b", "CustomizeControls"
+	TextItem "$M_MOUSE", "m", "Doom64MouseMenu"
+	TextItem "$M_CONTROLLER", "c", "JoystickOptions"
+	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+OptionValue "Doom64OnOff"
+{
+	0, "$M_OFF"
+	1, "$M_ON"
+}
+
+OptionValue "Doom64Antialiasing"	// gl_fxaa. UZDoom does not have SMAA.
+{
+	0, "$M_OFF"
+	3, "FXAA"
+	1, "$M_FXAA_FAST"
+}
+
+OptionValue "Doom64MaxFps"
+{
+	60, "60"
+	120, "120"
+	144, "144"
+	240, "240"
+	0, "$M_MAX"
+}
+
+OptionValue "Doom64Blood"
+{
+	0, "$M_RED"
+	1, "$M_GREEN"
+}
+
+OptionValue "Doom64Smoothness"
+{
+	1, "$M_OFF"
+	2, "2x"
+	3, "3x"
+	4, "4x"
+}
+
+ListMenu "Doom64DisplayMenu"
+{
+	Class "Doom64SettingsMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_DISPLAY"
+	Position 96, 64
+	Doom64Slider "$M_OVERALL_BRITE", "o", "d64_displaybrightness", 0, 2, 0.02
+	Doom64Slider "$M_ENVIRO_BRITE", "e", "d64_brightness", 0, 100, 1
+	Doom64StatusBar "$M_STATUS_BAR", "s", "screenblocks", "Doom64OnOff"
+	Doom64Option "$M_MESSAGES", "m", "show_messages", "Doom64OnOff"
+	Doom64Option "$M_FILTERING", "f", "d64_filtering", "Doom64OnOff"
+	Doom64Option "$M_AA", "a", "gl_fxaa", "Doom64Antialiasing"
+	Doom64Option "$M_MAXFPS", "m", "vid_maxfps", "Doom64MaxFps"
+	Doom64FieldOfView "$M_FIELD_OF_VIEW", "f", "fov", 74, 140, 0.66
+	Doom64Option "$M_BLOOD_COLOR", "b", "d64_greenblood", "Doom64Blood"
+	TextItem "$M_RESET_DEFAULTS", "r", "Doom64ResetMenu"
+	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+ListMenu "Doom64SoundMenu"
+{
+	Class "Doom64SettingsMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_SOUND"
+	Position 102, 64
+	Doom64Slider "$M_MUSIC_VOLUME", "m", "snd_musicvolume", 0, 1, 0.01
+	Doom64Slider "$M_SOUND_VOLUME", "s", "snd_sfxvolume", 0, 1, 0.01
+	TextItem "$M_RESET_DEFAULTS", "r", "Doom64ResetMenu"
+	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+// UZDoom multiplies its first two settings, as the Kex engine does with its own. A hundred steps too.
+ListMenu "Doom64MouseMenu"
+{
+	Class "Doom64SettingsMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_MOUSE"
+	Position 112, 64
+	Doom64Slider "$M_OVERALL_SENS", "o", "m_sensitivity_x", 0, 8, 0.08
+	Doom64Slider "$M_X_SENSITIVITY", "x", "m_yaw", 0, 2.5, 0.025
+	Doom64Slider "$M_ACCELERATION", "a", "d64_mouseaccel", 0, 20, 0.2
+	Doom64Option "$M_SMOOTHNESS", "s", "d64_mousesmooth", "Doom64Smoothness"
+	TextItem "$M_RESET_DEFAULTS", "r", "Doom64ResetMenu"
+	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+ListMenu "Doom64LanguageMenu"
+{
+	Class "Doom64SettingsMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_LANGUAGE"
+	Position 118, 64
+	Doom64Language "Deutsch", "d", "de"
+	Doom64Language "English", "e", "en-US"
+	Doom64Language "Español", "e", "es"
+	Doom64Language "Français", "f", "fr"
+	Doom64Language "Italiano", "i", "it"
+	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+ListMenu "Doom64ResetMenu"
+{
+	Class "Doom64ResetMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 14, "$M_RESET_DEFAULTS"
+	Position 120, 90
+	TextItem "$M_CONTINUE", "c", "Doom64Reset"
+	TextItem "$M_CANCEL", "c", "Doom64Back"
 }
 
 // The lines of the next three come from the player classes and from MAPINFO.

@@ -132,7 +132,7 @@ void V_DrawFrame(F2DDrawer* drawer, int left, int top, int width, int height, bo
 	FGameTexture* p;
 	const gameborder_t* border = &gameinfo.Border;
 	// Sanity check for incomplete gameinfo
-	if (border == NULL)
+	if (border == NULL || border->t.IsEmpty())	// [UZDoom-64] no frame
 		return;
 	int offset = border->offset;
 	int right = left + width;
@@ -964,7 +964,7 @@ void DBaseStatusBar::RefreshBackground () const
 		DrawBorder(twod, tex, 0, y, x+1, twod->GetHeight());
 		DrawBorder(twod, tex, x2-1, y, twod->GetWidth(), twod->GetHeight());
 
-		if (setblocks >= 10)
+		if (setblocks >= 10 && gameinfo.Border.b.IsNotEmpty())	// [UZDoom-64] or no frame
 		{
 			FGameTexture *p = TexMan.GetGameTextureByName(gameinfo.Border.b.GetChars());
 			if (p != NULL)

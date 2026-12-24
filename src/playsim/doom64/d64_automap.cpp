@@ -277,7 +277,9 @@ PalEntry D64_AutomapPlayerColor(const player_t *player)
 
 PalEntry D64_AutomapBrightColor(PalEntry color)
 {
-	const float factor = 1 + clamp<float>(d64_displaybrightness, 0.f, 2.f);
+	// Drawn over the picture once, then again for what is over 1 (d64_colors.cpp).
+	const float amount = clamp<float>(d64_displaybrightness, 0.f, 2.f);
+	const float factor = (1 + min(amount, 1.f)) * (1 + max(amount - 1, 0.f));
 	return PalEntry(255, min(int(color.r * factor), 255), min(int(color.g * factor), 255), min(int(color.b * factor), 255));
 }
 

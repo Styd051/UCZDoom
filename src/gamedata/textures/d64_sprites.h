@@ -22,6 +22,10 @@ class FImageSource;
 // before the sprite definitions are built.
 void D64_AddRecoloredSprites();
 
+// The sprite of a drop of blood, once it is green: GBLD instead of BLUD, both in DOOM64.WAD. Any
+// other sprite stays the same.
+int D64_GreenBlood(int spritenum);
+
 // The paletted PNG of a lump drawn with palette palnum (1 or more), as the Kex
 // engine decodes it; nullptr if that palette leaves the image unchanged or the
 // lump is not a paletted PNG of 4 or 8 bits. Used by the "cyclepalettes"

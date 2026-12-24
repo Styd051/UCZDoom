@@ -21,14 +21,16 @@
 **   on the left of the chosen one. The game behind is half as bright;
 ** - a list stops at y 180: "More..." tells that lines are hidden, below or above,
 **   and the list follows the choice;
-** - a text of more than 200 makes the whole menu smaller, as much as it needs;
+** - a text of more than 200 makes the whole menu smaller, as much as it needs. The
+**   Kex engine counts 6 more for each text: its end, as for a sign that it has not;
 ** - from a menu to another, the text fades out for 13 tics, then in for 13. The
 **   first menu comes at once;
 ** - the mouse chooses the line it moves to, a letter the next line that starts
 **   with it. The line chosen when leaving for another menu is remembered;
 ** - the wheel moves a long list by a line, without a sound. Then the line under
 **   the pointer is chosen, or else the nearest one that is still visible.
-** "Features" is another kind of list, in the small font, with values.
+** "Features" is another kind of list, in the small font, with values. The menus of
+** settings are in doom64_settings.zs.
 **
 ** What the menus hold is in filter/doom64/menudef.txt, which one is opened in
 ** d64_menus.cpp. d64_menus 0 gives those of UZDoom instead.
@@ -39,6 +41,7 @@ class Doom64ListMenu : ListMenu
 {
 	const LIST_END = 181;
 	const TEXT_WIDTH = 200;
+	const TEXT_END = 6;				// more than what is seen, for each text
 	const FADE_STEP = 20;
 
 	enum ELeave
@@ -50,6 +53,7 @@ class Doom64ListMenu : ListMenu
 
 	protected bool mKex;			// else drawn by UZDoom
 	protected String mTitle;
+	protected double mTitleY;
 	protected Array<int> mRows;		// items of the lines shown
 	protected int mChosen;			// line
 	protected int mFirst;			// first visible one
@@ -66,7 +70,11 @@ class Doom64ListMenu : ListMenu
 		{
 			let item = mDesc.mItems[i];
 			let title = ListMenuItemStaticText(item);
-			if (title != null) mTitle = title.mText;
+			if (title != null)
+			{
+				mTitle = title.mText;
+				mTitleY = title.GetY();
+			}
 			if (!item.Selectable()) continue;
 			// Images, added by a mod: those of UZDoom know how to draw them.
 			if (!(item is "ListMenuItemTextItem")) mKex = false;
@@ -119,16 +127,35 @@ class Doom64ListMenu : ListMenu
 		return generic_ui && !BigFont.CanPrint(text) ? NewSmallFont : BigFont;
 	}
 
+	protected int LineWidth(int line)
+	{
+		String text = LineText(line);
+		return LineFont(text).StringWidth(text) + TEXT_END;
+	}
+
+	// How much smaller a line must be to have enough place.
+	protected virtual double LineFit(int line)
+	{
+		int width = LineWidth(line);
+		return width >= TEXT_WIDTH ? double(TEXT_WIDTH) / width : 1;
+	}
+
 	protected double GetScale()
 	{
 		double fit = 1;
-		for (int i = 0; i < mRows.Size(); i++)
-		{
-			String text = LineText(i);
-			int width = LineFont(text).StringWidth(text);
-			if (width >= TEXT_WIDTH) fit = min(fit, double(TEXT_WIDTH) / width);
-		}
+		for (int i = 0; i < mRows.Size(); i++) fit = min(fit, LineFit(i));
 		return 2 - fit;
+	}
+
+	// Of one line, with all that it shows.
+	protected virtual int RowHeight(int line)
+	{
+		return LineHeight();
+	}
+
+	protected virtual bool IsOnRow(int line, double x, double y, double scale)
+	{
+		return y < LineHeight() && x <= LineWidth(line);
 	}
 
 	protected virtual int GetLeft()
@@ -147,7 +174,7 @@ class Doom64ListMenu : ListMenu
 		int end = int(GetScale() * LIST_END), y = GetTop();
 		for (int i = mFirst; i < mRows.Size(); i++)
 		{
-			y += LineHeight();
+			y += RowHeight(i);
 			if (y >= end) return i + 1 < mRows.Size() ? i + 1 : -1;
 		}
 		return -1;
@@ -257,24 +284,39 @@ class Doom64ListMenu : ListMenu
 		mMouseY = mousey;
 	}
 
-	protected void PointAt(int mousex, int mousey)
+	// Line under the mouse, or -1.
+	protected int LineAt(int mousex, int mousey)
 	{
 		double scale = GetScale();
 		let [left, top, width, height] = Screen.GetFullscreenRect(320, 240, FSMode_ScaleToFit43);
 		double x = (mousex - left) * 320 * scale / width - GetLeft();
 		double y = (mousey - top) * 240 * scale / height - GetTop();
-		if (x < 0 || y < 0) return;
+		if (x < 0 || y < 0) return -1;
 
-		int line = mFirst + int(y / LineHeight()), hidden = FirstHidden();
-		if (line >= mRows.Size() || (hidden != -1 && line >= hidden)) return;
-		String text = LineText(line);
-		if (x <= LineFont(text).StringWidth(text)) mChosen = line;
+		int hidden = FirstHidden();
+		for (int i = mFirst; i < (hidden != -1 ? hidden : mRows.Size()); i++)
+		{
+			if (y < RowHeight(i)) return IsOnRow(i, x, y, scale) ? i : -1;
+			y -= RowHeight(i);
+		}
+		return -1;
+	}
+
+	protected void PointAt(int mousex, int mousey)
+	{
+		int line = LineAt(mousex, mousey);
+		if (line != -1) mChosen = line;
 	}
 
 	protected virtual void Choose()
 	{
-		MenuSound("menu/choose");
 		let item = mDesc.mItems[mRows[mChosen]];
+		if (item.GetAction() == 'Doom64Back')
+		{
+			GoBack();
+			return;
+		}
+		MenuSound("menu/choose");
 		if (ActsAtOnce(item.GetAction())) item.Activate();
 		else Leave(LEAVE_Forward);
 	}
@@ -339,10 +381,18 @@ class Doom64ListMenu : ListMenu
 			DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_Alpha, mAlpha / 255.);
 	}
 
+	// The Kex engine reads these pictures a little further than where they start in SYMBOLS, 260x155
+	// (1401962e0: 0.001 of its width, 0.005 of its height), and draws that at their full size.
+	const PICTURE_LEFT = 0.001 * 260;
+	const PICTURE_TOP = 0.005 * 155;
+
 	protected void DrawPicture(String name, double x, double y, double scale)
 	{
-		Screen.DrawTexture(TexMan.CheckForTexture(name), false, x, y, DTA_VirtualWidthF, 320 * scale, DTA_VirtualHeightF, 240 * scale,
-			DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_Alpha, mAlpha / 255.);
+		let tex = TexMan.CheckForTexture(name);
+		let [width, height] = TexMan.GetSize(tex);
+		Screen.DrawTexture(tex, false, x, y, DTA_VirtualWidthF, 320 * scale, DTA_VirtualHeightF, 240 * scale, DTA_FullscreenScale, FSMode_ScaleToFit43,
+			DTA_SrcX, PICTURE_LEFT, DTA_SrcY, PICTURE_TOP, DTA_SrcWidth, width - 2 * PICTURE_LEFT, DTA_SrcHeight, height - PICTURE_TOP,
+			DTA_DestWidth, width, DTA_DestHeight, height, DTA_Alpha, mAlpha / 255.);
 	}
 
 	override void Drawer()
@@ -360,7 +410,7 @@ class Doom64ListMenu : ListMenu
 		String title = StringTable.Localize(mTitle);
 		int lineend = title.IndexOf("\n");	// The first line is centered, and the next one starts under it.
 		int width = TextFont(title).StringWidth(lineend >= 0 ? title.Left(lineend) : title);
-		DrawLine(title, scale == 1 ? 160 - width / 2 : int(160 * scale - width * 0.5), 20, scale, red);
+		DrawLine(title, scale == 1 ? 160 - width / 2 : int(160 * scale - (width + TEXT_END) * 0.5), mTitleY, scale, red);
 		DrawLines(scale, red);
 	}
 
@@ -371,10 +421,15 @@ class Doom64ListMenu : ListMenu
 		for (int i = mFirst; i < (hidden != -1 ? hidden : mRows.Size()); i++)
 		{
 			DrawLine(LineText(i), x, y, scale, red);
+			DrawSetting(i, x, y, scale, red);
 			if (i == mChosen) DrawPicture(String.Format("D64SKUL%d", (MenuTime() / 4) % 8 + 1), x - 37, y - 9, scale);
-			y += LineHeight();
+			y += RowHeight(i);
 		}
 		if (hidden != -1) DrawLine(StringTable.Localize("$M_MORE_DOWN"), x, y, scale, Font.CR_UNTRANSLATED);
+	}
+
+	protected virtual void DrawSetting(int line, double x, double y, double scale, int red)
+	{
 	}
 }
 
@@ -413,12 +468,6 @@ class Doom64ConfirmMenu : Doom64ListMenu
 			if (mDesc.mItems[mRows[i]].GetAction() == 'Doom64Back') mChosen = i;
 		}
 		if (!mKex && mRows.Size() > 0) mDesc.mSelectedItem = mRows[mChosen];
-	}
-
-	override void Choose()
-	{
-		if (mDesc.mItems[mRows[mChosen]].GetAction() == 'Doom64Back') GoBack();
-		else Super.Choose();
 	}
 }
 

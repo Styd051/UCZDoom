@@ -126,6 +126,12 @@ struct Doom64Features
 	native static ui void Warp();
 }
 
+// [UZDoom-64] The menus of DOOM 64 (d64_menus.cpp).
+struct Doom64Menus
+{
+	native static ui bool IsKeyHeld(int mkey);		// Menu.MKEY_*
+}
+
 extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);

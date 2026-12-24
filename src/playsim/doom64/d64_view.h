@@ -43,6 +43,10 @@ bool D64_StartQuake(FLevelLocals *Level, int tics);
 // shows. 'fov' is UZDoom's (90 is the 74 degrees up and down of Kex).
 double D64_ViewAngle(double fov, double aspect);
 
+// Sets the field of view that a player wants. UZDoom then moves the view to it, unless the game is
+// paused; the Kex engine changes it at once, and shows it behind the menu that has its slider.
+void D64_SetFOV(player_t *player, float fov);
+
 // What the quake adds to the view now: an angle and a height (both 0 when
 // no quake runs). Used by R_SetupFrame.
 void D64_GetQuakeViewOffsets(DAngle &yaw, double &z);

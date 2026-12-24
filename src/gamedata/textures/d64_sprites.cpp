@@ -49,6 +49,7 @@
 #include "gametexture.h"
 #include "gi.h"
 #include "image.h"
+#include "info.h"
 #include "imagehelpers.h"
 #include "m_png.h"
 #include "palentry.h"
@@ -58,6 +59,7 @@
 #include "tarray.h"
 #include "texturemanager.h"
 #include "textures.h"
+#include "r_state.h"
 
 //==========================================================================
 //
@@ -456,4 +458,11 @@ CCMD(d64_sprites)
 		Printf("  %s = %s with %s (%s), %d frames\n", v.Name, v.Source, fileSystem.GetFileShortName(v.PalLump),
 			fileSystem.GetResourceFileName(fileSystem.GetFileContainer(v.PalLump)), v.Frames);
 	}
+}
+
+int D64_GreenBlood(int spritenum)
+{
+	if (sprites[spritenum].dwName != MAKE_ID('B', 'L', 'U', 'D')) return spritenum;
+	const int green = GetSpriteIndex("GBLD", false);
+	return green > 0 && sprites[green].numframes > 0 ? green : spritenum;
 }

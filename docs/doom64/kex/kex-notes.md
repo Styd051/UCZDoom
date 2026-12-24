@@ -3453,8 +3453,8 @@ sont celles des fiches de l'exécutable.
   blanc (`$m_more_up`, `$m_more_down`). La fenêtre avance pour montrer la ligne choisie (`140143bc0`).
 - **Échelle** (`140144b30`) : l'écran virtuel est agrandi de ce facteur, donc le menu entier rapetisse, titre et crâne
   compris. Bindings, Load, Save et Video partent de 1,5, les autres de 1. Si un texte ne tient pas (200 × échelle, ou la
-  colonne des valeurs − 20), l'échelle monte de 1 − place / largeur. Refait à chaque changement de langue. Mesuré en
-  anglais : Display 1,25, Video 1,64, Save 1,66 ; mon calcul s'en écarte encore de 1 à 9 % (à revoir à l'étape 6.6c).
+  colonne des valeurs − 20), l'échelle monte de 1 − place / largeur, et la colonne s'éloigne. Refait à chaque changement de langue. Mesuré
+  en anglais : Display 1,24, Video 1,64, Save 1,66 ; règle exacte, retrouvée à l'étape 6.6c : voir « Étape 6.6c ».
 - **Fondu** entre deux menus : alpha − 20 puis + 20 par tic, soit 13 tics chacun. La pause s'ouvre sans fondu.
 - **Fond** : l'image du jeu ou du titre est assombrie de moitié sous tous les menus (`140145db0`), sauf « Start ».
 - Sons : 18 pour bouger, 1 pour choisir. La souris choisit la ligne qu'elle survole.
@@ -3612,7 +3612,7 @@ montrait le message d'UZDoom au centre de l'écran, avec un son : il a celui de 
 - Les messages que seul UZDoom a (mort, triche, sauvegarde, discussion, console) viennent sous ceux de Kex, en blanc, avec la même
   durée, au plus `con_notifylines`.
 - Avec `show_messages` à 0, rien sur la carte automatique non plus.
-- « Quick saved... » : étape 6.6b. « Autorun: On » : étape 6.6c, avec les commandes.
+- « Quick saved... » : étape 6.6b. « Autorun: On » : étape 6.6d, avec les touches.
 
 ### Étape 6.3 dans UZDoom-64 : la carte automatique (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -3942,7 +3942,7 @@ caché, « Development » (`14002ec50`, `14014e790` : triches et statistiques du
 **Sauvegarde rapide** (`1401472c0`, `140170500`) : F6 écrit `quicksave.sav`, titre « Quicksave », sans question, seulement en jeu et joueur vivant ; puis « Quick saved... » sur la ligne blanche.
 F9 le charge s'il existe, aussi depuis le titre. Rien quand un menu est ouvert.
 
-**Réglages** (lu pour l'étape 6.6c, `1401472c0`) : sur une ligne à valeurs, Entrée et droite donnent la suivante, gauche la précédente, en boucle, son 19. Sur une réglette, gauche et droite
+**Réglages** (`1401472c0`, détail à l'étape 6.6c) : sur une ligne à valeurs, Entrée et droite donnent la suivante, gauche la précédente, en boucle, son 19. Sur une réglette, gauche et droite
 tenues changent la valeur d'un pas par tic, son 17 tant qu'une borne n'est pas atteinte. Une ligne de touche attend un appui, 5 tics après avoir été choisie.
 
 **Fait** : `Doom64FeaturesMenu` (`doom64_menus.zs`), lignes dans `menudef.txt`, `d64_features.cpp` (cartes, triches, `forcegodmode`, `clearcheats`), drapeau `CF_D64ALLMAP` lu par la carte
@@ -3960,6 +3960,68 @@ rendus) : (48, 112, 128) et 128.
 - joueur mort : santé et armes sans effet (dans Kex, elles s'écrivent, mais le joueur reste mort) ;
 - une touche gauche ou droite tenue continue d'avancer, comme dans les autres menus d'UZDoom ;
 - `d64_quicksave 0` : questions d'UZDoom ; `quicksaverotation` garde la priorité. Les sauvegardes rapides sont dans la liste de l'écran de chargement d'UZDoom.
+
+### Étape 6.6c dans UZDoom-64 : les réglages (24/12/2026)
+Vérifiée dans Kex (tic `1401472c0`, dessin `140144d60`, souris `1401460f0`, échelle `140144b30`, largeur d'un texte `140195870`, fiches `14002b630` à `14002cfe0`, « Reset to Defaults » `140149430`,
+langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidéo de l'utilisateur (Display, Sound et Bindings, avec leur effet en jeu, 6 min 18), dans RE (`m_main.c`), Doom64EX
+(`m_menu.cc`), DZDoom, puis DOOM 64 CE et Unseen Evil.
+
+**Échelle, enfin expliquée** : `140195870` compte la fin du texte comme un signe inconnu, soit **6 de plus** que ce qui est dessiné. Avec cela, la règle de `140144b30` donne les mesures : Display
+1,242 (1,2426 sur la vidéo), Video 1,639 (1,64).
+- Ligne simple ou réglette : trop longue à partir de 200 × échelle de départ ; ligne à valeur ou touche : à partir de la colonne ; la place est alors la colonne − 20.
+- Échelle = échelle de départ + 1 − place / largeur, pour la ligne qui en a le plus besoin. Colonne = `((échelle − départ) × échelle + 1) × colonne`, tronquée : 187 pour Display, mesuré 187.
+- Le titre d'un menu réduit est centré avec ces 6 de plus : 3 plus à gauche. À l'échelle 1, il est centré sans eux.
+
+**Lignes** (sorte en `+0x18`) :
+- **valeurs** (0 et 2) : texte et numéro par paires. Entrée, clic et droite : la suivante ; gauche : la précédente ; en boucle ; son 19 ;
+- **réglette** (1) : barre (signe 0x44 de `1403ed710`, 108 × 11) à y + 20 ; bouton (0x45, 6 × 11) à x + 4 − (int)(3 − 100 × place). La ligne prend 40. Touches gauche et droite **tenues** : un pas par
+  tic, son 17 ; au bout, la valeur s'arrête sur la borne, sans son. Entrée ne fait rien ;
+- **souris** sur une réglette : bouton tenu n'importe où sur la ligne ou la barre (de x à 320, de y à y + 31) ; place = (pointeur − début − 4) / (longueur − 8), arrondie au pas (dernière valeur / pas,
+  donc 212 pas pour le champ de vision) ; s'arrête dès que le pointeur sort ; son 17 une fois par tic, seulement si la valeur change.
+
+| Réglage de Kex | Bornes, pas, départ | Dans UZDoom-64 |
+|---|---|---|
+| `r_brightness` | 0 à 2, 0,02, 1 | `d64_displaybrightness` |
+| `g_brightness` | 0 à 100, 1, 50 | `d64_brightness` |
+| `st_showhud`, `st_showmessages`, `r_filtering` | Off, On ; On | `screenblocks` (12 ou 10), `show_messages`, `d64_filtering` |
+| `r_antialiasing` | Off, SMAA (7), FXAA (5), FXAA-Fast (6) ; Off | `gl_fxaa` : 0, 3, 1 |
+| `cl_engineFPS` | 60, 120, 144, 240, fréquence de l'écran, Max ; 60 | `vid_maxfps`, Max = 0 (sans limite) |
+| `r_fov` | 74 à 140, 0,66, 74 | `fov` = 2 × atan(4 / 3 × tan(v / 2)) : 90 à 149,5 |
+| `r_greenblood` | 0, 1 ; 0 | `d64_greenblood` |
+| `snd_musicvolume`, `snd_volume` | 0 à 1, 0,01 ; 0,5 et 0,85 (`default.cfg`) | `snd_musicvolume`, `snd_sfxvolume` |
+| `cl_mbasesensitivity`, `cl_msensitivityx` | 0 à 0,8, 0,01, 0,5 ; 1 à 10, 0,09, 5 | `m_sensitivity_x`, `m_yaw`, cent pas chacun |
+| `cl_maccel`, `cl_mousesmooth` | 0 à 20, 0,2, 0 ; 1 à 4, 1 | `d64_mouseaccel`, `d64_mousesmooth` |
+| `g_language` | allemand, anglais, espagnol, français, italien | `language` |
+
+- **Luminosité globale** : une couche × (1 + min(r, 1)), puis une seconde × (1 + (r − 1)) : × 4 à fond, soit deux fois le départ. Mesuré × 2,05 sur la vidéo ; ambiante à 0 et à 100 : × 0,64 et × 1,34
+  (calcul 0,67 et 1,33). Notre image faisait déjà cela depuis la 2.4b, mais pas les lignes de la carte automatique (× 3) : corrigé.
+- **Sang vert** : au dessin, le sprite 0x1f (`BLUD`) devient 0x7e (`GBLD`), tous deux dans le WAD. Rien d'autre ne change de couleur.
+- **Souris** : à chaque pas de 1 / 60 s, angle = X × dx / max(1, (1 − générale) × 4096 × (1 − a / 21)) degrés, puis signe × |angle| ^ (1 + a / 21) si a > 0. Lissage sur n pas : (deux fois ce pas + les
+  n − 1 précédents) / n ; le pas présent compte bien deux fois, donc le total tourne un peu plus que sans lissage.
+- **« Reset to Defaults »** (`140540e20`) : titre en y 14, « Continue » et « Cancel » en (120, 90), « Cancel » choisi. Remet les réglages du menu d'avant, puis y revient. Son 1.
+- **Images des menus** (`1401962e0` : crâne, flèche, réglette) : lues un peu plus loin que leur bord dans `SYMBOLS` (0,001 de sa largeur, 0,005 de sa hauteur, soit 0,775 pixel) et dessinées à leur
+  taille entière : elles paraissent une demi-unité plus haut. Les lettres n'ont pas ce décalage. Nos crâne et flèche des étapes 6.6a et 6.6b sont corrigés aussi.
+- **Langue** : le choix agit tout de suite, sans son, et le menu reste ouvert.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Options | Input, Sound, Display, Language, Video, Password | Control Pad, Control Stick, Volume, Display, Password | Controls, Setup, Sound, Display, Video, Password, Network, Region | options de GZDoom | options d'UZDoom et « Features » à lui | options d'UZDoom |
+| Réglette | un pas par tic, son à chaque pas | un pas par tic, son un pas sur deux | un pas par tic | GZDoom | UZDoom | UZDoom |
+| Luminosité | globale et ambiante | ambiante, 0 au départ | une, 0 à 100 | réglage à lui | — | — |
+| Volumes au départ | 0,5 et 0,85 | 80 sur 100 | réglables, plus un gain | GZDoom | UZDoom | UZDoom |
+| Champ de vision | 74 à 140 | non | non | GZDoom | UZDoom | UZDoom |
+| Sang vert | oui | non | oui, avec la région du jeu | non | — | — |
+| Souris | générale, X, accélération, lissage | — | X, Y, accélération | GZDoom | UZDoom | UZDoom |
+
+**Fait** : `Doom64SettingsMenu`, `Doom64ResetMenu` et leurs lignes (`doom64_settings.zs`), listes dans `menudef.txt`, `Doom64Menus.IsKeyHeld` (touche tenue, clavier ou manette), `d64_mouse.cpp`,
+`D64_GreenBlood`. F4 ouvre « Options » de Kex.
+
+**Écarts voulus** :
+- une ligne en plus, « Toutes les options » (choix de l'utilisateur) ; « Controller » et « Video » ouvrent les écrans d'UZDoom (idem) ; « Bindings » aussi jusqu'à la 6.6d ;
+- pas de SMAA ; volumes, souris, images par seconde, anticrénelage et langue sont communs à tous les jeux d'UZDoom : « Reset to Defaults » leur rend la valeur de départ d'UZDoom ;
+- une valeur choisie ailleurs et absente de la liste est affichée telle quelle (500 images par seconde au départ) ;
+- UZDoom tourne la vue dès que la souris bouge : l'accélération et le lissage sont répartis sur chaque mouvement, avec le même total par pas ;
+- image réduite (`screenblocks` sous 10) : entourée des briques `CASFL97` du WAD, sans cadre. Kex ne réduit pas l'image.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

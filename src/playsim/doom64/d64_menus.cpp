@@ -38,6 +38,8 @@
 #include "m_misc.h"
 #include "menu.h"
 #include "savegamemanager.h"
+#include "c_buttons.h"
+#include "vm.h"
 
 // The menus of the Kex engine (false: those of UZDoom).
 CVAR(Bool, d64_menus, true, CVAR_ARCHIVE)
@@ -52,6 +54,7 @@ EXTERN_CVAR(Bool, quicksaverotation)
 CVAR(Bool, d64_quicksave, true, CVAR_ARCHIVE)
 
 extern int LastSkill;
+extern FButtonStatus MenuButtons[];
 
 bool D64_KexMenus()
 {
@@ -200,4 +203,18 @@ bool D64_SayQuickSaved(const FString &file)
 	if (!HasQuickSave() || file.Compare(QuickSaveName()) != 0) return false;
 	Printf(PRINT_LOW, "%s\n", GStrings.GetString("P_QUICKSAVED"));
 	return true;
+}
+
+//==========================================================================
+//
+// UZDoom tells a menu that a key is pressed, then repeats it after a while.
+// The sliders of the Kex engine move on each tic.
+//
+//==========================================================================
+
+DEFINE_ACTION_FUNCTION(_Doom64Menus, IsKeyHeld)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(mkey);
+	ACTION_RETURN_BOOL(mkey >= 0 && mkey < NUM_MKEYS && MenuButtons[mkey].bDown);
 }

@@ -54,6 +54,7 @@
 
 #include "p_visualthinker.h"
 #include "d64_laser.h"
+#include "d64_sprites.h"
 
 extern TArray<spritedef_t> sprites;
 extern TArray<spriteframe_t> SpriteFrames;
@@ -79,6 +80,9 @@ CVAR(Bool, gl_sprite_blend, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG);
 // [UZDoom-64] DOOM 64 maps: the sprites blend their edges as in the Kex engine, which draws its
 // scene without depth test (1400530d0, called by 140189cc0) and mixes the alpha of every pixel.
 CVAR(Bool, d64_spriteblend, true, CVAR_ARCHIVE)
+// [UZDoom-64] Green blood, that of the Japanese DOOM 64 (r_greenblood of the Kex engine, 14018e2d0): only
+// another sprite when it is drawn, so that the drops that are there already change too.
+CVAR(Bool, d64_greenblood, false, CVAR_ARCHIVE)
 CVAR(Int, gl_spriteclip, -1, CVAR_ARCHIVE)
 CVAR(Bool, r_debug_nolimitanamorphoses, false, 0)
 CVAR(Float, r_spriteclipanamorphicminbias, 0.6, CVAR_ARCHIVE)
@@ -851,6 +855,7 @@ void HWSprite::Process(HWDrawInfo *di, AActor* thing, sector_t * sector, area_t 
 		return;
 
 	int spritenum = thing->sprite;
+	if (d64_greenblood && (gameinfo.flags & GI_DOOM64)) spritenum = D64_GreenBlood(spritenum);	// [UZDoom-64]
 	DVector2 sprscale = thing->InterpolatedScale(vp.TicFrac);
 	if (thing->player != nullptr)
 	{

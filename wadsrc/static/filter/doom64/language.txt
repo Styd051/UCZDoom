@@ -3,27 +3,34 @@
 //
 // D64FEATURES_*: places of the texts and of the values of the menu "Features", from the texts.
 // The Kex engine has its own for Spanish.
+//
+// D64_ALLOPTIONS: line of the menu "Options" that opens those of UZDoom.
 
 [enu default]
 D64HUD_HEALTH = "D64HLTH";
 D64HUD_ARMOR = "D64ARMR";
 D64FEATURES_LEFT = "0";
 D64FEATURES_VALUES = "144";
+D64_ALLOPTIONS = "All Options";
 
 [fr]
 D64HUD_HEALTH = "D64HLTHF";
 D64HUD_ARMOR = "D64ARMRF";
+D64_ALLOPTIONS = "Toutes les options";
 
 [de]
 D64HUD_HEALTH = "D64HLTHD";
 D64HUD_ARMOR = "D64ARMRD";
+D64_ALLOPTIONS = "Alle Optionen";
 
 [it]
 D64HUD_HEALTH = "D64HLTHI";
 D64HUD_ARMOR = "D64ARMRI";
+D64_ALLOPTIONS = "Tutte le opzioni";
 
 [es esm]
 D64HUD_HEALTH = "D64HLTHS";
 D64HUD_ARMOR = "D64ARMRS";
 D64FEATURES_LEFT = "30";
 D64FEATURES_VALUES = "180";
+D64_ALLOPTIONS = "Todas las opciones";

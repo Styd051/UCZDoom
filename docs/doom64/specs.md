@@ -782,7 +782,10 @@ feu 17).
 - **« Features »** [code machine, vidéo] (étape 6.6b, `d64_features.cpp`) : dans la pause, une fois débloqué (`d64_unlockfeatures` : special 253, ou à la main). Carte au choix, invulnérabilité,
   santé à 100, clés, armes et munitions, carte complète. `forcegodmode` et `clearcheats` de MAPINFO. Détail : `kex/kex-notes.md`, « Étape 6.6b ».
 - **Sauvegarde rapide** [code machine] (étape 6.6b) : F6 et F9 sans question, dans une place à elle ; « Quick saved... ». `d64_quicksave 0` : questions d'UZDoom.
-- **Touches de départ** [données] : les flèches gauche et droite tournent le joueur (`default.cfg` de Kex) ; le reste suit UZDoom jusqu'à l'étape 6.6c.
+- **Réglages** [code machine, vidéos] (étape 6.6c, `doom64_settings.zs`) : Options (120, 64), Input (120, 64), Sound (102, 64), Display (96, 64), Language (118, 64), Mouse (112, 64), « Reset to
+  Defaults » (120, 90). Valeurs dans une colonne à 144 ; réglettes de 108 sous leur ligne, un pas par tic au clavier ou à la manette, ou à la souris. Un texte trop long rapetisse le menu et éloigne la
+  colonne. « Toutes les options » ouvre celles d'UZDoom. Nouveaux réglages : `d64_greenblood`, `d64_mouseaccel`, `d64_mousesmooth`. Détail : `kex/kex-notes.md`, « Étape 6.6c ».
+- **Touches de départ** [données] : les flèches gauche et droite tournent le joueur (`default.cfg` de Kex) ; le reste suit UZDoom jusqu'à l'étape 6.6d.
 - **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
   ce que Kex fait et pas encore UZDoom-64 (« to do »), ce que Kex ne connaît pas non plus (« unknown
   to the Kex engine ») et des notes (sorties, verrous sans clé dans la carte, numéros d'objets

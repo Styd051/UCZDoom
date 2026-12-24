@@ -117,6 +117,7 @@
 #include "d64_colors.h"
 #include "d64_skydefs.h"
 #include "d64_title.h"
+#include "d64_mouse.h"
 #include "types.h"
 #include "v_draw.h"
 #include "v_palette.h"
@@ -1309,6 +1310,7 @@ void D_Display ()
 	}
 
 	D64_NextPicture();	// [UZDoom-64] DOOM 64 transition between two scenes
+	D64_FinishMouseTurn();	// [UZDoom-64]
 
 	cycle_t cycles;
 
@@ -3214,7 +3216,7 @@ static bool System_DispatchEvent(event_t* ev)
 		}
 		if (!buttonMap.ButtonDown(Button_Strafe) && !lookstrafe)
 		{
-			int turn = int(ev->x * m_yaw * 16.0);
+			int turn = int(D64_MouseTurn(ev->x * m_yaw * 16.0));	// [UZDoom-64]
 			G_AddViewAngle(turn, true);
 			ev->x = 0;
 		}

@@ -44,6 +44,7 @@
 #include "m_argv.h"
 #include "m_cheat.h"
 #include "menu.h"
+#include "d64_view.h"
 #include "p_conversation.h"
 #include "p_enemy.h"
 #include "p_lnspec.h"
@@ -2933,7 +2934,7 @@ void Net_DoCommand(int cmd, TArrayView<uint8_t>& stream, int player)
 		break;
 
 	case DEM_MYFOV:
-		players[player].DesiredFOV = ReadFloat(stream);
+		D64_SetFOV(&players[player], ReadFloat(stream));	// [UZDoom-64]
 		break;
 
 	case DEM_RUNSCRIPT:

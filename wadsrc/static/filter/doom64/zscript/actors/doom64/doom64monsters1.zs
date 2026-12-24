@@ -265,5 +265,9 @@ class Doom64Blood : Actor
 	Spawn:
 		BLUD ABCD 6;
 		Stop;
+	Green:
+		// Never entered: loads the images that d64_greenblood shows instead.
+		GBLD ABCD 6;
+		Stop;
 	}
 }

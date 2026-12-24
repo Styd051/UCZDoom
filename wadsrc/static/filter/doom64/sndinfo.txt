@@ -331,7 +331,8 @@ misc/w_pkup			SFX_122		// 90
 //===========================================================================
 //
 // Menus (step 6.6a, Kex 1401472c0): the switch to move, the pistol to choose and
-// to go back, the other switch to change a value. None to open or to close them.
+// to go back, the other switch to change a value, and that of a moving floor for a
+// slider (step 6.6c). None to open or to close them.
 //
 //===========================================================================
 
@@ -339,12 +340,14 @@ menu/activate		dsempty
 menu/clear			dsempty
 menu/cursor			SFX_050		// 18
 menu/change			SFX_051		// 19
+menu/slider			SFX_049		// 17
 menu/choose			SFX_033		// 1
 menu/advance		SFX_033
 menu/backup			SFX_033
 menu/prompt			SFX_033
 menu/dismiss		SFX_033
 menu/invalid		SFX_0124
+$volume	menu/slider		0.557
 $volume	menu/choose		0.557
 $volume	menu/advance	0.557
 $volume	menu/backup		0.557

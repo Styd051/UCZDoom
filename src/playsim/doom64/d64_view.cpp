@@ -26,6 +26,8 @@
 
 #include "doomdef.h"
 #include "doomstat.h"
+#include "gi.h"
+#include "menu.h"
 #include "actor.h"
 #include "actorinlines.h"
 #include "m_fixed.h"
@@ -459,4 +461,19 @@ double D64_ViewAngle(double fov, double aspect)
 {
 	const double vertical = round(2 * g_atan(g_tan(fov * M_PI / 360) * 0.75) * 180 / M_PI);
 	return floor(g_atan(g_tan((vertical * M_PI / 180 + 0.5) * 0.5) * aspect) * 180 / M_PI);
+}
+
+//==========================================================================
+//
+// D64_SetFOV
+//
+//==========================================================================
+
+void D64_SetFOV(player_t *player, float fov)
+{
+	const bool moving = player->FOV != player->DesiredFOV;	// already, or a weapon zooms
+	player->DesiredFOV = fov;
+	if (!(gameinfo.flags & GI_DOOM64) || netgame || menuactive == MENU_Off || moving) return;
+	player->FOV = fov;
+	if (player->mo != nullptr) player->mo->PrevFOV = DAngle::fromDeg(fov);
 }

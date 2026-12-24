@@ -1541,7 +1541,7 @@ CCMD (menu_game)
 CCMD (menu_options)
 {
 	M_StartControlPanel (true);
-	M_SetMenu(NAME_OptionsMenu, -1);
+	M_SetMenu(D64_KexMenus() ? FName("Doom64OptionsMenu") : FName(NAME_OptionsMenu), -1);	// [UZDoom-64]
 }
 
 CCMD (menu_player)

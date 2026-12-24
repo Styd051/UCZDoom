@@ -23,8 +23,10 @@ gameinfo
 	finalepage = "CREDIT"
 	infopage = "HELP", "*", "CREDIT"
 	quitsound = ""
-	borderflat = "GRNROCK"
-	border = DoomBorder
+	// Around a smaller view (screenblocks under 10), which the Kex engine does not have: bricks of
+	// DOOM64.WAD, without a frame.
+	borderflat = "CASFL97"
+	border = 0, 0, "", "", "", "", "", "", "", ""
 	telefogheight = 0
 	defkickback = 100
 	// The map loader gives the sky of a DOOM 64 map (chosen with SKYDEFS, as the Kex engine does)
