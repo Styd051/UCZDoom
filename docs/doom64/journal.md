@@ -5373,3 +5373,55 @@ complet du défilé avec des rotations et un tir sur chaque personnage. Hors du 
 **À tester en jeu par l'utilisateur** (et à comparer avec Kex) : MAP08 vers MAP09, une carte secrète, et la fin de MAP28.
 
 **Test de l'utilisateur** : validé (« Test OK », 23/12/2026).
+
+## Étape 6.5b — Défilé des monstres (24/12/2026)
+
+**But** : après le texte de fin de MAP28 et de MAP39, Kex montre ses monstres l'un après l'autre, puis « Our Hero ». UZDoom-64 revenait au titre.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.5b ») et sur la septième vidéo de l'utilisateur. La règle de Kex,
+rejouée depuis ses tables, redonne les images de la vidéo à un tic près pour les 15 personnages.
+
+**Erreur trouvée chez nous** : le joueur gardait les images de mort de Doom, qui en a une de plus. Son cadavre s'arrêtait sur la première image des
+morceaux (`PLAY N` au lieu de `PLAY M`), et les morceaux finissaient sur une image qui n'existe pas. Visible à la troisième personne et dans le défilé.
+
+**Fait** :
+- `Doom64CastScreen` : 14 monstres et le joueur, en boucle ; cri, marche, attaques, rotation, mort au fusil ; nom dans la langue du jeu. Le menu l'arrête.
+- Les images sont celles de nos classes : un mod qui remplace un monstre le voit dans le défilé.
+- `Screen.D64DrawSprite` : sprite avec le filtre 3 points de Kex, sur un écran de 320 × 240.
+- `d64_cast` : le défilé sans finir le jeu. La touche « fin de partie » ramène au titre, en attendant le menu de l'étape 6.6a.
+- Mort du joueur : `HIJKL` puis `M`, morceaux `NOPQRSTU` puis `V`, comme Kex.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Deux défilés complets comparés tic par tic à la règle de Kex, écrite à part (14 796 tics, 367 sons, rotations et morts au hasard) : personnage, image,
+  retournement, lumière, transparence, durée et sons, aucune différence.
+- Les 15 personnages comparés à la vidéo, en Vulkan, OpenGL et GLES : même place, écart moyen d'environ 2 niveaux sur 255 autour du sprite.
+- MAP28 et MAP39 : texte, montée, puis le défilé d'un coup. Menu ouvert : rien ne bouge ; fermé : il reprend. « Fin de partie » : titre.
+- `d64_cast` depuis le titre et depuis une carte (carte automatique ouverte), puis une autre carte.
+- Noms en anglais, français, allemand, italien et espagnol.
+- Un mod qui remplace l'Imp : le sien, à sa taille.
+- DOOM64RR : cluster 6 (texte qui monte), le défilé ; cluster 16 (texte de sortie qui ne monte pas), la carte suivante, comme Kex.
+- Mort du joueur suivie image par image : 10 tics par image, 5 pour les morceaux.
+- Écrans 4:3, 16:9 et 21:9 ; `d64_storyscreen 0` : texte d'UZDoom, sans défilé.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Doom II, Doom II rapide, Strife, SVE et DOOM 64 CE : images identiques à une série précédente ; Unseen Evil : 32 pixels d'écart ; Doom, Heretic et
+    Hexen : bruit habituel ;
+  - sélecteur de jeux sans erreur ; `check_mod_names.py` : aucune collision fatale.
+- Pas essayé avec de vraies touches (voir le bogue ci-dessous). Les sons n'ont pas été écoutés.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : le défilé (fin de MAP28 ou `d64_cast`), rotation, tir, Échap.
+
+**Bogue trouvé par l'utilisateur** (24/12/2026) : les flèches gauche et droite ne tournaient pas le monstre, alors qu'elles le font dans Kex et Doom64EX.
+- Cause : le défilé tourne avec les touches liées à « tourner ». Kex y lie les flèches au départ (`default.cfg`), UZDoom ne les lie à rien. Mes tests
+  faisaient tourner le monstre de l'intérieur, sans touche : ils ne pouvaient pas le voir.
+- Correction : les flèches et la croix de la manette tournent toujours le personnage du défilé.
+- Au choix de l'utilisateur, les flèches tournent aussi le joueur en jeu dans les touches de départ de Doom 64 (`filter/doom64/engine/defbinds.txt`).
+  Les touches déjà enregistrées ne changent pas : `bind leftarrow +left` et `bind rightarrow +right`, une fois, dans la console.
+- Tests, avec de **vraies touches** : 9 appuis sur les flèches dans le défilé, chacun un huitième de tour dans le bon sens ; « utiliser » tue ; en jeu,
+  le joueur tourne, carte automatique ouverte aussi. Touches de départ : flèches liées pour Doom 64 seulement (Doom II, Heretic, Hexen, Strife
+  inchangés), réglage « gaucher » inchangé. Les deux défilés complets : toujours aucune différence. Non-régression refaite : comme avant.
+- Pas essayé avec de vraies touches : flèches liées au pas de côté (réglage « gaucher »), croix et stick de la manette.
+
+**Test de l'utilisateur** : validé (« tout fonctionne correctement », 24/12/2026) ; les flèches tournent le monstre à gauche et à droite.

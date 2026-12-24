@@ -111,6 +111,7 @@ extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);
 	native static void D64DrawBackground(TextureID tex, int light = 255);	// [UZDoom-64] as high as the screen, centered, smoothed
+	native static void D64DrawSprite(TextureID tex, Vector2 pos, bool flip = false, int light = 255, double alpha = 1, Vector2 scale = (1, 1));	// [UZDoom-64] on a screen of 320x240, with the 3-point filter
 	// This is a leftover of the abandoned Inventory.DrawPowerup method.
 	deprecated("2.5", "Use StatusBar.DrawTexture() instead") static ui void DrawHUDTexture(TextureID tex, double x, double y)
 	{

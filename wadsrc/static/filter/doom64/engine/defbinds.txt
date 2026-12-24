@@ -1,0 +1,4 @@
+/* DOOM 64: the arrows turn the player, as in the default configuration of the Kex engine */
+
+leftarrow +left
+rightarrow +right

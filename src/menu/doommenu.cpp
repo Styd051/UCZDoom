@@ -488,7 +488,7 @@ void ActivateEndGameMenu()
 
 CCMD (menu_endgame)
 {	// F7
-	if (!usergame)
+	if (!usergame && !(gamestate == GS_CUTSCENE && (gameinfo.flags & GI_DOOM64)))	// [UZDoom-64] the cast, from d64_cast
 	{
 		S_Sound (CHAN_VOICE, CHANF_UI|(haptics_do_menus?CHANF_RUMBLE:CHANF_NORUMBLE), "menu/invalid", snd_menuvolume, ATTN_NONE);
 		return;

@@ -3502,10 +3502,10 @@ sont celles des fiches de l'exécutable.
 
 ### Textes et fin du jeu
 - **Texte** entre deux clusters (`14013eb40`) : image du cluster, lignes blanches centrées qui apparaissent une par une. Avec
-  `scrolltextend`, le texte défile pendant 240 tics, puis vient le défilé. Détail : « Étape 6.5a ».
+  `scrolltextend`, le texte défile pendant 240 tics ; un texte de sortie mène alors au défilé. Détail : « Étape 6.5a ».
 - **Défilé** (`14013f2b0`) : 14 monstres et le joueur, fond EVIL, sprite en (160, 180), nom rouge en y 208, sortie
   du noir de + 2 par tic. Les touches de rotation le font tourner, une autre le tue. RE : sprite en (160, 190). Voir la fin
-  débloque les Lost Levels.
+  débloque les Lost Levels. Détail : « Étape 6.5b ».
 
 ### Titre
 - Démarrage : `gfx/legals.png` puis `gfx/PhotosensitivityWarning.png`, 150 tics chacune ; MAP33 ; les démos 1 à 3
@@ -3796,7 +3796,65 @@ termine le jeu, au lieu d'écrire un message. `d64_checkmaps` suit les copies de
 - Si le cluster fini a un texte de sortie et que le suivant existe, UZDoom-64 montre ce texte de sortie. Kex montre alors le texte du suivant, même
   vide. Aucun cas dans le jeu.
 - Les textes qu'un mod écrit pour une carte (`exittext` d'une carte, séquences de fin) restent à UZDoom.
-- En attendant l'étape 6.5b, le texte de fin mène à l'écran-titre.
+
+### Étape 6.5b dans UZDoom-64 : le défilé (24/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Personnages | 14 monstres et le joueur | idem | idem | idem (`D64CAST.TXT`) | plus de personnages (réglages) | défilé de Doom II |
+| Place du sprite | (160, 180), échelle 1 | (160, 190) | (160, 180) | y 180 | y 180 environ | — |
+| Lumière | + 2 par tic jusqu'à 250 | jusqu'à 192 | jusqu'à 250 | 2, 250 | fondu rouge | — |
+| Spectre, âme perdue, diablotin cauchemardesque | 48, 192, 180 / 255 | idem | tous opaques | acteurs à part | 0,19 et 0,67 | — |
+| Attaque | images 12 à 24 | 12 à 24 (20 pour le Mancubus) | comme Kex | comme GZDoom | comme Doom II | — |
+| Tourner | touches de rotation, stick droit | gauche, droite | touches de rotation | flèches et croix, quel que soit le réglage | pas de côté | — |
+| Flèches gauche et droite au départ | liées à « tourner » (`default.cfg`), la croix de la manette aussi | croix de la manette | tournent | liées à « tourner » | — | — |
+| Tuer | toute autre touche de jeu, si aucune n'est tenue | les autres boutons | toute autre touche de jeu | n'importe laquelle | idem | — |
+| Cadavre | 30 tics | 30 | 30 | GZDoom | — | — |
+| Cyberdemon tué | 30 tics sur sa première image de mort | 10 | 30 | — | — | — |
+| Menu | s'ouvre et arrête tout | s'ouvre | s'ouvre | s'ouvre | s'ouvre | s'ouvre |
+
+**Quand** (`14013eb40`) : après un texte de **sortie** qui monte (`scrolltextend`), que la carte suivante existe ou non. Un texte de sortie sans
+`scrolltextend` mène à la carte suivante, ou au titre si elle manque. Dans le jeu : MAP28 et MAP39.
+
+**Règle** (départ `14013f130`, tic `14013f2b0`, personnages `1403e30a0`), une fois par tic :
+- lumière + 2, jusqu'à 250 ; elle repart de 0 à chaque personnage ;
+- vivant : un appui sur « tourner à gauche » le tourne de + 1 huitième, « à droite » de − 1 (`DAT_140727e08`). Sinon, une touche de jeu alors qu'aucune
+  n'était tenue le tue : son 2 (fusil), son de mort de sa fiche, état de mort ;
+- durée de l'image − 1 ; tant qu'elle est positive, rien d'autre ;
+- image sans durée ou sans suite : personnage suivant, avec son cri. Un cadavre reste donc 30 tics (durée − 1 comptée 30) ;
+- sinon image suivante, avec le son des attaques. À la 12ᵉ, attaque : missile, puis mêlée, en alternance **d'un personnage à l'autre** ; celle qui existe
+  si l'autre manque. À la 24ᵉ, ou de retour à l'état de marche, on recommence ;
+- le deuxième état d'attaque du joueur (7) le ramène à la marche.
+
+| Personnage | Cri | Mort | Attaque : image et son |
+|---|---|---|---|
+| Zombieman, Shotgun Guy | 27, 28 | 40, 41 | missile 1 : 1, 2 |
+| Imp, Nightmare Imp | 30 | 43 | missile 1 : 91 ; mêlée 2 : 38 |
+| Demon, Spectre | 32 | 45 | mêlée 1 et 2 : 37 |
+| Lost Soul | — | 12 | missile 1 : 36 |
+| Cacodemon | 33 | 46 | missile 2 : 91 |
+| Hell Knight, Baron | 59, 34 | 60, 47 | 2 : 91 (missile et mêlée) |
+| Arachnotron | 64 | 65 | missile 1, 3, 5… : 3 |
+| Pain Elemental | 61 | 63 | missile 3 : 36 |
+| Mancubus | 69 | 71 | missile 1, 3, 5 : 91 |
+| Cyberdemon | 35 | 48 | missile 1, 3, 5 : 9 |
+| Our Hero | — | 39 | missile 1 : 56 |
+
+**Dessin** (`1401404b0`, `14013fbb0`) : EVIL sur toute la hauteur, puis le nom en grande police, centré, y 208, (255, 0, 0), puis le sprite par-dessus,
+avec ses décalages, son retournement, sa palette, sa transparence et le filtre 3 points.
+
+**Fait** : `Doom64CastScreen` (`filter/doom64/zscript/ui/intermission/doom64_cast.zs`), `Screen.D64DrawSprite` et `d64_cast` (`d64_story.cpp`). Les images
+et les durées sont celles des états de nos classes : un mod qui remplace un monstre le voit ici, avec ses sons.
+
+**Erreur corrigée** : `Doom64Player` gardait la mort de Doom, qui a une image de plus. Son cadavre s'arrêtait sur `PLAY N`, la première image des
+morceaux, et les morceaux finissaient sur `PLAY W`, qui n'existe pas. États 10 à 24 de Kex : `HIJKL` 10 tics puis `M` ; `NOPQRSTU` 5 tics puis `V`.
+
+**Écarts voulus** :
+- Le défilé ne débloque pas les Lost Levels : ils sont toujours accessibles (à décider à l'étape 6.6a).
+- Les flèches et la croix de la manette tournent le personnage même liées à autre chose (dans Kex, seulement les touches liées à « tourner »). Les
+  réglages de départ d'UZDoom ne lient pas les flèches ; ceux de Doom 64 le font maintenant (`filter/doom64/engine/defbinds.txt`), pour jouer aussi.
+- Le stick droit tourne par huitièmes de tour, à chaque poussée ; dans Kex, il tourne sans à-coups.
+- `d64_cast` montre le défilé sans finir le jeu. La touche « fin de partie » (`menu_endgame`) ramène au titre, en attendant le menu de l'étape 6.6a.
+- `d64_storyscreen 0` : texte d'UZDoom, puis l'écran-titre, sans défilé.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

@@ -771,6 +771,11 @@ feu 17).
   d'attente, puis des lignes blanches centrées, une toutes les 43 tics (15 après un appui). Un appui continue ; avec `scrolltextend`, le texte monte
   pendant 240 tics. Fin du jeu quand la carte suivante n'existe pas : texte de sortie du cluster (MAP28, MAP39), sinon le titre (MAP40).
   Détail et écarts : `kex/kex-notes.md`, « Étape 6.5a ». `d64_storyscreen 0` : écran d'UZDoom.
+- **Défilé** [code machine, vidéo] (étape 6.5b, `doom64_cast.zs`) : après un texte de sortie qui monte, 14 monstres puis « Our Hero », en boucle, sur EVIL ;
+  nom en y 208, (255, 0, 0) ; sprite en (160, 180), filtre 3 points, lumière + 2 par tic jusqu'à 250. Douze images de marche, attaque (missile et mêlée en
+  alternance), et ainsi de suite. Touches de rotation et flèches : un huitième de tour ; autre touche de jeu : mort, puis le suivant. Le menu l'arrête.
+  Commande `d64_cast`. Détail et sons : `kex/kex-notes.md`, « Étape 6.5b ».
+- **Touches de départ** [données] : les flèches gauche et droite tournent le joueur (`default.cfg` de Kex) ; le reste suit UZDoom jusqu'à l'étape 6.6b.
 - **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
   ce que Kex fait et pas encore UZDoom-64 (« to do »), ce que Kex ne connaît pas non plus (« unknown
   to the Kex engine ») et des notes (sorties, verrous sans clé dans la carte, numéros d'objets

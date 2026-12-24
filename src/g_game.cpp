@@ -84,6 +84,7 @@
 #include "d64_automap.h"
 #include "d64_wipe.h"
 #include "d64_random.h"
+#include "d64_statscreen.h"
 
 // MACROS ------------------------------------------------------------------
 
@@ -1105,6 +1106,16 @@ bool G_Responder (event_t *ev)
 
 	if (gamestate == GS_INTRO || gamestate == GS_CUTSCENE)
 	{
+		// [UZDoom-64] The cast of DOOM 64 never ends: its menu, and this key, lead back to the title.
+		if (gamestate == GS_CUTSCENE && (gameinfo.flags & GI_DOOM64) && ev->type == EV_KeyDown && !D64_ScreenBlocksMenu())
+		{
+			const char *cmd = Bindings.GetBind(ev->data1);
+			if (cmd != nullptr && !stricmp(cmd, "menu_endgame"))
+			{
+				C_DoCommand(cmd);
+				return true;
+			}
+		}
 		return ScreenJobResponder(ev);
 	}
 	// any other key pops up menu if in demos

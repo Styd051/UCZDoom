@@ -74,6 +74,26 @@ class Doom64Player : DoomPlayer
 	Melee:
 		PLAY F 6 Bright;
 		Goto Spawn;
+	// DOOM 64 has one image less than DOOM for the death (states 10 to 24 of the Kex engine): M is
+	// the corpse, and the gibs start at N.
+	Death:
+		PLAY H 0 A_PlayerSkinCheck("AltSkinDeath");
+	Death1:
+		PLAY H 10;
+		PLAY I 10 A_PlayerScream;
+		PLAY J 10 A_NoBlocking;
+		PLAY KL 10;
+		PLAY M -1;
+		Stop;
+	XDeath:
+		PLAY N 0 A_PlayerSkinCheck("AltSkinXDeath");
+	XDeath1:
+		PLAY N 5;
+		PLAY O 5 A_XScream;
+		PLAY P 5 A_NoBlocking;
+		PLAY QRSTU 5;
+		PLAY V -1;
+		Stop;
 	Crush:
 		// Crushed corpse (step 4.7): the gibs of the Kex engine (state 498, image A027 A) and its
 		// sound 23, as for the monsters.
