@@ -927,6 +927,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_laser.cpp
 	playsim/doom64/d64_lights.cpp
 	playsim/doom64/d64_macros.cpp
+	playsim/doom64/d64_menus.cpp
 	playsim/doom64/d64_mobj.cpp
 	playsim/doom64/d64_movers.cpp
 	playsim/doom64/d64_password.cpp
@@ -938,6 +939,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_story.cpp
 	playsim/doom64/d64_switches.cpp
 	playsim/doom64/d64_things.cpp
+	playsim/doom64/d64_title.cpp
 	playsim/doom64/d64_view.cpp
 	playsim/doom64/d64_wipe.cpp
 	menu/doommenu.cpp

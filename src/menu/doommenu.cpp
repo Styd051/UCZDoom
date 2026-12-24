@@ -23,6 +23,7 @@
 
 #include "c_bind.h"
 #include "c_dispatch.h"
+#include "d64_menus.h"
 #include "d_event.h"
 #include "d_main.h"
 #include "d_player.h"
@@ -161,6 +162,8 @@ int GetSpacing(const DListMenuDescriptor &desc)
 
 bool M_SetSpecialMenu(FName& menu, int param)
 {
+	if (!D64_SpecialMenu(menu)) return false;	// [UZDoom-64]
+
 	// some menus need some special treatment
 	switch (menu.GetIndex())
 	{
@@ -207,6 +210,7 @@ bool M_SetSpecialMenu(FName& menu, int param)
 		}
 
 		M_StartupEpisodeMenu(&NewGameStartupInfo);	// needs player class name from class menu (later)
+		D64_LockEpisodes();	// [UZDoom-64]
 		break;
 
 	case NAME_SkillMenu:
@@ -425,6 +429,12 @@ CCMD (menu_quit)
 
 	M_StartControlPanel (true);
 
+	if (D64_KexMenus())	// [UZDoom-64]
+	{
+		M_SetMenu(NAME_QuitMenu);
+		return;
+	}
+
 	const size_t messageindex = static_cast<size_t>(gametic) % gameinfo.quitmessages.Size();
 	FString EndString;
 	const char *msg = gameinfo.quitmessages[messageindex].GetChars();
@@ -491,6 +501,13 @@ CCMD (menu_endgame)
 	if (!usergame && !(gamestate == GS_CUTSCENE && (gameinfo.flags & GI_DOOM64)))	// [UZDoom-64] the cast, from d64_cast
 	{
 		S_Sound (CHAN_VOICE, CHANF_UI|(haptics_do_menus?CHANF_RUMBLE:CHANF_NORUMBLE), "menu/invalid", snd_menuvolume, ATTN_NONE);
+		return;
+	}
+
+	if (D64_KexMenus() && !netgame)	// [UZDoom-64]
+	{
+		M_StartControlPanel(true);
+		M_SetMenu(NAME_EndGameMenu);
 		return;
 	}
 

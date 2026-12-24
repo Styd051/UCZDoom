@@ -1,0 +1,154 @@
+/*
+** d64_menus.cpp
+**
+** [UZDoom-64] Which menus DOOM 64 opens.
+**
+**---------------------------------------------------------------------------
+**
+** Copyright 2026 UZDoom-64 Contributors
+**
+** SPDX-License-Identifier: GPL-3.0-or-later
+**
+**---------------------------------------------------------------------------
+**
+** The menus are in filter/doom64: menudef.txt and zscript/ui/menu/doom64_menus.zs.
+** Behaviour of the Kex engine (1401472c0, 14014acd0, 14014ad20, 14013f130;
+** docs/doom64/kex/kex-notes.md, "Étape 6.6a"):
+** - its main menu is that of the title. In a game, another one has no new game, but
+**   goes back to the main menu or restarts the level;
+** - the campaign is only asked once the Lost Levels are unlocked, by the cast, or
+**   the "Features" are;
+** - a level restarts as after a death: from the start, with the first weapons.
+**
+*/
+
+#include "d64_menus.h"
+
+#include "c_cvars.h"
+#include "c_dispatch.h"
+#include "d_event.h"
+#include "d_main.h"
+#include "doommenu.h"
+#include "doomstat.h"
+#include "g_game.h"
+#include "g_level.h"
+#include "g_levellocals.h"
+#include "gi.h"
+#include "gstrings.h"
+#include "m_misc.h"
+#include "menu.h"
+
+// The menus of the Kex engine (false: those of UZDoom).
+CVAR(Bool, d64_menus, true, CVAR_ARCHIVE)
+
+// The Lost Levels can be chosen for a new game (g_unlocklostlevels of the Kex engine).
+CVAR(Bool, d64_unlocklostlevels, false, CVAR_ARCHIVE)
+
+EXTERN_CVAR(Bool, d64_unlockfeatures)
+
+extern int LastSkill;
+
+bool D64_KexMenus()
+{
+	return (gameinfo.flags & GI_DOOM64) && d64_menus;
+}
+
+// A mod may have its own main menu.
+static bool HasEngineMainMenu()
+{
+	for (FName name : { FName(NAME_MainMenu), FName(NAME_MainMenuTextOnly) })
+	{
+		DMenuDescriptor **desc = MenuDescriptors.CheckKey(name);
+		if (desc == nullptr || *desc == nullptr || !(*desc)->IsKindOf(RUNTIME_CLASS(DListMenuDescriptor))) return false;
+		if (!static_cast<DListMenuDescriptor *>(*desc)->mFromEngine) return false;
+	}
+	return true;
+}
+
+static void EndGame()
+{
+	M_ClearMenus();
+	if (netgame) return;
+	if (demorecording) G_CheckDemoStatus();
+	gameaction = ga_titleloop;
+}
+
+static void RestartLevel()
+{
+	M_ClearMenus();
+	if (netgame || gamestate != GS_LEVEL) return;
+	const FString map = primaryLevel->MapName;
+	G_DeferedInitNew(map.GetChars());
+}
+
+bool D64_SpecialMenu(FName &menu)
+{
+	if (!(gameinfo.flags & GI_DOOM64)) return true;
+
+	if (menu == FName("Doom64Quit"))
+	{
+		C_DoCommand("quickexit");
+		return false;
+	}
+	if (menu == FName("Doom64EndGame"))
+	{
+		EndGame();
+		return false;
+	}
+	if (menu == FName("Doom64Restart"))
+	{
+		RestartLevel();
+		return false;
+	}
+	if (!d64_menus) return true;
+
+	switch (menu.GetIndex())
+	{
+	case NAME_MainMenu:
+		if (HasEngineMainMenu()) menu = usergame || gamestate == GS_CUTSCENE ? "Doom64PauseMenu" : "Doom64MainMenu";
+		break;
+
+	case NAME_QuitMenu:
+		menu = "Doom64QuitMenu";
+		break;
+
+	case NAME_EndGameMenu:
+		if (!netgame) menu = "Doom64EndGameMenu";
+		break;
+
+	case NAME_SkillMenu:
+		LastSkill = -1;		// always starts on "Bring It On!"
+		break;
+	}
+	return true;
+}
+
+void D64_LockEpisodes()
+{
+	if (!(gameinfo.flags & GI_DOOM64)) return;
+
+	// Only the two campaigns of the game: the episodes of a mod are never locked.
+	if (AllEpisodes.Size() != 2 || AllEpisodes[0].mEpisodeMap.CompareNoCase("MAP01") || AllEpisodes[1].mEpisodeMap.CompareNoCase("MAP34")) return;
+
+	DMenuDescriptor **desc = MenuDescriptors.CheckKey(NAME_EpisodeMenu);
+	if (desc == nullptr || *desc == nullptr || !(*desc)->IsKindOf(RUNTIME_CLASS(DListMenuDescriptor))) return;
+
+	auto list = static_cast<DListMenuDescriptor *>(*desc);
+	list->mAutoselect = -1;
+	if (d64_unlocklostlevels || d64_unlockfeatures) return;
+	for (unsigned i = 0; i < list->mItems.Size(); i++)
+	{
+		if (list->mItems[i]->mAction == NAME_SkillMenu)
+		{
+			list->mAutoselect = i;
+			return;
+		}
+	}
+}
+
+void D64_UnlockLostLevels()
+{
+	if (d64_unlocklostlevels) return;
+	d64_unlocklostlevels = true;
+	M_SaveDefaults(nullptr);
+}

@@ -5425,3 +5425,50 @@ morceaux (`PLAY N` au lieu de `PLAY M`), et les morceaux finissaient sur une ima
 - Pas essayé avec de vraies touches : flèches liées au pas de côté (réglage « gaucher »), croix et stick de la manette.
 
 **Test de l'utilisateur** : validé (« tout fonctionne correctement », 24/12/2026) ; les flèches tournent le monstre à gauche et à droite.
+
+## Étape 6.6a — Menus de Kex (24/12/2026)
+
+**But** : UZDoom-64 montrait encore le menu de Doom II, le même au titre et en pause, sans « Main Menu » ni « Restart Level ».
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.6a ») et sur trois vidéos de l'utilisateur. Les lignes, les places et les
+actions de chaque menu viennent des fiches de l'exécutable.
+
+**Choix de l'utilisateur** :
+- pas de Bethesda.net, News, Achievements ni profil : ce sont des services de Bethesda ;
+- « The Lost Levels » débloqués en finissant le jeu, comme Kex, avec un réglage pour les avoir tout de suite ;
+- charger et sauvegarder : l'écran d'UZDoom.
+
+**Erreur trouvée dans mes notes** (étape 6.5b) : la pause coupe aussi la musique, même pendant le défilé. Le son tombe à zéro dans les vidéos.
+
+**Fait** :
+- Menus principal, campagne, difficulté, pause, et trois questions Oui / Non (quitter, retour au titre, recommencer), avec les textes de `Doom64.kpf`.
+- Crâne animé, fondus, fond assombri de moitié, « More… » pour les longues listes, échelle quand un texte est trop long, souris et lettres.
+- La pause change selon le cas : pas de sauvegarde si le joueur est mort, ni « Restart Level » pendant le défilé.
+- « Restart Level » : la carte repart du début, avec les armes de départ.
+- Sons des menus de Kex, aussi dans les options d'UZDoom ; la pause coupe la musique (`pausemusicinmenus`).
+- **Logo du titre** : celui de Kex (`gfx/Doom64_HiRes.png`), à sa place et à sa lumière. Prévu à la 6.8, avancé : l'image `TITLE` remplissait l'écran et rendait
+  les menus peu lisibles.
+- Réglages `d64_menus` (0 : menus d'UZDoom) et `d64_unlocklostlevels`.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Six menus comparés aux images de la vidéo, en Vulkan, OpenGL et GLES : textes au même endroit (moins d'un pixel), écart moyen de 3 à 5 niveaux sur 255.
+- Fondu relevé tic par tic : 13 tics pour disparaître, 13 pour revenir. Liste de 11 lignes : elle avance et recule comme Kex.
+- Parcours complets : nouvelle partie bloquée et débloquée, Lost Levels, difficulté, recommencer (inventaire de départ), retour au titre, quitter ; joueur mort ;
+  défilé.
+- Son enregistré dans un fichier : la pause coupe tout, musique comprise, sauf les sons du menu ; tout revient ensuite. Pareil pendant le défilé.
+- Vrais messages de clavier et de souris envoyés à la fenêtre de test : flèches, Entrée, Échap, lettres, survol, clic.
+- Cinq langues ; en français, la pause est un peu réduite, car « Sauvegarder la partie » est trop long (règle de Kex).
+- Un mod avec trois classes et quatre épisodes ; un mod avec son propre `MainMenu`, gardé ; une ligne ajoutée à la pause par un mod.
+- Écrans 4:3 et 16:9 ; `d64_menus 0` : menus d'UZDoom. Logo du titre comparé à la vidéo dans les trois rendus : 1 niveau d'écart sur 255.
+- Non-régression :
+  - 40 cartes et 61 cartes de DOOM64RR sans erreur ;
+  - 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ;
+  - Strife, SVE, DOOM 64 CE et Unseen Evil : images identiques à une série précédente ; Doom, Doom II, Heretic et Hexen : bruit habituel ;
+  - menus de Doom, Doom II, Heretic, Hexen et Strife : les leurs ; Doom II garde sa musique dans les menus ;
+  - sélecteur de jeux sans erreur ; `check_mod_names.py` : aucune collision fatale.
+- Pas essayé : la touche Échap pressée pour de vrai en jeu (le menu a été ouvert par la console), la manette. Les sons n'ont pas été écoutés.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : les menus au titre et en pause, au clavier et à la souris, « Restart Level », « Main Menu ».
+
+**Test de l'utilisateur** : validé (« tout semble fonctionne jusqu'a présent », 24/12/2026).

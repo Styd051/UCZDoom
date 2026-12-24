@@ -21,7 +21,7 @@
 ** - it walks for 12 images, attacks (missile and melee in turn), and starts again;
 ** - the keys that turn the player, and the arrows, turn it by an eighth of a turn. Any other game key,
 **   if none is held, kills it, with the shotgun: then comes the next one;
-** - a menu can be opened, and stops everything but the music.
+** - a menu can be opened, and stops everything, with the music.
 ** The images are those of the states of the classes, so a mod that replaces a
 ** monster has its own here.
 **
@@ -95,6 +95,8 @@ class Doom64CastScreen : ScreenJob
 	protected bool mDead;
 	protected int mRotation;		// in eighths of a turn
 	protected int mLight;
+
+	protected bool mPaused;			// by a menu
 
 	protected Array<int> mHeld;		// game keys
 	protected int mTurn;			// asked since the last tic
@@ -256,8 +258,13 @@ class Doom64CastScreen : ScreenJob
 			mHeld.Clear();
 			mTurn = 0;
 			mKill = false;
+			if (!mPaused) S_PauseSound(false, false);
+			mPaused = true;
 			return;
 		}
+		if (mPaused) S_ResumeSound(false);
+		mPaused = false;
+
 		int turn = mTurn;
 		bool kill = mKill;
 		mTurn = 0;

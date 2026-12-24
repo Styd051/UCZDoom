@@ -1,0 +1,110 @@
+// [UZDoom-64] The menus of DOOM 64: titles, places and lines of the Kex engine (records 1405417d0,
+// 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0; docs/doom64/kex/kex-notes.md,
+// "Étape 6.6a"). Its texts come from Doom64.kpf. How they look and work is in
+// zscript/ui/menu/doom64_menus.zs, which one is opened in src/playsim/doom64/d64_menus.cpp.
+//
+// Left out: Bethesda.net, News and Achievements, services of Bethesda. Until step 6.6b, "Options"
+// opens the options of UZDoom, and "Features" is not there.
+
+ListMenu "Doom64MainMenu"
+{
+	Class "Doom64ListMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_DOOM64"
+	Position 115, 70
+	TextItem "$M_NEW_GAME", "n", "PlayerclassMenu"
+	TextItem "$M_LOAD_GAME", "l", "LoadGameMenu"
+	TextItem "$M_OPTIONS", "o", "OptionsMenu"
+	TextItem "$M_QUIT_GAME", "q", "Doom64QuitMenu"
+}
+
+ListMenu "Doom64PauseMenu"
+{
+	Class "Doom64PauseMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_PAUSE"
+	Position 112, 80
+	TextItem "$M_OPTIONS", "o", "OptionsMenu"
+	TextItem "$M_MAIN_MENU", "m", "Doom64EndGameMenu"
+	TextItem "$M_RESTART_LEVEL", "r", "Doom64RestartMenu"
+	TextItem "$M_LOAD_GAME", "l", "LoadGameMenu"
+	TextItem "$M_SAVE_GAME", "s", "SaveGameMenu"
+	TextItem "$M_QUIT_GAME", "q", "Doom64QuitMenu"
+}
+
+ListMenu "Doom64QuitMenu"
+{
+	Class "Doom64ConfirmMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_QUIT_DOOM"
+	Position 144, 96
+	TextItem "$M_YES", "y", "Doom64Quit"
+	TextItem "$M_NO", "n", "Doom64Back"
+}
+
+ListMenu "Doom64EndGameMenu"
+{
+	Class "Doom64ConfirmMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_QUIT_TO_MAIN"
+	Position 144, 96
+	TextItem "$M_YES", "y", "Doom64EndGame"
+	TextItem "$M_NO", "n", "Doom64Back"
+}
+
+ListMenu "Doom64RestartMenu"
+{
+	Class "Doom64ConfirmMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_QUIT_CURRENT"
+	Position 144, 96
+	TextItem "$M_YES", "y", "Doom64Restart"
+	TextItem "$M_NO", "n", "Doom64Back"
+}
+
+// The lines of the next three come from the player classes and from MAPINFO.
+
+ListMenu "PlayerclassMenu"
+{
+	NetgameMessage "$NEWGAME"
+	Class "Doom64ListMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	ForceList
+	StaticTextCentered 160, 20, "$MNU_CHOOSECLASS"
+	Position 102, 80
+}
+
+ListMenu "EpisodeMenu"
+{
+	NetgameMessage "$NEWGAME"
+	Class "Doom64ListMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	ForceList
+	StaticTextCentered 160, 20, "$M_CHOOSE_CAMPAIGN"
+	Position 100, 80
+}
+
+ListMenu "SkillMenu"
+{
+	Class "Doom64ListMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	ForceList
+	StaticTextCentered 160, 20, "$M_CHOOSE_SKILL"
+	Position 102, 80
+}

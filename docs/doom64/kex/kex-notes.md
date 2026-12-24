@@ -3484,6 +3484,7 @@ sont celles des fiches de l'exécutable.
 - **Pause** : six listes (`1401472c0`) selon trois points : « Features » débloqué ou non, joueur mort (pas de Save Game),
   écran autre qu'une carte (ni Restart Level ni Save Game).
 - Bethesda.net, News, Achievements et le nom du profil en bas à droite sont des services en ligne de Bethesda.
+- Dans UZDoom-64 : « Étape 6.6a ».
 
 ### Fin de carte
 - **Transitions** (RE : les mêmes ; la note de la phase 5, qui disait « aucune », était fausse). Chaque fois qu'on quitte une
@@ -3810,7 +3811,7 @@ termine le jeu, au lieu d'écrire un message. `d64_checkmaps` suit les copies de
 | Tuer | toute autre touche de jeu, si aucune n'est tenue | les autres boutons | toute autre touche de jeu | n'importe laquelle | idem | — |
 | Cadavre | 30 tics | 30 | 30 | GZDoom | — | — |
 | Cyberdemon tué | 30 tics sur sa première image de mort | 10 | 30 | — | — | — |
-| Menu | s'ouvre et arrête tout | s'ouvre | s'ouvre | s'ouvre | s'ouvre | s'ouvre |
+| Menu | s'ouvre et arrête tout, musique comprise | s'ouvre | s'ouvre | s'ouvre | s'ouvre | s'ouvre |
 
 **Quand** (`14013eb40`) : après un texte de **sortie** qui monte (`scrolltextend`), que la carte suivante existe ou non. Un texte de sortie sans
 `scrolltextend` mène à la carte suivante, ou au titre si elle manque. Dans le jeu : MAP28 et MAP39.
@@ -3849,12 +3850,57 @@ et les durées sont celles des états de nos classes : un mod qui remplace un mo
 morceaux, et les morceaux finissaient sur `PLAY W`, qui n'existe pas. États 10 à 24 de Kex : `HIJKL` 10 tics puis `M` ; `NOPQRSTU` 5 tics puis `V`.
 
 **Écarts voulus** :
-- Le défilé ne débloque pas les Lost Levels : ils sont toujours accessibles (à décider à l'étape 6.6a).
 - Les flèches et la croix de la manette tournent le personnage même liées à autre chose (dans Kex, seulement les touches liées à « tourner »). Les
   réglages de départ d'UZDoom ne lient pas les flèches ; ceux de Doom 64 le font maintenant (`filter/doom64/engine/defbinds.txt`), pour jouer aussi.
 - Le stick droit tourne par huitièmes de tour, à chaque poussée ; dans Kex, il tourne sans à-coups.
 - `d64_cast` montre le défilé sans finir le jeu. La touche « fin de partie » (`menu_endgame`) ramène au titre, en attendant le menu de l'étape 6.6a.
 - `d64_storyscreen 0` : texte d'UZDoom, puis l'écran-titre, sans défilé.
+
+### Étape 6.6a dans UZDoom-64 : les menus (24/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Principal | 115, 70, sous « DOOM 64 » | New Game et Options, 115, 190 | 112, 150, lignes de 18 | 115, 162 | 115, 105, avec Save Game | 108, 138 |
+| Pause | menu à part, 112, 80 | 122, 80, quatre lignes | 112, 80, sept lignes | menu à part, 122, 80 | même menu qu'au titre | même menu qu'au titre |
+| Campagne | si débloquée | — | — | — | épisodes d'UZDoom | épisodes de Doom |
+| Oui / Non | 144, 96 | 142, 100 | 144, 112 | boîte de GZDoom | boîte d'UZDoom | boîte d'UZDoom |
+| Crâne | − 37, − 9, 8 images | idem | − 40, 8 images | − 37, − 8 | − 37, − 8 | − 38, − 7 |
+| Fondu | 20 par tic | 20 par tic | durée réglable | `MENUFADE` | fondu à lui | classe à lui |
+| Fond | assombri de moitié | assombri | assombri | GZDoom | UZDoom | UZDoom |
+| Musique en pause | coupée | coupée | coupée | GZDoom | UZDoom | UZDoom |
+| Sauvegardes | 10 places et rapide | mot de passe | 10 places | GZDoom | UZDoom | UZDoom |
+
+**Règle** (tic `1401472c0`, dessin `140144d60`), une fois par tic :
+- quand un menu en remplace un autre, l'alpha perd 20 par tic ; quand il n'en reste plus que 20, il passe à 0 et le menu change : 13 tics. Puis + 20
+  jusqu'à 255 : 13 tics. Choisir, revenir et la souris attendent 255 ; monter et descendre, non ;
+- liste (`140143a20`, `140143af0`) : à partir de la première ligne visible, on ajoute 20 par ligne ; dès que y atteint 181 × échelle, la suite est cachée
+  derrière « ▼ More… », sauf s'il ne reste aucune ligne. Le début de la liste avance pour que la ligne choisie se voie ;
+- ligne choisie gardée dans la fiche (`+0x34`) quand on part vers un autre menu ;
+- échelle (`140144b30`) : 1, plus 1 − 200 / largeur du texte le plus long s'il atteint 200 ;
+- souris (`1401460f0`) : choisit la ligne sous elle (largeur du texte, 20 de haut), seulement quand elle bouge. Un clic choisit la ligne en cours, où qu'il soit ;
+- lettre (`1401470e0`) : la ligne suivante qui commence par elle ;
+- sons : 18 pour bouger, 1 pour choisir et revenir ; aucun à l'ouverture ni à la fermeture.
+
+**Musique** : `140194f70` arrête les sons **et la musique** à l'ouverture de la pause, dans tous les états sauf le titre ; `140195050` les rend. Preuve : le son
+tombe à zéro dans la vidéo du 22/12 (13 à 33 s), et pendant le défilé dans celle du 23/12 (439 s).
+
+**Actions** : nouvelle partie `14014abd0` (carte 1) et `14014ac50` (carte 34) ; menu principal `14014acd0` ; recommencer `14014ad20`, qui met le joueur dans
+l'état « à recréer », donc la carte repart avec les armes de départ (`140140990`).
+
+**Lost Levels** : `g_unlocklostlevels` est mis à 1 au départ du défilé (`14013f130`) et par un mot de passe (`140152f00`), puis la configuration est écrite. Tant
+que ni lui ni `g_unlockfeatures` ne l'est, « New Game » mène tout de suite à la difficulté (`1401472c0`).
+
+**Fait** : `Doom64ListMenu`, `Doom64PauseMenu`, `Doom64ConfirmMenu` (`filter/doom64/zscript/ui/menu/doom64_menus.zs`), leurs lignes dans
+`filter/doom64/menudef.txt`, `d64_menus.cpp` (quel menu ouvrir, recommencer, retour au titre, Lost Levels). Le crâne est découpé dans `SYMBOLS` au chargement.
+
+**Titre** (`14013d3b0`, `14013ced0`) : `gfx/Doom64_HiRes.png` en (56, 57), 208 × 108 sur 320 × 240, opacité 80 / 255 sur fond noir (mesuré 0,308, calculé 0,314).
+Déjà fait (`d64_title.cpp`), pour que les menus se lisent ; le reste de l'écran-titre vient à l'étape 6.8.
+
+**Écarts voulus** :
+- Choix de l'utilisateur : pas de Bethesda.net, News, Achievements ni profil ; charger et sauvegarder gardent l'écran d'UZDoom.
+- « No » est toujours choisi d'avance ; Kex retient « Yes » si on revient en arrière dessus.
+- « Options » ouvre celles d'UZDoom, et « Features » manque, jusqu'à l'étape 6.6b. « Start » vient avec l'écran-titre (6.8).
+- `d64_menus 0` rend les menus d'UZDoom. `d64_unlocklostlevels 1` débloque les Lost Levels sans finir le jeu ; `d64_cast` ne les débloque pas.
+- Un mod qui a son propre `MainMenu` le garde ; ses épisodes ne sont jamais bloqués.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

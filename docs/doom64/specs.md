@@ -775,6 +775,10 @@ feu 17).
   nom en y 208, (255, 0, 0) ; sprite en (160, 180), filtre 3 points, lumière + 2 par tic jusqu'à 250. Douze images de marche, attaque (missile et mêlée en
   alternance), et ainsi de suite. Touches de rotation et flèches : un huitième de tour ; autre touche de jeu : mort, puis le suivant. Le menu l'arrête.
   Commande `d64_cast`. Détail et sons : `kex/kex-notes.md`, « Étape 6.5b ».
+- **Menus** [code machine, vidéos] (étape 6.6a, `doom64_menus.zs`, `menudef.txt`, `d64_menus.cpp`) : titre en y 20, lignes tous les 20, (192, 0, 0), crâne de
+  8 images (4 tics chacune) en (− 37, − 9), jeu assombri de moitié, fondu de 13 + 13 tics entre deux menus, « More… » au-delà de y 180. Principal (115, 70), campagne
+  (100, 80), difficulté (102, 80), pause (112, 80), Oui / Non (144, 96). La pause coupe la musique. Lost Levels débloqués par la fin du jeu
+  (`d64_unlocklostlevels`). `d64_menus 0` : menus d'UZDoom. Détail : `kex/kex-notes.md`, « Étape 6.6a ».
 - **Touches de départ** [données] : les flèches gauche et droite tournent le joueur (`default.cfg` de Kex) ; le reste suit UZDoom jusqu'à l'étape 6.6b.
 - **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
   ce que Kex fait et pas encore UZDoom-64 (« to do »), ce que Kex ne connaît pas non plus (« unknown

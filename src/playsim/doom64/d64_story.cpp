@@ -31,6 +31,7 @@
 #include "c_console.h"
 #include "c_cvars.h"
 #include "c_dispatch.h"
+#include "d64_menus.h"
 #include "d64_wipe.h"
 #include "d_main.h"
 #include "dobject.h"
@@ -114,6 +115,7 @@ void D64_AppendStory(DObject *runner, bool fromscreen)
 	{
 		func = LookupFunction("Doom64CastScreen.Append", false);
 		VMCall(func, params, 1, nullptr, 0);
+		D64_UnlockLostLevels();
 	}
 	StoryCluster = nullptr;
 }

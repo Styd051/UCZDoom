@@ -11,7 +11,7 @@ include "mapinfo/common.txt"
 
 gameinfo
 {
-	titlepage = "TITLE"
+	titlepage = "gfx/Doom64_HiRes.png"	// that of the Kex engine, in Doom64.kpf
 	creditpage = "IDCRED1"
 	titlemusic = ""
 	titletime = 11
@@ -22,7 +22,7 @@ gameinfo
 	finaleflat = "SLIME16"
 	finalepage = "CREDIT"
 	infopage = "HELP", "*", "CREDIT"
-	quitsound = "menu/quit2"
+	quitsound = ""
 	borderflat = "GRNROCK"
 	border = DoomBorder
 	telefogheight = 0
@@ -142,6 +142,7 @@ gamedefaults
 	nojump
 	nocrouch
 	nofreelook
+	pausemusicinmenus	// Kex 140194f70
 }
 
 // The names come from the localization files of Doom64.kpf.

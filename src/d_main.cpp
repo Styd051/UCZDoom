@@ -116,6 +116,7 @@
 #include "d64_wipe.h"
 #include "d64_colors.h"
 #include "d64_skydefs.h"
+#include "d64_title.h"
 #include "types.h"
 #include "v_draw.h"
 #include "v_palette.h"
@@ -1718,7 +1719,7 @@ void D_PageTicker (void)
 void D_PageDrawer (void)
 {
 	ClearRect(twod, 0, 0, SCREENWIDTH, SCREENHEIGHT, 0, 0);
-	if (Page.Exists())
+	if (Page.Exists() && !D64_DrawTitle(Page))	// [UZDoom-64]
 	{
 		DrawTexture(twod, Page, true, 0, 0,
 			DTA_Fullscreen, true,
