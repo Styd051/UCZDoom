@@ -220,7 +220,14 @@ enum ECheatCommand
 	CHT_NOCLIP2,
 	CHT_BUDDHA2,
 	CHT_GOD2,
-	CHT_MASSACRE2
+	CHT_MASSACRE2,
+
+	// [UZDoom-64] the menu "Features" of DOOM 64 (d64_features.cpp)
+	CHT_D64INVULNERABLE,
+	CHT_D64HEALTH,
+	CHT_D64KEYS,
+	CHT_D64WEAPONS,
+	CHT_D64MAP,
 };
 
 void StartChunk (int id, TArrayView<uint8_t>& stream);

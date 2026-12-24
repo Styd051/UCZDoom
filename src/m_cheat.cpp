@@ -41,6 +41,7 @@
 #include "g_levellocals.h"
 #include "vm.h"
 #include "d_main.h"
+#include "d64_features.h"
 
 uint8_t globalfreeze, globalchangefreeze;	// user's freeze state.
 
@@ -522,6 +523,14 @@ void cht_DoCheat (player_t *player, int cheat)
 		{
 			msg = GStrings.GetString("TXT_FREEZEOFF");
 		}
+		break;
+
+	case CHT_D64INVULNERABLE:	// [UZDoom-64] the menu tells it
+	case CHT_D64HEALTH:
+	case CHT_D64KEYS:
+	case CHT_D64WEAPONS:
+	case CHT_D64MAP:
+		D64_DoFeature(player, cheat);
 		break;
 	}
 

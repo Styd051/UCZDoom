@@ -107,6 +107,25 @@ extend struct TexMan
 	}
 }
 
+// [UZDoom-64] The menu "Features" of DOOM 64 (d64_features.cpp).
+struct Doom64Features
+{
+	enum ECheat
+	{
+		CHEAT_Invulnerable,
+		CHEAT_Health,
+		CHEAT_Keys,
+		CHEAT_Weapons,
+		CHEAT_Map,
+	}
+
+	native static ui void Cheat(ECheat which);
+	native static ui void FindLevels();
+	native static ui bool MoveLevel(int step);
+	native static ui String, String GetLevel();		// label of the line, name of the level
+	native static ui void Warp();
+}
+
 extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);

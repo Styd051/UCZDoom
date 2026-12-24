@@ -82,6 +82,7 @@
 #include "vm.h"
 #include "wi_stuff.h"
 #include "d64_automap.h"
+#include "d64_menus.h"
 #include "d64_wipe.h"
 #include "d64_random.h"
 #include "d64_statscreen.h"
@@ -2599,7 +2600,8 @@ void G_DoSaveGame (bool okForQuicksave, bool forceQuicksave, FString filename, c
 		savegameManager.NotifyNewSave(filename, description, okForQuicksave, forceQuicksave);
 		BackupSaveName = filename;
 
-		if (longsavemessages) Printf("%s (%s)\n", GStrings.GetString("GGSAVED"), filename.GetChars());
+		if (D64_SayQuickSaved(filename)) {}	// [UZDoom-64] DOOM 64 has its own message
+		else if (longsavemessages) Printf("%s (%s)\n", GStrings.GetString("GGSAVED"), filename.GetChars());
 		else Printf("%s\n", GStrings.GetString("GGSAVED"));
 	}
 	else

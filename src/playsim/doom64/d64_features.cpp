@@ -1,0 +1,246 @@
+/*
+** d64_features.cpp
+**
+** [UZDoom-64] The cheats of DOOM 64: the menu "Features".
+**
+**---------------------------------------------------------------------------
+**
+** Copyright 2026 UZDoom-64 Contributors
+**
+** SPDX-License-Identifier: GPL-3.0-or-later
+**
+**---------------------------------------------------------------------------
+**
+** Behaviour of the Kex engine (menu 14002f340, values 14014f3a0, levels 14014f2a0
+** and 14014f8c0, invulnerability 14017fc70, health 14014ef30, keys 14014efb0,
+** weapons 14017fdb0, map 140134f30, start and end of a level 14017eb30 and
+** 14017ee20), checked on a video of it, and compared with DOOM64-RE (m_main.c) and
+** Doom64EX (m_menu.cc) (docs/doom64/kex/kex-notes.md, "Étape 6.6b"). Written for
+** UZDoom: no code is copied.
+** - Levels: MAP01, MAP02 and so on, up to the first that does not exist, without
+**   MAP33, the title map. The level starts again with the first weapons.
+** - Invulnerability and map stay from a level to the next, and in saved games.
+** - Keys: the three colours, as a card or as a skull, whichever the map has.
+** - Weapons: all of them, and 200 bullets, 50 shells, 300 cells and 50 rockets,
+**   even if the player had more. The last new weapon comes up.
+**
+** The look of the menu is in zscript/ui/menu/doom64_menus.zs, its lines in
+** menudef.txt. The cheats go through the network commands, as those of UZDoom, so
+** that they work in a paused game and in a recorded one.
+**
+*/
+
+#include "d64_features.h"
+
+#include "actor.h"
+#include "c_cvars.h"
+#include "d_net.h"
+#include "d_player.h"
+#include "d_protocol.h"
+#include "doomstat.h"
+#include "g_level.h"
+#include "g_levellocals.h"
+#include "menu.h"
+#include "p_setup.h"
+#include "vm.h"
+
+//==========================================================================
+//
+// The levels
+//
+//==========================================================================
+
+enum
+{
+	TITLE_MAP = 33,
+	CLASS_FUN = 1,
+	CLASS_LOST = 3,
+};
+
+static int WarpMap = 1, NumWarpMaps;		// the choice is remembered
+
+static level_info_t *WarpLevel(int map)
+{
+	return FindLevelInfo(FStringf("MAP%02d", map).GetChars(), false);
+}
+
+static void FindWarpMaps()
+{
+	for (NumWarpMaps = 0; ; NumWarpMaps++)
+	{
+		level_info_t *info = WarpLevel(NumWarpMaps + 1);
+		if (info == nullptr || !P_CheckMapData(info->MapName.GetChars())) break;
+	}
+	if (WarpMap == TITLE_MAP || WarpMap > NumWarpMaps) WarpMap = 1;
+}
+
+// Chooses the previous (-1) or the next (1) level. False at both ends.
+static bool MoveWarpMap(int step)
+{
+	int map = WarpMap + step;
+	if (map == TITLE_MAP) map += step;
+	if (step == 0 || map < 1 || map > NumWarpMaps) return false;
+	WarpMap = map;
+	return true;
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Features, FindLevels)
+{
+	PARAM_PROLOGUE;
+	FindWarpMaps();
+	return 0;
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Features, MoveLevel)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(step);
+	ACTION_RETURN_BOOL(MoveWarpMap(step));
+}
+
+// Label of the line, and name of the level.
+DEFINE_ACTION_FUNCTION(_Doom64Features, GetLevel)
+{
+	PARAM_PROLOGUE;
+	level_info_t *info = WarpLevel(WarpMap);
+	const int type = info != nullptr ? info->d64.ClassType : 0;
+	if (numret > 0) ret[0].SetString(type == CLASS_FUN ? "$M_WARP_FUN" : type == CLASS_LOST ? "$M_WARP_LOST" : "$M_WARP_LEVEL");
+	if (numret > 1) ret[1].SetString(info != nullptr ? info->LookupLevelName() : FString());
+	return min(numret, 2);
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Features, Warp)
+{
+	PARAM_PROLOGUE;
+	const level_info_t *info = WarpLevel(WarpMap);
+	if (netgame || info == nullptr) return 0;
+	const FString map = info->MapName;
+	M_ClearMenus();
+	G_DeferedInitNew(map.GetChars());
+	return 0;
+}
+
+//==========================================================================
+//
+// The cheats
+//
+//==========================================================================
+
+static const int D64Cheats[] = { CHT_D64INVULNERABLE, CHT_D64HEALTH, CHT_D64KEYS, CHT_D64WEAPONS, CHT_D64MAP };
+
+DEFINE_ACTION_FUNCTION(_Doom64Features, Cheat)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(which);
+	if (netgame || which < 0 || which >= (int)countof(D64Cheats)) return 0;
+	Net_WriteInt8(DEM_GENERICCHEAT);
+	Net_WriteInt8(D64Cheats[which]);
+	return 0;
+}
+
+static bool Give(AActor *mo, const char *name, int amount = 0)
+{
+	PClassActor *type = PClass::FindActor(name);
+	if (type == nullptr) return false;
+	AActor *item = mo->FindInventory(type);
+	const bool had = item != nullptr;
+	if (!had)
+	{
+		type = type->GetReplacement(mo->Level);
+		item = mo->FindInventory(type);
+		if (item == nullptr)
+		{
+			mo->GiveInventoryType(type);
+			item = mo->FindInventory(type);
+		}
+	}
+	if (item != nullptr && amount > 0) item->IntVar(NAME_Amount) = amount;
+	return !had;
+}
+
+static void GiveKeys(AActor *mo)
+{
+	static const char *const cards[] = { "Doom64BlueCard", "Doom64YellowCard", "Doom64RedCard" };
+	static const char *const skulls[] = { "Doom64BlueSkull", "Doom64YellowSkull", "Doom64RedSkull" };
+	for (int color = 0; color < 3; color++)
+	{
+		Give(mo, (mo->Level->Doom64KeySkulls & (1 << color) ? skulls : cards)[color]);
+	}
+}
+
+static void GiveWeapons(AActor *mo)
+{
+	static const struct { const char *type; int amount; } ammo[] = { { "Clip", 200 }, { "Shell", 50 }, { "Cell", 300 }, { "RocketAmmo", 50 } };
+	static const char *const weapons[] =
+	{
+		"Doom64Chainsaw", "Doom64Fist", "Doom64Pistol", "Doom64Shotgun", "Doom64SuperShotgun", "Doom64Chaingun",
+		"Doom64RocketLauncher", "Doom64PlasmaRifle", "Doom64BFG9000", "Doom64Unmaker",
+	};
+	for (const auto &a : ammo) Give(mo, a.type, a.amount);
+	for (const char *weapon : weapons) Give(mo, weapon);
+	for (const auto &a : ammo) Give(mo, a.type, a.amount);		// a weapon comes with some
+}
+
+static void SetGodMode(player_t *player, bool on)
+{
+	// Nothing hurts the player in the Kex engine: the first one of UZDoom lets a telefrag through.
+	player->cheats &= ~(CF_GODMODE | CF_GODMODE2);
+	if (on) player->cheats |= CF_GODMODE2;
+}
+
+void D64_DoFeature(player_t *player, int cheat)
+{
+	AActor *mo = player->mo;
+	const bool alive = player->playerstate == PST_LIVE && player->health > 0;
+	const int bonuscount = player->bonuscount;
+
+	switch (cheat)
+	{
+	case CHT_D64INVULNERABLE:
+		SetGodMode(player, !(player->cheats & (CF_GODMODE | CF_GODMODE2)));
+		break;
+
+	case CHT_D64HEALTH:
+		if (alive) player->health = mo->health = 100;
+		break;
+
+	case CHT_D64KEYS:
+		GiveKeys(mo);
+		break;
+
+	case CHT_D64WEAPONS:
+		if (alive) GiveWeapons(mo);
+		break;
+
+	case CHT_D64MAP:
+		player->cheats ^= CF_D64ALLMAP;
+		break;
+	}
+	player->bonuscount = bonuscount;	// the screen does not flash as when something is picked up
+}
+
+//==========================================================================
+//
+// MAPINFO: the title map makes the player invulnerable as long as it lasts,
+// and "Hectic" takes that away. It can be put back in the menu.
+//
+//==========================================================================
+
+static void SetAllGodModes(FLevelLocals *Level, bool on)
+{
+	for (int i = 0; i < MAXPLAYERS; i++)
+	{
+		if (Level->PlayerInGame(i)) SetGodMode(Level->Players[i], on);
+	}
+}
+
+void D64_StartMapCheats(FLevelLocals *Level)
+{
+	if (Level->info->d64.ForceGodMode) SetAllGodModes(Level, true);
+	else if (Level->info->d64.ClearCheats) SetAllGodModes(Level, false);
+}
+
+void D64_EndMapCheats(FLevelLocals *Level)
+{
+	if (Level->info != nullptr && Level->info->d64.ForceGodMode) SetAllGodModes(Level, false);
+}

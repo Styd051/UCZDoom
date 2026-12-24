@@ -504,7 +504,7 @@ void FGLRenderState::ApplyBlendMode()
 {
 	static int blendstyles[] = { GL_ZERO, GL_ONE, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR, GL_DST_COLOR, GL_ONE_MINUS_DST_COLOR, GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA };
 	static int renderops[] = { 0, GL_FUNC_ADD, GL_FUNC_SUBTRACT, GL_FUNC_REVERSE_SUBTRACT, -1, -1, -1, -1,
-		-1, -1, -1, -1, -1, -1, -1, -1 };
+		-1, 0x8007 /* GL_MIN, not in the headers of GLES 2 */, -1, -1, -1, -1, -1, -1 };
 
 	int srcblend = blendstyles[mRenderStyle.SrcAlpha%STYLEALPHA_MAX];
 	int dstblend = blendstyles[mRenderStyle.DestAlpha%STYLEALPHA_MAX];

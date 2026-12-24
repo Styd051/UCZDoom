@@ -5013,7 +5013,8 @@ et le titre. Nouveau script Ghidra `DecompAt.java` (hors du dépôt) pour les fo
 | 6.4b | Statistiques de fin de carte | sortie de MAP01 |
 | 6.5 | Textes de l'histoire, fin du jeu et défilé des monstres | MAP08 vers MAP09, MAP28 |
 | 6.6a | Menus de Doom 64 : principal, pause, campagne, difficulté, sauvegardes, crâne, fondus | menus |
-| 6.6b | Menus de réglages et « Features » (special 253) | menus |
+| 6.6b | « Features » (special 253) et sauvegarde rapide | menu de pause, F6 et F9 |
+| 6.6c | Menus de réglages, réglettes, touches de départ | options |
 | 6.7 | Mots de passe : affichage, saisie, mots secrets | reprise d'une partie |
 | 6.8 | Démarrage et titre : avertissements, MAP33, image-titre, crédits | lancement du jeu |
 
@@ -5472,3 +5473,50 @@ actions de chaque menu viennent des fiches de l'exécutable.
 **À tester en jeu par l'utilisateur** (et à comparer avec Kex) : les menus au titre et en pause, au clavier et à la souris, « Restart Level », « Main Menu ».
 
 **Test de l'utilisateur** : validé (« tout semble fonctionne jusqu'a présent », 24/12/2026).
+
+## Étape 6.6b — Menu « Features » et sauvegarde rapide (24/12/2026)
+
+**But** : la pause de Kex a un menu de triche, « Features ». Il manquait. F6 et F9 posaient les questions d'UZDoom.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.6b ») et sur une vidéo de l'utilisateur (4 min 36) : les six lignes, avec leur
+effet en jeu. L'ancienne étape 6.6b est coupée en deux : les menus de réglages deviennent la 6.6c.
+
+**Question de l'utilisateur** : le mot de passe secret qui ouvre le menu caché « Development » de Kex. Lu dans l'exécutable : `K41S 3R?W 4S?H 3R3?` ou `???0 3?15 ?198 3???`.
+Pas essayé dans Kex. À décider à l'étape 6.7.
+
+**Fait** :
+- « Features » dans la pause, une fois débloqué (special 253 de MAP32, ou `d64_unlockfeatures 1`) : carte au choix, invulnérabilité, santé, clés, armes, carte complète.
+- `forcegodmode` (MAP33) et `clearcheats` (MAP32) de MAPINFO, lus depuis la 1.5b, ont maintenant leur effet.
+- F6 sauve et F9 charge sans question, dans une place à part ; « Quick saved... » sur la ligne blanche. `d64_quicksave 0` : questions d'UZDoom.
+
+**Erreurs trouvées en comparant** :
+- 6.6a : dans la pause, les couleurs vives restaient trop claires (bleu 180 au lieu de 126). L'image est maintenant limitée au blanc avant d'être assombrie, comme dans Kex.
+- Un joueur invulnérable n'était pas poussé par les coups.
+- Les clés et les armes reçues faisaient l'éclair jaune d'un ramassage.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Menu comparé à la vidéo en Vulkan, OpenGL et GLES : même place (aucun décalage), écart moyen de 7,5 niveaux sur 255, surtout le fond et le curseur de la vidéo. Cinq langues ; 4:3, 16:9, 21:9.
+- Chaque ligne relevée avant et après : 39 cartes proposées, MAP33 sautée, « Fun » et « Lost » comme Kex ; clés bleue, jaune, rouge dans MAP01 ; 200, 50, 300, 50 ; Unmaker demandé ;
+  coup de 40 : santé 100 et poussée de 10 ; coup de 2 000 000 : toujours en vie ; changement de carte : armes de départ, triches effacées.
+- MAP31 vers MAP32 : invulnérabilité retirée, carte complète gardée, invulnérabilité remise par le menu. MAP33 : donnée, puis retirée en sortant. Special 253 : la ligne apparaît.
+- Triches gardées par une sauvegarde. Joueur mort : santé et armes sans effet. Pendant le défilé : la ligne y est, et « Warp » mène à la carte choisie.
+- F6 et F9 : santé retrouvée, aussi après avoir relancé le jeu ; F9 sans sauvegarde rapide : rien ; `d64_quicksave 0` : écran d'UZDoom.
+- Vrais messages de clavier et de souris dans le menu : flèches, Entrée, Échap, lettres, survol, clic.
+- Couleurs derrière la pause égales à celles de Kex à 4 niveaux près, dans les trois rendus ; éclair gris de l'invulnérabilité regardé à l'œil.
+- Mods : DOOM64RR (59 cartes proposées), mod avec son propre `MainMenu`, mod qui ajoute une ligne à la pause ; `d64_menus 0` ; carte d'UZDoom (`d64_automap 0`).
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; 900 tics : MAP01 et MAP12 identiques au pixel, MAP02 et MAP05 à 1 et 3 pixels près, d'un niveau (limite au blanc) ; Strife, SVE, CE et Unseen
+  Evil : identiques à une série précédente ; Doom, Doom II, Heretic, Hexen : bruit habituel ; F6 de Doom II et Heretic inchangé ; sélecteur et noms des mods OK.
+- Pas essayé : les touches F6 et F9 pressées pour de vrai (lancées par la console), la manette, finir MAP32 en jouant. Les sons n'ont pas été écoutés.
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : les six lignes de « Features », F6 et F9.
+
+**Test de l'utilisateur** (24/12/2026) : « Features » fonctionne. Un bogue trouvé dans la pause : la molette de la souris ne fait pas défiler le menu, alors qu'elle le fait dans Kex.
+- **Cause** : oubli de la 6.6a. `Doom64ListMenu` ne lisait que le mouvement de la souris, le clic et les lettres.
+- **Correction** : `Scroll` (`doom64_menus.zs`), règle de Kex (`140148400`). UZDoom ne donne pas la place du pointeur avec la molette : elle est retenue au dernier mouvement ou clic.
+- **Tests**, avec de vrais messages de molette envoyés à la fenêtre de test : pause de 7 lignes en français (« Quitter la partie » et « ▲ Plus… » apparaissent, un cran de trop ne fait rien, le
+  crâne reste visible, la ligne sous le pointeur est choisie, un clic ouvre la bonne ligne), liste de 11 lignes, clavier et molette mélangés, menus courts inchangés. MAP01 : identique au pixel ;
+  Doom II et Heretic : bruit habituel.
+- Pas essayé par moi : une vraie molette.
+
+**Nouveau test de l'utilisateur** : validé (« la molette de ma souris fonctionne […] tout fonctionne correctement », 24/12/2026).

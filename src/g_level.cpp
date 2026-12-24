@@ -89,6 +89,7 @@
 #include "fragglescript/t_script.h"
 
 #include "texturemanager.h"
+#include "d64_features.h"
 #include "d64_macros.h"
 #include "d64_story.h"
 #include "d64_wipe.h"
@@ -1129,6 +1130,7 @@ void G_DoCompleted (void)
 	}
 
 	D64_LeaveScreen(true, true);	// [UZDoom-64] DOOM 64 transition, of the automap if it is open
+	D64_EndMapCheats(primaryLevel);
 
 	if (automapactive)
 		AM_Stop ();
@@ -1538,6 +1540,8 @@ void FLevelLocals::DoLoadLevel(const FString &nextmapname, int position, bool au
 			}
 		}
 	}
+
+	D64_StartMapCheats(this);	// [UZDoom-64] MAPINFO "forcegodmode" and "clearcheats"
 
 	if (FromSnapshot)
 	{

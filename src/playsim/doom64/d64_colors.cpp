@@ -399,6 +399,8 @@ void D64_DrawDisplayBrightness(F2DDrawer *drawer, player_t *player)
 {
 	if (!(gameinfo.flags & GI_DOOM64)) return;
 
+	float amount = clamp<float>(d64_displaybrightness, 0.f, 2.f);
+
 	// Not while the invulnerability's grey flash is shown (Kex engine 14018a490: the player's
 	// invulnerability counter must be under 62 with bit 8 clear): the view is then the scene
 	// plus the grey, washed out but readable.
@@ -406,7 +408,7 @@ void D64_DrawDisplayBrightness(F2DDrawer *drawer, player_t *player)
 	{
 		IFVM(PlayerPawn, D64InvulnerabilityFlash)
 		{
-			if (CallVM<int>(func, player->mo)) return;
+			if (CallVM<int>(func, player->mo)) amount = 0;
 		}
 	}
 
@@ -417,11 +419,18 @@ void D64_DrawDisplayBrightness(F2DDrawer *drawer, player_t *player)
 	style.DestAlpha = STYLEALPHA_One;
 	style.Flags = 0;
 
-	float amount = clamp<float>(d64_displaybrightness, 0.f, 2.f);
 	while (amount > 0)
 	{
 		const int grey = int(min(amount, 1.f) * 255);
 		drawer->AddColorOnlyQuad(0, 0, drawer->GetWidth(), drawer->GetHeight(), PalEntry(255, grey, grey, grey), &style);
 		amount -= 1.f;
 	}
+
+	// The picture of UZDoom can hold more than white. That of the Kex engine cannot: what is drawn
+	// over it, such as the darker picture behind the menus, starts from white. (Where a driver does
+	// not know this operation, the factors leave the picture as it is.)
+	style.BlendOp = STYLEOP_Min;
+	style.SrcAlpha = STYLEALPHA_Zero;
+	style.DestAlpha = STYLEALPHA_One;
+	drawer->AddColorOnlyQuad(0, 0, drawer->GetWidth(), drawer->GetHeight(), PalEntry(255, 255, 255, 255), &style);
 }

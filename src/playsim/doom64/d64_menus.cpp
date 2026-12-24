@@ -37,6 +37,7 @@
 #include "gstrings.h"
 #include "m_misc.h"
 #include "menu.h"
+#include "savegamemanager.h"
 
 // The menus of the Kex engine (false: those of UZDoom).
 CVAR(Bool, d64_menus, true, CVAR_ARCHIVE)
@@ -45,6 +46,10 @@ CVAR(Bool, d64_menus, true, CVAR_ARCHIVE)
 CVAR(Bool, d64_unlocklostlevels, false, CVAR_ARCHIVE)
 
 EXTERN_CVAR(Bool, d64_unlockfeatures)
+EXTERN_CVAR(Bool, quicksaverotation)
+
+// Quick saves of the Kex engine (false: those of UZDoom, which asks where to save, then to confirm).
+CVAR(Bool, d64_quicksave, true, CVAR_ARCHIVE)
 
 extern int LastSkill;
 
@@ -151,4 +156,48 @@ void D64_UnlockLostLevels()
 	if (d64_unlocklostlevels) return;
 	d64_unlocklostlevels = true;
 	M_SaveDefaults(nullptr);
+}
+
+//==========================================================================
+//
+// Quick saves (Kex engine 1401472c0, 140170500): one place of their own,
+// without a question, still there the next time the game is started. Only
+// the status bar tells that the game was saved. Loading does nothing when
+// there is no quick save.
+//
+//==========================================================================
+
+static bool HasQuickSave()
+{
+	return (gameinfo.flags & GI_DOOM64) && d64_quicksave && !quicksaverotation && !netgame;
+}
+
+static FString QuickSaveName()
+{
+	return G_BuildSaveName("quicksave");
+}
+
+bool D64_QuickSave()
+{
+	if (!HasQuickSave()) return false;
+	if (usergame && gamestate == GS_LEVEL && (players[consoleplayer].health > 0 || multiplayer))
+	{
+		G_SaveGame(QuickSaveName().GetChars(), GStrings.GetString("M_QUICKSAVE"), true);
+	}
+	return true;
+}
+
+bool D64_QuickLoad()
+{
+	if (!HasQuickSave()) return false;
+	const FString file = QuickSaveName();
+	if (FileExists(file)) G_LoadGame(file.GetChars());
+	return true;
+}
+
+bool D64_SayQuickSaved(const FString &file)
+{
+	if (!HasQuickSave() || file.Compare(QuickSaveName()) != 0) return false;
+	Printf(PRINT_LOW, "%s\n", GStrings.GetString("P_QUICKSAVED"));
+	return true;
 }

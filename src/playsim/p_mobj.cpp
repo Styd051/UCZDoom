@@ -8505,7 +8505,8 @@ bool AActor::IsHostile (AActor *other)
 
 int AActor::DoSpecialDamage (AActor *target, int damage, FName damagetype)
 {
-	if (target->player && target->player->mo == target && damage < 1000 &&
+	// [UZDoom-64] A DOOM 64 player is still pushed (Kex engine 14015ec10): P_DamageMobj does not hurt them.
+	if (target->player && target->player->mo == target && damage < 1000 && !(target->flags9 & MF9_D64PHYSICS) &&
 		(target->player->cheats & CF_GODMODE || target->player->cheats & CF_GODMODE2))
 	{
 		return -1;

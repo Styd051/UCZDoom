@@ -1,10 +1,10 @@
 // [UZDoom-64] The menus of DOOM 64: titles, places and lines of the Kex engine (records 1405417d0,
-// 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0; docs/doom64/kex/kex-notes.md,
-// "Étape 6.6a"). Its texts come from Doom64.kpf. How they look and work is in
+// 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0, 1405410f0;
+// docs/doom64/kex/kex-notes.md, "Étape 6.6a" and "Étape 6.6b"). Its texts come from Doom64.kpf. How they look and work is in
 // zscript/ui/menu/doom64_menus.zs, which one is opened in src/playsim/doom64/d64_menus.cpp.
 //
-// Left out: Bethesda.net, News and Achievements, services of Bethesda. Until step 6.6b, "Options"
-// opens the options of UZDoom, and "Features" is not there.
+// Left out: Bethesda.net, News and Achievements, services of Bethesda. Until step 6.6c, "Options"
+// opens the options of UZDoom.
 
 ListMenu "Doom64MainMenu"
 {
@@ -31,6 +31,7 @@ ListMenu "Doom64PauseMenu"
 	TextItem "$M_OPTIONS", "o", "OptionsMenu"
 	TextItem "$M_MAIN_MENU", "m", "Doom64EndGameMenu"
 	TextItem "$M_RESTART_LEVEL", "r", "Doom64RestartMenu"
+	TextItem "$M_FEATURES", "f", "Doom64FeaturesMenu"
 	TextItem "$M_LOAD_GAME", "l", "LoadGameMenu"
 	TextItem "$M_SAVE_GAME", "s", "SaveGameMenu"
 	TextItem "$M_QUIT_GAME", "q", "Doom64QuitMenu"
@@ -70,6 +71,24 @@ ListMenu "Doom64RestartMenu"
 	Position 144, 96
 	TextItem "$M_YES", "y", "Doom64Restart"
 	TextItem "$M_NO", "n", "Doom64Back"
+}
+
+// The cheats, once unlocked (d64_unlockfeatures).
+ListMenu "Doom64FeaturesMenu"
+{
+	Class "Doom64FeaturesMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	StaticTextCentered 160, 20, "$M_FEATURES"
+	Font "SmallFont"
+	LineSpacing 10
+	Position 40, 50
+	TextItem "$M_WARP_LEVEL", "w", "Doom64Warp"
+	TextItem "$M_INVULNERABLE", "i", "Doom64Invulnerable"
+	TextItem "$M_HEALTH_BOOST", "h", "Doom64Health"
+	TextItem "$M_SECURITY_KEYS", "s", "Doom64Keys"
+	TextItem "$M_WEAPONS", "w", "Doom64Weapons"
+	TextItem "$M_MAP_EVERYTHING", "m", "Doom64Map"
 }
 
 // The lines of the next three come from the player classes and from MAPINFO.

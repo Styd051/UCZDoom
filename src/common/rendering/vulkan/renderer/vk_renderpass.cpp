@@ -482,7 +482,7 @@ ColorBlendAttachmentBuilder& BlendMode(ColorBlendAttachmentBuilder& builder, con
 	};
 
 	static const int renderops[] = {
-		0, VK_BLEND_OP_ADD, VK_BLEND_OP_SUBTRACT, VK_BLEND_OP_REVERSE_SUBTRACT, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
+		0, VK_BLEND_OP_ADD, VK_BLEND_OP_SUBTRACT, VK_BLEND_OP_REVERSE_SUBTRACT, -1, -1, -1, -1, -1, VK_BLEND_OP_MIN, -1, -1, -1, -1, -1, -1
 	};
 
 	int srcblend = blendstyles[style.SrcAlpha % STYLEALPHA_MAX];

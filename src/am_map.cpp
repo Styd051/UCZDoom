@@ -142,6 +142,12 @@ CUSTOM_CVARD(Int, am_cheat, 0, 0, "Reveals map following IDDT usage levels. Valu
 	}
 }
 
+// [UZDoom-64] The menu "Features" of DOOM 64 shows everything too (d64_features.cpp).
+static int AM_Cheat()
+{
+	return am_cheat == 0 && (players[consoleplayer].cheats & CF_D64ALLMAP) ? 2 : *am_cheat;
+}
+
 CVAR(Int, am_rotate, 0, CVAR_ARCHIVE);
 
 static bool AM_IsRotating()
@@ -2188,13 +2194,13 @@ void DAutomap::drawSubsectors()
 			continue;
 		}
 
-		if ((!(sub->flags & SSECMF_DRAWN) || (sub->flags & SSECF_HOLE) || (sub->render_sector->MoreFlags & SECMF_HIDDEN)) && am_cheat == 0)
+		if ((!(sub->flags & SSECMF_DRAWN) || (sub->flags & SSECF_HOLE) || (sub->render_sector->MoreFlags & SECMF_HIDDEN)) && AM_Cheat() == 0)
 		{
 			continue;
 		}
 
 		// [XA] don't draw hidden subsectors for am_cheat 4 and up
-		if (am_cheat >= 4 && (sub->render_sector->MoreFlags & SECMF_HIDDEN))
+		if (AM_Cheat() >= 4 && (sub->render_sector->MoreFlags & SECMF_HIDDEN))
 		{
 			continue;
 		}
@@ -2338,7 +2344,7 @@ void DAutomap::drawSubsectors()
 			// If this subsector has not actually been seen yet (because you are cheating
 			// to see it on the map), tint and desaturate it.
 			// [XA] show it at its true color on am_cheat 4 though, since that's the intent of the feature.
-			if (!(sub->flags & SSECMF_DRAWN) && am_cheat < 4)
+			if (!(sub->flags & SSECMF_DRAWN) && AM_Cheat() < 4)
 			{
 				colormap.LightColor = PalEntry(
 					(colormap.LightColor.r + 255) / 2,
@@ -2790,9 +2796,9 @@ void DAutomap::drawWalls (bool allmap)
 				rotatePoint(&l.b.x, &l.b.y);
 			}
 
-			if (am_cheat != 0 || (line.flags & ML_MAPPED))
+			if (AM_Cheat() != 0 || (line.flags & ML_MAPPED))
 			{
-				if ((line.flags & ML_DONTDRAW) && (am_cheat == 0 || am_cheat >= 4))
+				if ((line.flags & ML_DONTDRAW) && (AM_Cheat() == 0 || AM_Cheat() >= 4))
 				{
 					if (!am_showallenabled || CheckCheatmode(false))
 					{
@@ -2801,7 +2807,7 @@ void DAutomap::drawWalls (bool allmap)
 				}
 
 				if (line.automapstyle > AMLS_Default && line.automapstyle < AMLS_COUNT
-					&& (am_cheat == 0 || am_cheat >= 4))
+					&& (AM_Cheat() == 0 || AM_Cheat() >= 4))
 				{
 					drawMline(&l, AUTOMAP_LINE_COLORS[line.automapstyle]);
 					continue;
@@ -2822,7 +2828,7 @@ void DAutomap::drawWalls (bool allmap)
 				}
 				else if (line.flags & ML_SECRET)
 				{ // secret door
-					if (am_cheat != 0 && am_cheat < 4 && line.backsector != nullptr)
+					if (AM_Cheat() != 0 && AM_Cheat() < 4 && line.backsector != nullptr)
 						drawMline(&l, AMColors.SecretWallColor);
 					else
 						drawMline(&l, AMColors.WallColor);
@@ -2877,14 +2883,14 @@ void DAutomap::drawWalls (bool allmap)
 				{
 					drawMline(&l, AMColors.EFWallColor); // Extra floor border
 				}
-				else if (am_cheat > 0 && am_cheat < 4)
+				else if (AM_Cheat() > 0 && AM_Cheat() < 4)
 				{
 					drawMline(&l, AMColors.TSWallColor);
 				}
 			}
 			else if (allmap || (line.flags & ML_REVEALED))
 			{
-				if ((line.flags & ML_DONTDRAW) && (am_cheat == 0 || am_cheat >= 4))
+				if ((line.flags & ML_DONTDRAW) && (AM_Cheat() == 0 || AM_Cheat() >= 4))
 				{
 					if (!am_showallenabled || CheckCheatmode(false))
 					{
@@ -2997,7 +3003,7 @@ void DAutomap::drawLineCharacter(const mline_t *lineguy, size_t lineguylines, do
 
 void DAutomap::drawPlayers ()
 {
-	if (am_cheat >= 2 && am_cheat != 4 && am_showthingsprites > 0)
+	if (AM_Cheat() >= 2 && AM_Cheat() != 4 && am_showthingsprites > 0)
 	{
 		// Player sprites are drawn with the others
 		return;
@@ -3025,7 +3031,7 @@ void DAutomap::drawPlayers ()
 			angle = players[consoleplayer].mo->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 		}
 
-		if (am_cheat != 0 && CheatMapArrow.Size() > 0)
+		if (AM_Cheat() != 0 && CheatMapArrow.Size() > 0)
 		{
 			arrow = &CheatMapArrow[0];
 			numarrowlines = CheatMapArrow.Size();
@@ -3154,7 +3160,7 @@ void DAutomap::drawThings (bool allmap)
 	bool allthings = allmap && players[consoleplayer].mo->FindInventory(NAME_PowerScanner, true) != nullptr;
 
 	// if there is nothing to draw, abort early.
-	if (!((am_cheat >= 2 && am_cheat != 4)
+	if (!((AM_Cheat() >= 2 && AM_Cheat() != 4)
 		|| allthings
 		|| am_show_seen_things))
 	{
@@ -3191,8 +3197,8 @@ void DAutomap::drawThings (bool allmap)
 			//	we have am_cheat || allthings || (are not in a netgame && are showing seen things && this thing is seen)
 			// and
 			// 	am_cheat is less than < 4 (show hidden objects) or (this thing is not invisible and should show on the map)
-			if ((am_cheat > 0 || allthings || showThisSeenThing)
-				&& (am_cheat < 4 || (!(t->renderflags & RF_INVISIBLE) && !(t->flags6 & MF6_NOTONAUTOMAP))))
+			if ((AM_Cheat() > 0 || allthings || showThisSeenThing)
+				&& (AM_Cheat() < 4 || (!(t->renderflags & RF_INVISIBLE) && !(t->flags6 & MF6_NOTONAUTOMAP))))
 			{
 				DVector3 fracPos = t->InterpolatedPosition(r_viewpoint.TicFrac);
 				FVector2 pos = FVector2(float(fracPos.X),float(fracPos.Y)) + FVector2(t->Level->Displacements.getOffset(sec.PortalGroup, MapPortalGroup)) + FVector2(t->AutomapOffsets);
@@ -3292,7 +3298,7 @@ void DAutomap::drawThings (bool allmap)
 						drawLineCharacter(thintriangle_guy.data(), thintriangle_guy.size(), 16, angle, color, p.x, p.y);
 					}
 
-					if (am_cheat == 3 || am_cheat == 6)
+					if (AM_Cheat() == 3 || AM_Cheat() == 6)
 					{
 						static const mline_t box[4] =
 						{
@@ -3497,7 +3503,7 @@ void DAutomap::drawDoom64Floors()
 
 	for (auto &sub : Level->Doom64Subsectors)
 	{
-		if (!D64_AutomapShowsFloor(Level, sub, am_cheat != 0)) continue;
+		if (!D64_AutomapShowsFloor(Level, sub, AM_Cheat() != 0)) continue;
 		const sector_t &sec = Level->sectors[sub.sector];
 		const FTextureID texid = sec.GetTexture(sector_t::floor);
 		if (!texid.isValid() || texid == skyflatnum) continue;
@@ -3539,7 +3545,7 @@ void DAutomap::drawDoom64Walls(bool allmap)
 	PalEntry color;
 	for (auto &line : Level->lines)
 	{
-		if (!D64_AutomapLineColor(Level, line, am_cheat != 0, allmap, am_showallenabled, color)) continue;
+		if (!D64_AutomapLineColor(Level, line, AM_Cheat() != 0, allmap, am_showallenabled, color)) continue;
 
 		mline_t l = { { line.v1->fX(), line.v1->fY() }, { line.v2->fX(), line.v2->fY() } };
 		rotatePoint(&l.a.x, &l.a.y);
@@ -3608,7 +3614,7 @@ void DAutomap::drawDoom64Things()
 			PalEntry(255, clamp(int(r * 255.f), 0, 255), clamp(int(g * 255.f), 0, 255), clamp(int(b * 255.f), 0, 255)));
 	}
 
-	if (am_cheat < 2 || am_cheat == 4) return;
+	if (AM_Cheat() < 2 || AM_Cheat() == 4) return;
 	auto it = Level->GetThinkerIterator<AActor>();
 	while (AActor *thing = it.Next())
 	{

@@ -86,6 +86,7 @@ enum ERenderOp
 
 	// special styles
 	STYLEOP_Shadow,
+	STYLEOP_Min,			// [UZDoom-64] Keep the darker of source and destination, channel by channel (HWR only)
 };
 
 enum ERenderAlpha

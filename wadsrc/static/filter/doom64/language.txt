@@ -1,9 +1,14 @@
 // [UZDoom-64] Images of the labels of the in-game display (textures.txt) for each language that has
 // some in DOOM64.WAD. The other languages show the English ones, as in the Kex engine.
+//
+// D64FEATURES_*: places of the texts and of the values of the menu "Features", from the texts.
+// The Kex engine has its own for Spanish.
 
 [enu default]
 D64HUD_HEALTH = "D64HLTH";
 D64HUD_ARMOR = "D64ARMR";
+D64FEATURES_LEFT = "0";
+D64FEATURES_VALUES = "144";
 
 [fr]
 D64HUD_HEALTH = "D64HLTHF";
@@ -20,3 +25,5 @@ D64HUD_ARMOR = "D64ARMRI";
 [es esm]
 D64HUD_HEALTH = "D64HLTHS";
 D64HUD_ARMOR = "D64ARMRS";
+D64FEATURES_LEFT = "30";
+D64FEATURES_VALUES = "180";

@@ -778,8 +778,11 @@ feu 17).
 - **Menus** [code machine, vidéos] (étape 6.6a, `doom64_menus.zs`, `menudef.txt`, `d64_menus.cpp`) : titre en y 20, lignes tous les 20, (192, 0, 0), crâne de
   8 images (4 tics chacune) en (− 37, − 9), jeu assombri de moitié, fondu de 13 + 13 tics entre deux menus, « More… » au-delà de y 180. Principal (115, 70), campagne
   (100, 80), difficulté (102, 80), pause (112, 80), Oui / Non (144, 96). La pause coupe la musique. Lost Levels débloqués par la fin du jeu
-  (`d64_unlocklostlevels`). `d64_menus 0` : menus d'UZDoom. Détail : `kex/kex-notes.md`, « Étape 6.6a ».
-- **Touches de départ** [données] : les flèches gauche et droite tournent le joueur (`default.cfg` de Kex) ; le reste suit UZDoom jusqu'à l'étape 6.6b.
+  (`d64_unlocklostlevels`). La molette fait défiler les longues listes. `d64_menus 0` : menus d'UZDoom. Détail : `kex/kex-notes.md`, « Étape 6.6a ».
+- **« Features »** [code machine, vidéo] (étape 6.6b, `d64_features.cpp`) : dans la pause, une fois débloqué (`d64_unlockfeatures` : special 253, ou à la main). Carte au choix, invulnérabilité,
+  santé à 100, clés, armes et munitions, carte complète. `forcegodmode` et `clearcheats` de MAPINFO. Détail : `kex/kex-notes.md`, « Étape 6.6b ».
+- **Sauvegarde rapide** [code machine] (étape 6.6b) : F6 et F9 sans question, dans une place à elle ; « Quick saved... ». `d64_quicksave 0` : questions d'UZDoom.
+- **Touches de départ** [données] : les flèches gauche et droite tournent le joueur (`default.cfg` de Kex) ; le reste suit UZDoom jusqu'à l'étape 6.6c.
 - **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
   ce que Kex fait et pas encore UZDoom-64 (« to do »), ce que Kex ne connaît pas non plus (« unknown
   to the Kex engine ») et des notes (sorties, verrous sans clé dans la carte, numéros d'objets

@@ -16,6 +16,7 @@
 #pragma once
 
 class FName;
+class FString;
 
 // True if DOOM 64 shows the menus of the Kex engine, not those of UZDoom.
 bool D64_KexMenus();
@@ -29,3 +30,10 @@ void D64_LockEpisodes();
 
 // At the end of the game.
 void D64_UnlockLostLevels();
+
+// F6 and F9. False if DOOM 64 does as UZDoom.
+bool D64_QuickSave();
+bool D64_QuickLoad();
+
+// Once a game is saved. True if it was a quick save of DOOM 64, which has its own message.
+bool D64_SayQuickSaved(const FString &file);

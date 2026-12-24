@@ -3454,7 +3454,7 @@ sont celles des fiches de l'exécutable.
 - **Échelle** (`140144b30`) : l'écran virtuel est agrandi de ce facteur, donc le menu entier rapetisse, titre et crâne
   compris. Bindings, Load, Save et Video partent de 1,5, les autres de 1. Si un texte ne tient pas (200 × échelle, ou la
   colonne des valeurs − 20), l'échelle monte de 1 − place / largeur. Refait à chaque changement de langue. Mesuré en
-  anglais : Display 1,25, Video 1,64, Save 1,66 ; mon calcul s'en écarte encore de 1 à 9 % (à revoir à l'étape 6.6b).
+  anglais : Display 1,25, Video 1,64, Save 1,66 ; mon calcul s'en écarte encore de 1 à 9 % (à revoir à l'étape 6.6c).
 - **Fondu** entre deux menus : alpha − 20 puis + 20 par tic, soit 13 tics chacun. La pause s'ouvre sans fondu.
 - **Fond** : l'image du jeu ou du titre est assombrie de moitié sous tous les menus (`140145db0`), sauf « Start ».
 - Sons : 18 pour bouger, 1 pour choisir. La souris choisit la ligne qu'elle survole.
@@ -3612,7 +3612,7 @@ montrait le message d'UZDoom au centre de l'écran, avec un son : il a celui de 
 - Les messages que seul UZDoom a (mort, triche, sauvegarde, discussion, console) viennent sous ceux de Kex, en blanc, avec la même
   durée, au plus `con_notifylines`.
 - Avec `show_messages` à 0, rien sur la carte automatique non plus.
-- « Quick saved... » et « Autorun: On » : aux étapes 6.6a et 6.6b, avec les sauvegardes et les commandes.
+- « Quick saved... » : étape 6.6b. « Autorun: On » : étape 6.6c, avec les commandes.
 
 ### Étape 6.3 dans UZDoom-64 : la carte automatique (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -3645,7 +3645,7 @@ ceux qu'UZDoom reconstruit. `Clipper::SafeAddClipRangeDoom64` élargit le parcou
   épaisseur et transparence des lignes, `am_overlay` (les lignes par-dessus la vue 3D), les autres joueurs. `am_cheat` 1 montre la carte, 2 les
   objets aussi. `am_showtriggerlines` remplace `am_showcrosslines`.
 - Les touches pour tourner déplacent aussi la vue (Kex : la souris et le stick seulement).
-- « Map Everything » dans le menu Features : étape 6.6b.
+- « Map Everything » dans le menu Features : « Étape 6.6b ».
 
 ### Étape 6.4a dans UZDoom-64 : les transitions (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -3877,6 +3877,9 @@ morceaux, et les morceaux finissaient sur `PLAY W`, qui n'existe pas. États 10 
 - ligne choisie gardée dans la fiche (`+0x34`) quand on part vers un autre menu ;
 - échelle (`140144b30`) : 1, plus 1 − 200 / largeur du texte le plus long s'il atteint 200 ;
 - souris (`1401460f0`) : choisit la ligne sous elle (largeur du texte, 20 de haut), seulement quand elle bouge. Un clic choisit la ligne en cours, où qu'il soit ;
+- molette (`140148400`) : un cran vers le bas fait avancer la liste d'une ligne si « ▼ More… » est affiché, un cran vers le haut la fait reculer si « ▲ More… » l'est. Aucun son. La ligne choisie
+  reste dans la partie visible, puis la ligne sous le pointeur est choisie. RE n'a pas de souris ; Doom64EX (`M_Scroll`) défile aussi d'une ligne ; les menus en liste de GZDoom et d'UZDoom
+  ignorent la molette (oubli de la 6.6a, corrigé le 24/12/2026) ;
 - lettre (`1401470e0`) : la ligne suivante qui commence par elle ;
 - sons : 18 pour bouger, 1 pour choisir et revenir ; aucun à l'ouverture ni à la fermeture.
 
@@ -3898,9 +3901,65 @@ Déjà fait (`d64_title.cpp`), pour que les menus se lisent ; le reste de l'écr
 **Écarts voulus** :
 - Choix de l'utilisateur : pas de Bethesda.net, News, Achievements ni profil ; charger et sauvegarder gardent l'écran d'UZDoom.
 - « No » est toujours choisi d'avance ; Kex retient « Yes » si on revient en arrière dessus.
-- « Options » ouvre celles d'UZDoom, et « Features » manque, jusqu'à l'étape 6.6b. « Start » vient avec l'écran-titre (6.8).
+- « Options » ouvre celles d'UZDoom jusqu'à l'étape 6.6c. « Features » : « Étape 6.6b ». « Start » vient avec l'écran-titre (6.8).
 - `d64_menus 0` rend les menus d'UZDoom. `d64_unlocklostlevels 1` débloque les Lost Levels sans finir le jeu ; `d64_cast` ne les débloque pas.
 - Un mod qui a son propre `MainMenu` le garde ; ses épisodes ne sont jamais bloqués.
+
+### Étape 6.6b dans UZDoom-64 : « Features » et la sauvegarde rapide (24/12/2026)
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Menu | dans la pause, si débloqué | idem | dans la pause | — | — | — |
+| Lignes | 6 | 5 dans le jeu vendu, 12 dans RE | 9 : aussi monstres figés, murs traversables, fil de fer | — | — | — |
+| Place ; valeurs | 40, 50 ; + 144 | 40, 50 ; + 130 | 56, 56 | — | — | — |
+| Flèche | − 16, − 2 | − 10, − 1 | à lui | — | — | — |
+| Cartes | toutes, sauf MAP33 | 1 à 27, départ sur la carte en cours | 1 à 32 | — | — | — |
+| Invulnérable dans MAP32 | permis, mais retiré au départ | refusé | permis | — | — | — |
+| Clés | les trois couleurs de la carte jouée | celles posées dans la carte | les six | — | — | — |
+| Munitions | 200, 50, 300, 50 | maximum du joueur | sac à dos, puis maximum | — | — | — |
+| Sauvegarde rapide | une place à elle, sans question | — | place à choisir, puis une question | GZDoom | UZDoom | UZDoom |
+
+Vérifié sur une vidéo de l'utilisateur (24/12/2026, 4 min 36) : les six lignes, avec leur effet en jeu.
+
+**Menu** (fiche `14002f340`, valeurs `14014f3a0`) : petite police blanche, une ligne tous les 10 ; flèche fixe (signe 0x4e de `SYMBOLS`, le même que la flèche droite de la
+grande police). Colonne des valeurs à + 144, ou plus loin si un texte est long (+ 4 par ligne), et le menu recule alors de moitié ; en espagnol, 30 et + 180. Son 19 à chaque action.
+- **Warp To Level** (`14014f2a0`, `14014f8c0`) : liste de MAP01 à la première carte absente. Gauche et droite, sans boucler, son 19 ; l'index 0x20 (MAP33) est toujours sauté. Le libellé
+  suit `classtype` : 1 « Fun », 3 « Lost ». Entrée : son 1, hasard remis à 0, joueur recréé (armes de départ), fonte. Le choix est retenu jusqu'à la fermeture du jeu.
+- **Invulnerable** (commande `god`, `14017fc70`) : bit 2 des triches. `P_DamageMobj` (`14015ec10`) sort après la poussée et avant les dégâts, quels qu'ils soient : même un téléport sur le
+  joueur ne le tue pas.
+- **Health Boost** (`14014ef30`) : santé à 100, même si elle était plus haute. « 100% » s'affiche jusqu'à la fermeture du menu, comme pour les deux lignes suivantes.
+- **Security Keys** (`14014efb0`) : une clé par couleur, carte ou crâne selon le relevé fait au départ de la carte (`1406690d0`).
+- **Weapons** (commande `giveweapons`, `14017fdb0`) : pour chaque arme, deux chargeurs, puis l'arme si elle manque, qui devient l'arme demandée. À la fin : 200 balles, 50 cartouches,
+  300 cellules, 50 roquettes, même avec un sac à dos. Avec les armes de départ, c'est l'Unmaker qui monte.
+- **Map Everything** (commande `showmap`, `140134f30`) : bit 0x40 des triches ; lignes et sols non vus, et triangles.
+- Les triches restent d'une carte à l'autre et dans les sauvegardes (`14016cde0`) ; `140140990` les efface quand le joueur est recréé.
+- **MAPINFO** (`14017eb30`, `14017ee20`) : `forcegodmode` donne l'invulnérabilité au départ de la carte et la retire à la fin ; `clearcheats` la retire au départ, aussi après un chargement.
+- L'avertissement jaune sur les succès ne s'affiche que si le service de succès répond.
+- **Débloqué** par `g_unlockfeatures` : special 253 (MAP32 seulement) ou mot de passe. La ligne est dans trois des six listes de la pause : en jeu, joueur mort, pendant le défilé.
+
+**Mots de passe secrets** (`140143dc0`), pour l'étape 6.7 : `RVNH 3CT1 CD3M 0???` débloque la 4ᵉ démo ; `K41S 3R?W 4S?H 3R3?` et `???0 3?15 ?198 3???` débloquent tout et ouvrent un menu
+caché, « Development » (`14002ec50`, `14014e790` : triches et statistiques du moteur).
+
+**Sauvegarde rapide** (`1401472c0`, `140170500`) : F6 écrit `quicksave.sav`, titre « Quicksave », sans question, seulement en jeu et joueur vivant ; puis « Quick saved... » sur la ligne blanche.
+F9 le charge s'il existe, aussi depuis le titre. Rien quand un menu est ouvert.
+
+**Réglages** (lu pour l'étape 6.6c, `1401472c0`) : sur une ligne à valeurs, Entrée et droite donnent la suivante, gauche la précédente, en boucle, son 19. Sur une réglette, gauche et droite
+tenues changent la valeur d'un pas par tic, son 17 tant qu'une borne n'est pas atteinte. Une ligne de touche attend un appui, 5 tics après avoir été choisie.
+
+**Fait** : `Doom64FeaturesMenu` (`doom64_menus.zs`), lignes dans `menudef.txt`, `d64_features.cpp` (cartes, triches, `forcegodmode`, `clearcheats`), drapeau `CF_D64ALLMAP` lu par la carte
+automatique en plus de `am_cheat`, sauvegarde rapide dans `d64_menus.cpp`.
+
+**Image limitée au blanc** (correction de la 6.6a) : Kex dessine dans une image de 8 bits par couleur. Après la luminosité (étape 2.4b), une couleur ne dépasse donc pas 255, et la pause l'assombrit à
+128 au plus. L'image d'UZDoom garde les valeurs au-dessus du blanc : dans la pause, les couleurs vives restaient trop claires. Mesuré sur les triangles de la carte automatique : bleu (48, 112, 180) au
+lieu de (48, 112, 126), rouge 164 au lieu de 125. `D64_DrawDisplayBrightness` finit maintenant par garder, couleur par couleur, le minimum de l'image et du blanc (`STYLEOP_Min`, ajouté aux trois
+rendus) : (48, 112, 128) et 128.
+
+**Poussée** : `AActor::DoSpecialDamage` d'UZDoom annulait tout quand le joueur est invulnérable par triche ; un joueur de DOOM 64 est maintenant poussé, comme dans Kex.
+
+**Écarts voulus** :
+- pas d'avertissement jaune : UZDoom n'a pas de succès ; pas de « Features » en réseau ;
+- joueur mort : santé et armes sans effet (dans Kex, elles s'écrivent, mais le joueur reste mort) ;
+- une touche gauche ou droite tenue continue d'avancer, comme dans les autres menus d'UZDoom ;
+- `d64_quicksave 0` : questions d'UZDoom ; `quicksaverotation` garde la priorité. Les sauvegardes rapides sont dans la liste de l'écran de chargement d'UZDoom.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

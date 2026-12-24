@@ -525,6 +525,8 @@ CCMD (menu_endgame)
 
 CCMD (quicksave)
 {	// F6
+	if (D64_QuickSave()) return;	// [UZDoom-64]
+
 	if (!usergame || (players[consoleplayer].health <= 0 && !multiplayer))
 	{
 		S_Sound (CHAN_VOICE, CHANF_UI|(haptics_do_menus?CHANF_RUMBLE:CHANF_NORUMBLE), "menu/invalid", snd_menuvolume, ATTN_NONE);
@@ -580,6 +582,8 @@ CCMD (quicksave)
 
 CCMD (quickload)
 {	// F9
+	if (D64_QuickLoad()) return;	// [UZDoom-64]
+
 	if (netgame)
 	{
 		M_StartControlPanel(true);
