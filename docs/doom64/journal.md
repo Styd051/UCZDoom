@@ -5014,7 +5014,8 @@ et le titre. Nouveau script Ghidra `DecompAt.java` (hors du dépôt) pour les fo
 | 6.5 | Textes de l'histoire, fin du jeu et défilé des monstres | MAP08 vers MAP09, MAP28 |
 | 6.6a | Menus de Doom 64 : principal, pause, campagne, difficulté, sauvegardes, crâne, fondus | menus |
 | 6.6b | « Features » (special 253) et sauvegarde rapide | menu de pause, F6 et F9 |
-| 6.6c | Menus de réglages, réglettes, touches de départ | options |
+| 6.6c | Menus de réglages, réglettes | options |
+| 6.6d | Touches : « Bindings », touches de départ de Kex, « Autorun » | Bindings |
 | 6.7 | Mots de passe : affichage, saisie, mots secrets | reprise d'une partie |
 | 6.8 | Démarrage et titre : avertissements, MAP33, image-titre, crédits | lancement du jeu |
 
@@ -5570,3 +5571,46 @@ touche changée, « Reset Binds ». L'ancienne étape 6.6c est coupée en deux :
 - « Mouse » : une vraie souris en jeu, avec la sensibilité, l'accélération et les lissages 2x, 3x et 4x.
 - « Reset to Defaults » dans Display et Mouse ; « Toutes les options », aller et retour.
 - Pas montrés : « Language », les écrans « Controller » et « Video », « Max FPS » changé, une manette.
+
+## Étape 6.6d — Les touches de Kex (24/12/2026)
+
+**But** : « Bindings » ouvrait encore l'écran d'UZDoom, et les touches de départ étaient les siennes.
+
+**Vérifié d'abord** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.6d ») et sur la vidéo de l'utilisateur de la 6.6c. Les trois points qui restaient à éclaircir :
+- « Weapon 0 » est la tronçonneuse et « Weapon 4 » le super fusil, choisis directement ; Kex ne leur donne pas de touche au départ ;
+- croix de la manette : gauche et droite tournent, haut et bas zooment la carte.
+
+**Trouvé en vérifiant** :
+- Arme suivante et précédente : Kex ne boucle pas et ignore les munitions ; UZDoom faisait le contraire.
+- L'utilisateur a un clavier français : Kex montre la vraie lettre (Z, Q), UZDoom celle d'un clavier américain (W, A).
+
+**Fait** :
+- Menu « Bindings » : les 29 commandes, plusieurs touches l'une après l'autre, « Enter Input For », « Reset Binds » et sa confirmation. Retour arrière retire toutes les touches d'une commande (en plus).
+- Noms des touches de `Doom64.kpf`, dans la langue du jeu, avec les lettres du clavier branché.
+- Touches de départ de Kex, au choix de l'utilisateur : pour une nouvelle configuration ou après « Reset Binds » seulement. Les touches d'UZDoom que Kex n'utilise pas restent.
+- « Autorun: On » ou « Off » sur la ligne blanche.
+- Choix des armes de Kex (`Doom64Player`).
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Menu, « Enter Input For » et « Reset Bindings » comparés à la vidéo en 1920 × 1080 : même place au pixel près, mêmes couleurs, écran au quart. Vulkan, OpenGL, GLES ; 4:3, 16:9, 21:9 ; échelles et
+  colonnes calculées et relevées égales dans les cinq langues.
+- Capture : touche ajoutée, puis retirée, touche d'une autre commande, molette, clic, bouton de manette, Échap et Start qui annulent, touche trop rapide ignorée, repos de 10 tics.
+- **Vraies touches**, avec les touches de départ : flèches et Entrée dans le menu, K ajoutée puis retirée, Échap, flèche droite et Entrée données à une commande.
+- Vrais messages de souris : survol jusqu'à la touche, molette, clic sur une touche ; lettres.
+- « Reset Binds » : touches changées exprès (jeu et carte), toutes remises. Une configuration existante garde ses touches ; Doom II et Heretic aussi.
+- Armes : 240 cas tirés au hasard (armes possédées, arme en main, arme demandée, sans munitions), égaux à la règle de Kex écrite à part.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ; SVE et Unseen Evil identiques, CE identique à une série précédente ; Strife
+  différent une fois, puis identique trois fois sur trois ; Doom, Doom II, Heretic, Hexen : bruit habituel ; sélecteur et noms des mods OK.
+- Pas essayé : un vrai bouton de souris ou une vraie molette pendant « Enter Input For », une manette, la touche Verr. Maj pressée pour de vrai (la commande qu'elle lance a été essayée).
+
+**À tester en jeu par l'utilisateur** (et à comparer avec Kex) : « Bindings » au clavier et à la souris, une touche changée puis retirée, « Reset Binds », Verr. Maj, la molette pour changer d'arme.
+
+**Test de l'utilisateur : validé** (24/12/2026, « tout semble fonctionne correctement »), avec une vidéo d'UZDoom-64 (4 min 11, MAP01, hors du dépôt) regardée en entier :
+- « Bindings » sur sa configuration existante : ses anciennes touches sont bien là, avec les lettres de son clavier français.
+- Une touche ajoutée à « Forward », puis utilisée en jeu ; les deux touches s'affichent l'une après l'autre.
+- « Reset Binds » : la touche ajoutée disparaît et celles de Kex arrivent (Espace pour courir, F5 pour la capture, croix de la manette, molette).
+- Vraie touche Verr. Maj : « Autorun: On » et « Autorun: Off ».
+- Vraie molette : toutes les armes jusqu'à l'Unmaker, sans boucler ; vers le bas, la tronçonneuse et le poing alternent, comme le veut la règle de Kex.
+- Carte ouverte : zoom avec R et avec la touche A de son clavier, dans les deux vues.
+- Pas montrés : une touche retirée en la pressant une seconde fois, un bouton de souris ou la molette pendant « Enter Input For », une manette.

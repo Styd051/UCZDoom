@@ -117,6 +117,58 @@ class Doom64Player : DoomPlayer
 
 	//===========================================================================
 	//
+	// Choice of a weapon (Kex 1401806e0, as DOOM64-RE): any that the player
+	// has, even without ammunition. The next and the previous ones go from the
+	// chainsaw to the unmaker, and stop there; before the chainsaw comes the
+	// fist. Those of a mod have the place of their slot.
+	//
+	//===========================================================================
+
+	override Weapon PickWeapon(int slot, bool checkammo)
+	{
+		return Super.PickWeapon(slot, false);
+	}
+
+	override Weapon PickNextWeapon()
+	{
+		return PickNeighbor(1);
+	}
+
+	override Weapon PickPrevWeapon()
+	{
+		return PickNeighbor(-1);
+	}
+
+	private Weapon PickNeighbor(int step)
+	{
+		Array<Weapon> owned;
+		for (int i = 1; i <= NUM_WEAPON_SLOTS; i++)
+		{
+			int slot = i % NUM_WEAPON_SLOTS;
+			for (int j = 0; j < player.weapons.SlotSize(slot); j++)
+			{
+				let weap = Weapon(FindInventory(player.weapons.GetWeapon(slot, j)));
+				if (weap == null) continue;
+				if (weap is "Doom64Chainsaw") owned.Insert(0, weap);
+				else owned.Push(weap);
+			}
+		}
+
+		let now = player.PendingWeapon != WP_NOCHANGE ? player.PendingWeapon : player.ReadyWeapon;
+		int place = owned.Find(now);
+		if (place == owned.Size()) return step > 0 ? Super.PickNextWeapon() : Super.PickPrevWeapon();
+
+		place += step;
+		if (place < 0) place = now is "Doom64Chainsaw" ? 1 : 0;
+		let weap = owned[min(place, owned.Size() - 1)];
+
+		// Back to the weapon in hand before it went down.
+		if (weap == player.ReadyWeapon && player.PendingWeapon != WP_NOCHANGE) player.PendingWeapon = weap;
+		return weap;
+	}
+
+	//===========================================================================
+	//
 	// Recoil (Kex 1401806e0 and 140180510, as DOOM64-RE): after the weapons
 	// have acted, three quarters are kept every tic while alive; while dead, a
 	// quarter goes every tic, down to 0 under 0x80000. The view is lifted by

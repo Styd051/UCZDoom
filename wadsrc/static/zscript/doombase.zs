@@ -130,6 +130,8 @@ struct Doom64Features
 struct Doom64Menus
 {
 	native static ui bool IsKeyHeld(int mkey);		// Menu.MKEY_*
+	native static ui String, bool GetKeyName(int key);	// InputEvent.Key_*, as the Kex engine shows it, and if BigFont has it all
+	native static ui void ResetBindings();
 }
 
 extend struct Screen

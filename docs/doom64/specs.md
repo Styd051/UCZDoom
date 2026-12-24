@@ -785,7 +785,11 @@ feu 17).
 - **Réglages** [code machine, vidéos] (étape 6.6c, `doom64_settings.zs`) : Options (120, 64), Input (120, 64), Sound (102, 64), Display (96, 64), Language (118, 64), Mouse (112, 64), « Reset to
   Defaults » (120, 90). Valeurs dans une colonne à 144 ; réglettes de 108 sous leur ligne, un pas par tic au clavier ou à la manette, ou à la souris. Un texte trop long rapetisse le menu et éloigne la
   colonne. « Toutes les options » ouvre celles d'UZDoom. Nouveaux réglages : `d64_greenblood`, `d64_mouseaccel`, `d64_mousesmooth`. Détail : `kex/kex-notes.md`, « Étape 6.6c ».
-- **Touches de départ** [données] : les flèches gauche et droite tournent le joueur (`default.cfg` de Kex) ; le reste suit UZDoom jusqu'à l'étape 6.6d.
+- **Touches** [code machine, vidéo, données] (étape 6.6d, `doom64_bindings.zs`, `d64_keys.cpp`) : « Bindings » (104, 80), échelle 1,5, 29 commandes, touches en blanc à 176, une à la fois pendant 50 tics.
+  « Enter Input For » : une touche de la commande est retirée, une autre ajoutée ; Échap annule. Noms des touches de `Doom64.kpf`, avec les lettres du clavier branché. « Reset Binds » : touches de départ,
+  celles de `default.cfg` par-dessus celles d'UZDoom (`filter/doom64/engine/defbinds.txt`) ; une configuration existante ne change pas toute seule. « Autorun: On » ou « Off » sur la ligne blanche.
+- **Choix d'une arme** [code machine] [RE] (étape 6.6d, `Doom64Player`) : suivante et précédente sans boucler, de la tronçonneuse à l'Unmaker ; avant la tronçonneuse vient le poing. Les munitions ne
+  comptent pas.
 - **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
   ce que Kex fait et pas encore UZDoom-64 (« to do »), ce que Kex ne connaît pas non plus (« unknown
   to the Kex engine ») et des notes (sorties, verrous sans clé dans la carte, numéros d'objets

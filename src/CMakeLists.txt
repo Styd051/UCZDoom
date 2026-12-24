@@ -928,6 +928,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_laser.cpp
 	playsim/doom64/d64_lights.cpp
 	playsim/doom64/d64_macros.cpp
+	playsim/doom64/d64_keys.cpp
 	playsim/doom64/d64_menus.cpp
 	playsim/doom64/d64_mobj.cpp
 	playsim/doom64/d64_mouse.cpp

@@ -3612,7 +3612,7 @@ montrait le message d'UZDoom au centre de l'écran, avec un son : il a celui de 
 - Les messages que seul UZDoom a (mort, triche, sauvegarde, discussion, console) viennent sous ceux de Kex, en blanc, avec la même
   durée, au plus `con_notifylines`.
 - Avec `show_messages` à 0, rien sur la carte automatique non plus.
-- « Quick saved... » : étape 6.6b. « Autorun: On » : étape 6.6d, avec les touches.
+- « Quick saved... » : étape 6.6b. « Autorun: On » : étape 6.6d.
 
 ### Étape 6.3 dans UZDoom-64 : la carte automatique (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -4017,11 +4017,66 @@ langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidé
 `D64_GreenBlood`. F4 ouvre « Options » de Kex.
 
 **Écarts voulus** :
-- une ligne en plus, « Toutes les options » (choix de l'utilisateur) ; « Controller » et « Video » ouvrent les écrans d'UZDoom (idem) ; « Bindings » aussi jusqu'à la 6.6d ;
+- une ligne en plus, « Toutes les options » (choix de l'utilisateur) ; « Controller » et « Video » ouvrent les écrans d'UZDoom (idem) ;
 - pas de SMAA ; volumes, souris, images par seconde, anticrénelage et langue sont communs à tous les jeux d'UZDoom : « Reset to Defaults » leur rend la valeur de départ d'UZDoom ;
 - une valeur choisie ailleurs et absente de la liste est affichée telle quelle (500 images par seconde au départ) ;
 - UZDoom tourne la vue dès que la souris bouge : l'accélération et le lissage sont répartis sur chaque mouvement, avec le même total par pas ;
 - image réduite (`screenblocks` sous 10) : entourée des briques `CASFL97` du WAD, sans cadre. Kex ne réduit pas l'image.
+
+### Étape 6.6d dans UZDoom-64 : les touches (24/12/2026)
+Vérifiée dans Kex (dessin `140144d60` et `140144630`, tic `1401472c0`, touches `140148400`, souris `1401460f0`, « Reset Bindings » `14014d680`, noms des touches `14004ed20` et `14004edd0`, commandes
+`140138cf0` et `140180b20`, armes `14017fa90` et `1401806e0`), sur la vidéo de l'utilisateur (Bindings, une touche changée, « Reset Bindings »), dans RE (`m_main.c`, `p_user.c`), Doom64EX (`m_menu.cc`,
+`g_actions.cc`, `p_user.cc`), DZDoom (`doom64.ini`), puis DOOM 64 CE et Unseen Evil.
+
+**Menu « Bindings »** (`140540830`, fiche `14002d4f0`) : place (104, 80), titre en y 30, échelle 1,5, colonne 176. « Reset Binds », 29 commandes, « Return ».
+- Touches à droite, en blanc (255), « Unbound » sinon. S'il y en a plusieurs : une à la fois, **50 tics chacune** (`tic / 50 % n`), dans l'ordre clavier, souris, manette ; toutes les lignes changent
+  ensemble.
+- Échelle et colonne selon la règle de la 6.6c : 1,5 et 176 en anglais ; 1,939 et 325 en français ; 1,839 et 285 en allemand et en espagnol ; 1,949 et 329 en italien.
+- Souris : une ligne va de son texte jusqu'à x = 320, sur 20 de haut.
+- **Capture** : Entrée ou clic, son 1. L'écran, menu compris, est multiplié par 0x40 / 255. « Enter input for » centré en y 96, la commande en y 116, couleur (192, 192, 192), à l'échelle 1. Rien
+  n'est lu pendant 5 tics. Ensuite, clavier, boutons de la souris, molette ou manette : une touche déjà liée à la commande est retirée, une autre est ajoutée (elle garde ses autres commandes). Sans son.
+  Une touche liée à `menu_activate` (Échap, Start) annule. Après une touche, le menu n'écoute rien pendant 10 tics.
+- **« Reset Bindings »** (`140540c20`) : titre en y 14, « Continue » et « Cancel » en (120, 90), « Cancel » choisi. Toutes les touches sont effacées, puis celles de `default.cfg` sont relues.
+
+**Noms des touches** : `$key_…` de `Doom64.kpf`, donc dans la langue du jeu ; sinon le nom anglais de la table (« Mouse Left », « Mouse Wheel Up », « Gamepad A », « D-Pad Left », « Right Trigger »…).
+Les lettres et les signes sont ceux du clavier branché : sur un clavier français, Kex écrit « Z » pour la touche à gauche de E. Les sticks ne sont pas des touches.
+
+**Armes** : `weapon n` demande l'arme n de la N64 : 0 tronçonneuse, 1 poing, 2 pistolet, 3 fusil, 4 super fusil, 5 mitrailleuse, 6 lance-roquettes, 7 plasma, 8 BFG, 9 Unmaker.
+- 1 donne la tronçonneuse si on l'a et qu'elle n'est pas en main ; 3 donne le super fusil de la même façon. 0 et 4 les donnent directement ; ils n'ont pas de touche au départ.
+- Arme suivante, précédente (`1401806e0`) : dans l'ordre ci-dessus, à partir de l'arme demandée, **sans boucler**. Avant la tronçonneuse vient le poing.
+- Aucun test des munitions, ni ici ni pour `weapon n`.
+
+**Course automatique** (`+autorun`) : bascule, puis « Autorun: On » ou « Autorun: Off » sur la ligne blanche des objets. Allumée, la touche « Speed » fait marcher.
+
+**Touches de départ** (`default.cfg`) : flèches pour tourner, Z Q S D (W A S D), E utiliser, Espace courir, Verr. Maj course automatique, 1 à 8 armes, Tab carte, R et Q zoom de la carte, F5 capture,
+F6 et F9 sauvegarde rapide, clic gauche tirer, molette vers le haut arme suivante. Clic droit : `jump`, une commande qui n'existe pas dans Kex. Manette : A et gâchette gauche utiliser, gâchette droite tirer,
+gâchettes hautes armes, appui sur le stick gauche course automatique, Back carte, croix gauche et droite tourner, croix haut et bas zoom de la carte.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Liste | 29 commandes | Control Pad : 13 commandes, 5 réglages prêts | 38 commandes, par sujet, et les touches fixes | celle de GZDoom | celle d'UZDoom, plus 5 à lui | celle d'UZDoom |
+| Plusieurs touches | une à la fois, 50 tics | un seul bouton, qui clignote | à la suite sur la ligne | à la suite | à la suite | à la suite |
+| Capture | écran au quart, « Enter Input For » | le bouton est pris tout de suite | écran noir, « Press New Key For » | GZDoom | UZDoom | UZDoom |
+| Touche déjà liée à la ligne | retirée | — | remise | remise | remise | remise |
+| Retirer toutes les touches | non | — | Suppr | Retour arrière | Retour arrière | Retour arrière |
+| Remettre au départ | « Reset Binds » | un des 5 réglages | non | GZDoom | UZDoom | UZDoom |
+| Une touche, plusieurs commandes | oui | non | non | non | non | non |
+| Arme suivante | sans boucler, munitions ignorées | idem | boucle, munitions ignorées | GZDoom : boucle, avec munitions | UZDoom : idem | UZDoom : idem |
+| Molette vers le haut | arme suivante | — | au choix du joueur | arme précédente | celle d'UZDoom : précédente | idem |
+| Course automatique | « Autorun: On » | — | « Autorun ON » | celle de GZDoom | UZDoom | UZDoom |
+
+**Fait** : `Doom64BindingsMenu`, `Doom64ResetBindsMenu`, lignes `Doom64Key` et `Doom64MapKey` (`doom64_bindings.zs`), listes dans `menudef.txt` ; noms des touches, « Reset Bindings » et texte de la course
+automatique dans `d64_keys.cpp` ; touches de départ dans `filter/doom64/engine/defbinds.txt` ; choix des armes de Kex dans `Doom64Player`.
+
+**Écarts voulus** :
+- une touche n'a qu'une commande dans UZDoom : elle quitte l'ancienne ; le zoom de la carte a ses propres touches, lues seulement quand la carte est ouverte, comme l'effet de celles de Kex ;
+- Retour arrière (ou X de la manette) retire toutes les touches d'une commande (en plus) ;
+- les touches d'UZDoom que Kex n'utilise pas restent : Maj court aussi, + et − zooment aussi. La liste complète est dans « Toutes les options » ;
+- UZDoom compte les deux Maj, Ctrl et Alt comme la même touche (`k_mergekeys`) : elles s'appellent alors « Shift », « Ctrl » et « Alt » ;
+- la direction d'un stick n'est montrée que si la commande n'a rien d'autre ;
+- la rangée des chiffres est toujours nommée par ses chiffres, aussi sur un clavier français ;
+- un signe que la grande police n'a pas (« ) », « * », « $ ») est écrit dans la petite police d'UZDoom ;
+- la lettre du clavier est demandée à Windows ; ailleurs, le nom d'un clavier américain.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

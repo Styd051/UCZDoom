@@ -1,4 +1,29 @@
-/* DOOM 64: the arrows turn the player, as in the default configuration of the Kex engine */
+/* DOOM 64: the keys of the default configuration of the Kex engine (default.cfg of Doom64.kpf), over those that
+   UZDoom has for all games. The other keys of UZDoom stay. */
 
 leftarrow +left
 rightarrow +right
+space +speed
+f5 screenshot
+mwheelup weapnext
+mwheeldown weapprev
+
+/* The digits already give its weapons: 1 fist and chainsaw, 2 pistol, 3 shotguns, 4 chaingun, 5 rocket launcher,
+   6 plasma rifle, 7 BFG 9000, 8 unmaker. */
+
+// Gamepad
+ltrigger +use
+lthumb "toggle cl_run"
+dpadleft +left
+dpadright +right
+unbind dpadup
+unbind dpaddown
+
+// While the automap is open. What moves a mark on it for UZDoom is for the game here, as in the Kex engine.
+mapbind r +am_zoomin
+mapbind q +am_zoomout
+mapbind dpadup +am_zoomin
+mapbind dpaddown +am_zoomout
+mapbind pad_a ""
+mapbind lshoulder ""
+mapbind rshoulder ""

@@ -30,7 +30,7 @@
 ** - the wheel moves a long list by a line, without a sound. Then the line under
 **   the pointer is chosen, or else the nearest one that is still visible.
 ** "Features" is another kind of list, in the small font, with values. The menus of
-** settings are in doom64_settings.zs.
+** settings are in doom64_settings.zs, that of the keys in doom64_bindings.zs.
 **
 ** What the menus hold is in filter/doom64/menudef.txt, which one is opened in
 ** d64_menus.cpp. d64_menus 0 gives those of UZDoom instead.
@@ -137,14 +137,21 @@ class Doom64ListMenu : ListMenu
 	protected virtual double LineFit(int line)
 	{
 		int width = LineWidth(line);
-		return width >= TEXT_WIDTH ? double(TEXT_WIDTH) / width : 1;
+		double place = TEXT_WIDTH * BaseScale();
+		return width >= place ? place / width : 1;
+	}
+
+	// Of a menu whose texts are short: 1.5 for some of the Kex engine, with smaller letters.
+	protected virtual double BaseScale()
+	{
+		return 1;
 	}
 
 	protected double GetScale()
 	{
 		double fit = 1;
 		for (int i = 0; i < mRows.Size(); i++) fit = min(fit, LineFit(i));
-		return 2 - fit;
+		return BaseScale() + 1 - fit;
 	}
 
 	// Of one line, with all that it shows.
@@ -375,9 +382,9 @@ class Doom64ListMenu : ListMenu
 		mAlpha = 0;
 	}
 
-	protected void DrawLine(String text, double x, double y, double scale, int color, bool small = false)
+	protected void DrawLine(String text, double x, double y, double scale, int color, Font fnt = null)
 	{
-		Screen.DrawText(small ? LineFont(text) : TextFont(text), color, x, y, text, DTA_VirtualWidthF, 320 * scale, DTA_VirtualHeightF, 240 * scale,
+		Screen.DrawText(fnt ? fnt : TextFont(text), color, x, y, text, DTA_VirtualWidthF, 320 * scale, DTA_VirtualHeightF, 240 * scale,
 			DTA_FullscreenScale, FSMode_ScaleToFit43, DTA_Alpha, mAlpha / 255.);
 	}
 
@@ -596,8 +603,8 @@ class Doom64FeaturesMenu : Doom64ListMenu
 				[text, value] = Doom64Features.GetLevel();
 				text = StringTable.Localize(text);
 			}
-			DrawLine(text, x, y, scale, Font.CR_UNTRANSLATED, true);
-			DrawLine(value, values, y, scale, Font.CR_UNTRANSLATED, true);
+			DrawLine(text, x, y, scale, Font.CR_UNTRANSLATED, LineFont(text));
+			DrawLine(value, values, y, scale, Font.CR_UNTRANSLATED, LineFont(value));
 			if (i == mChosen) DrawPicture("D64ARROW", x - 16, y - 2, scale);
 			y += LineHeight();
 		}

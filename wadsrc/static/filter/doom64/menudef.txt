@@ -1,8 +1,8 @@
 // [UZDoom-64] The menus of DOOM 64: titles, places and lines of the Kex engine (records 1405417d0,
 // 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0, 1405410f0, 140540510, 140540700,
-// 140540a20, 1405408d0, 140540ee0, 140540b70, 140540e20; docs/doom64/kex/kex-notes.md, "Étape 6.6a" to
-// "Étape 6.6c"). Its texts come from Doom64.kpf. How they look and work is in zscript/ui/menu/doom64_menus.zs
-// and doom64_settings.zs, which one is opened in src/playsim/doom64/d64_menus.cpp.
+// 140540a20, 1405408d0, 140540ee0, 140540b70, 140540e20, 140540830, 140540c20; docs/doom64/kex/kex-notes.md,
+// "Étape 6.6a" to "Étape 6.6d"). Its texts come from Doom64.kpf. How they look and work is in zscript/ui/menu:
+// doom64_menus.zs, doom64_settings.zs and doom64_bindings.zs. Which one is opened: src/playsim/doom64/d64_menus.cpp.
 //
 // Left out: Bethesda.net, News and Achievements, services of Bethesda.
 
@@ -91,8 +91,8 @@ ListMenu "Doom64FeaturesMenu"
 	TextItem "$M_MAP_EVERYTHING", "m", "Doom64Map"
 }
 
-// The settings. "All options", which the Kex engine does not have, opens those of UZDoom; "Bindings", "Controller"
-// and "Video" are its own menus too.
+// The settings. "All options", which the Kex engine does not have, opens those of UZDoom; "Controller" and "Video"
+// are its own menus too.
 
 ListMenu "Doom64OptionsMenu"
 {
@@ -119,10 +119,66 @@ ListMenu "Doom64InputMenu"
 	LineSpacing 20
 	StaticTextCentered 160, 20, "$M_INPUT"
 	Position 120, 64
-	TextItem "$M_BINDINGS", "b", "CustomizeControls"
+	TextItem "$M_BINDINGS", "b", "Doom64BindingsMenu"
 	TextItem "$M_MOUSE", "m", "Doom64MouseMenu"
 	TextItem "$M_CONTROLLER", "c", "JoystickOptions"
 	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+// The console commands of UZDoom that do what those of the Kex engine do. Its weapons are, from 0 to 9: chainsaw, fist
+// (or the chainsaw first), pistol, shotgun (or the super shotgun first), super shotgun, chaingun, rocket launcher, plasma
+// rifle, BFG 9000 and unmaker.
+ListMenu "Doom64BindingsMenu"
+{
+	Class "Doom64BindingsMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 30, "$M_BINDINGS"
+	Position 104, 80
+	TextItem "$M_RESET_BINDS_PC", "r", "Doom64ResetBindsMenu"
+	Doom64Key "$M_TURN_LEFT", "t", "+left"
+	Doom64Key "$M_TURN_RIGHT", "t", "+right"
+	Doom64Key "$M_FORWARD", "f", "+forward"
+	Doom64Key "$M_BACKWARD", "b", "+back"
+	Doom64Key "$M_STRAFE_ON", "s", "+strafe"
+	Doom64Key "$M_STRAFE_LEFT", "s", "+moveleft"
+	Doom64Key "$M_STRAFE_RIGHT", "s", "+moveright"
+	Doom64Key "$M_ATTACK", "a", "+attack"
+	Doom64Key "$M_SPEED", "s", "+speed"
+	Doom64Key "$M_USE", "u", "+use"
+	Doom64Key "$M_AUTORUNBIND", "a", "toggle cl_run"
+	Doom64Key "$M_WEAPON_NEXT", "n", "weapnext"
+	Doom64Key "$M_WEAPON_PREV", "p", "weapprev"
+	Doom64Key "$M_WEAPON_0", "w", "use Doom64Chainsaw"
+	Doom64Key "$M_WEAPON_1", "w", "slot 1"
+	Doom64Key "$M_WEAPON_2", "w", "slot 2"
+	Doom64Key "$M_WEAPON_3", "w", "slot 3"
+	Doom64Key "$M_WEAPON_4", "w", "use Doom64SuperShotgun"
+	Doom64Key "$M_WEAPON_5", "w", "slot 4"
+	Doom64Key "$M_WEAPON_6", "w", "slot 5"
+	Doom64Key "$M_WEAPON_7", "w", "slot 6"
+	Doom64Key "$M_WEAPON_8", "w", "slot 7"
+	Doom64Key "$M_WEAPON_9", "w", "slot 8"
+	Doom64Key "$M_AUTOMAP", "a", "togglemap"
+	Doom64MapKey "$M_MAP_ZOOMIN", "m", "+am_zoomin"
+	Doom64MapKey "$M_MAP_ZOOMOUT", "m", "+am_zoomout"
+	Doom64Key "$M_SCREENSHOT", "s", "screenshot"
+	Doom64Key "$M_MENU_QUICKSAVE", "m", "quicksave"
+	Doom64Key "$M_MENU_QUICKLOAD", "m", "quickload"
+	TextItem "$M_RETURN", "r", "Doom64Back"
+}
+
+ListMenu "Doom64ResetBindsMenu"
+{
+	Class "Doom64ResetBindsMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 14, "$M_RESET_BINDINGS_PC"
+	Position 120, 90
+	TextItem "$M_CONTINUE", "c", "Doom64ResetBinds"
+	TextItem "$M_CANCEL", "c", "Doom64Back"
 }
 
 OptionValue "Doom64OnOff"

@@ -82,6 +82,7 @@
 #include "vm.h"
 #include "wi_stuff.h"
 #include "d64_automap.h"
+#include "d64_keys.h"
 #include "d64_menus.h"
 #include "d64_wipe.h"
 #include "d64_random.h"
@@ -240,7 +241,10 @@ CUSTOM_CVAR (Int, displaynametags, 0, CVAR_ARCHIVE)
 CVAR (Int,  nametagcolor,  CR_GOLD, CVAR_ARCHIVE);
 CVAR (Bool, demo_compress, true,    CVAR_ARCHIVE|CVAR_GLOBALCONFIG);
 
-CVAR (Bool,  cl_run,     false, CVAR_GLOBALCONFIG|CVAR_ARCHIVE); // Always run?
+CUSTOM_CVAR (Bool,  cl_run,     false, CVAR_GLOBALCONFIG|CVAR_ARCHIVE) // Always run?
+{
+	D64_NameAutorun(self);	// [UZDoom-64]
+}
 CVAR (Bool,  freelook,   true,  CVAR_GLOBALCONFIG|CVAR_ARCHIVE); // Always mlook?
 CVAR (Bool,  lookstrafe, false, CVAR_GLOBALCONFIG|CVAR_ARCHIVE); // Always strafe with mouse?
 CVAR (Float, m_forward,  1.f,   CVAR_GLOBALCONFIG|CVAR_ARCHIVE);
