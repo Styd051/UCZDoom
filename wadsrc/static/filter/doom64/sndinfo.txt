@@ -347,6 +347,8 @@ menu/backup			SFX_033
 menu/prompt			SFX_033
 menu/dismiss		SFX_033
 menu/invalid		SFX_0124
+menu/wrong			SFX_056		// 24, a wrong password
+menu/secret			SFX_104		// 72, a word that unlocks all
 $volume	menu/slider		0.557
 $volume	menu/choose		0.557
 $volume	menu/advance	0.557
@@ -354,3 +356,4 @@ $volume	menu/backup		0.557
 $volume	menu/prompt		0.557
 $volume	menu/dismiss	0.557
 $volume	menu/invalid	0.741
+$volume	menu/secret		0.901

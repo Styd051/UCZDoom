@@ -3478,7 +3478,7 @@ sont celles des fiches de l'exécutable.
 | Language | `140540b70` | 118, 64 | 1 | Deutsch, English, Español, Français, Italiano, Return |
 | Video | `140540660` | 112, 88 | 1,5 | Graphics API, Window Mode, VSync, Resolution, Interpolation, Monitor, Apply Changes, Return ; colonne 144 |
 | Load, Save | `140540cd0`, `140540420` | 112, 64 | 1,5 | sauvegarde rapide (Load) et dix places (« Level: 24 Skill: … » ou « No save »), Return |
-| Password | `140541bb0` | 84, 60 | 1 | quatre rangées de huit signes tous les 20, cadre blanc, signe choisi qui clignote ; 16 signes en y 160 |
+| Password | `140541bb0` | 84, 60 | 1 | quatre rangées de huit signes tous les 20, cadre blanc, signe choisi qui clignote ; 16 signes en y 160 (« Étape 6.7a ») |
 | Features | `1405410f0` | 40, 50 | 1 | Warp To Level, Invulnerable, Health Boost, Security Keys, Weapons, Map Everything ; avertissement jaune en bas |
 
 - **Pause** : six listes (`1401472c0`) selon trois points : « Features » débloqué ou non, joueur mort (pas de Save Game),
@@ -3689,8 +3689,7 @@ console ; les menus ne s'ouvrent pas. Une commande validée pendant l'effet atte
 
 **Écarts voulus** :
 - `d64_wipe 0` rend les transitions d'UZDoom (`wipetype`) ; `d64_consolepause 1` rend sa pause quand la console est ouverte.
-- La console garde l'aspect et le glissement de celle d'UZDoom (celle de Kex apparaît d'un coup, sur 68 % de l'écran). Pendant le fondu depuis l'image du
-  titre, où elle prend tout l'écran, sa touche agit à l'arrivée sur la carte.
+- La console garde l'aspect et le glissement de celle d'UZDoom (celle de Kex apparaît d'un coup, sur 68 % de l'écran).
 - Après une mort, UZDoom reprend la dernière sauvegarde s'il y en a une : la fonte est jouée aussi.
 - Les touches appuyées pendant la fonte ne font pas passer l'écran suivant.
 - Aucune transition en réseau, comme dans UZDoom.
@@ -3758,7 +3757,7 @@ Puis chaque octet, dans l'ordre, est mêlé par « ou exclusif » à un autre (1
 - Tirer et utiliser au même tic pendant le compte : tout s'affiche. Kex reste alors bloqué sur des valeurs incomplètes jusqu'à l'appui suivant.
 - `wi_autoadvance` (UZDoom) fait partir l'écran tout seul, une fois tout affiché.
 - Coopératif et deathmatch : écrans d'UZDoom (Kex n'a pas ces modes).
-- Fin du jeu et textes : étape 6.5. Taper un mot de passe : étape 6.7.
+- Fin du jeu et textes : étape 6.5. Taper un mot de passe : étape 6.7a.
 
 ### Étape 6.5a dans UZDoom-64 : les textes et la fin du jeu (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -3936,7 +3935,7 @@ grande police). Colonne des valeurs à + 144, ou plus loin si un texte est long 
 - L'avertissement jaune sur les succès ne s'affiche que si le service de succès répond.
 - **Débloqué** par `g_unlockfeatures` : special 253 (MAP32 seulement) ou mot de passe. La ligne est dans trois des six listes de la pause : en jeu, joueur mort, pendant le défilé.
 
-**Mots de passe secrets** (`140143dc0`), pour l'étape 6.7 : `RVNH 3CT1 CD3M 0???` débloque la 4ᵉ démo ; `K41S 3R?W 4S?H 3R3?` et `???0 3?15 ?198 3???` débloquent tout et ouvrent un menu
+**Mots de passe secrets** (`140143dc0`), détail à l'étape 6.7a : `RVNH 3CT1 CD3M 0???` débloque la 4ᵉ démo ; `K41S 3R?W 4S?H 3R3?` et `???0 3?15 ?198 3???` débloquent tout et ouvrent un menu
 caché, « Development » (`14002ec50`, `14014e790` : triches et statistiques du moteur).
 
 **Sauvegarde rapide** (`1401472c0`, `140170500`) : F6 écrit `quicksave.sav`, titre « Quicksave », sans question, seulement en jeu et joueur vivant ; puis « Quick saved... » sur la ligne blanche.
@@ -4077,6 +4076,76 @@ automatique dans `d64_keys.cpp` ; touches de départ dans `filter/doom64/engine/
 - la rangée des chiffres est toujours nommée par ses chiffres, aussi sur un clavier français ;
 - un signe que la grande police n'a pas (« ) », « * », « $ ») est écrit dans la petite police d'UZDoom ;
 - la lettre du clavier est demandée à Windows ; ailleurs, le nom d'un clavier américain.
+
+### Étape 6.7a dans UZDoom-64 : le menu « Password » (24/12/2026)
+Vérifiée dans Kex (fiche `14002b630`, un signe `140143dc0`, lecture `140152f00`, tic `1401472c0`, dessin `140144d60`, souris `1401460f0`, touches `140148400` et `1401470e0`), sur la vidéo de l'utilisateur
+(un mot de la N64 tapé à la souris, MAP11), dans RE (`m_password.c`, `p_mobj.c`), Doom64EX (`m_password.cc`, `m_menu.cc`), DZDoom (rien), puis DOOM 64 CE et Unseen Evil.
+
+**Le mot de la vidéo**, `NJTJ WKXX 866P KQ7B`, vient d'une partie sur Nintendo 64. Relu par un calcul écrit à part : MAP11, difficulté 2, toutes les armes sauf l'Unmaker, 350 balles, 75 cartouches,
+75 cellules, 100 roquettes, santé 100, armure bleue 150, premier artefact, sac à dos. La vidéo montre exactement cela : le format est le même sur la N64 et dans Kex.
+
+**Dessin** (`140541bb0`) : titre en y 20 ; 32 signes, quatre rangées de huit, tous les 20, depuis (84, 60), rouges (192, 0, 0) ; cadre blanc (signe 0x4f de `SYMBOLS`, 20 × 18) à x − 4 du signe choisi.
+Les 16 places en y 160 : x = 53 + 13 × i + 6 × (i / 4) ; un point pour une place vide. Le signe choisi et la place à remplir ne sont dessinés que si `tic & 4` : 4 tics sur 8 (mesuré : 8 images à
+60 par seconde).
+
+**Saisie** :
+- Gauche, droite : − 1, + 1 ; haut, bas : − 8, + 8 ; en boucle, son 18. Souris : le signe dont le texte (élargi de 2 pixels) contient le pointeur, le dernier s'il y en a deux ; sans son.
+- Entrée ou clic : le signe choisi est écrit, son 19. Lettre, chiffre ou « / » (pour « ? ») : le signe est choisi (son 18) puis écrit.
+- Retour arrière ou `menu_delete` (Suppr, X de la manette) : le signe de la place à remplir est effacé, puis la place recule d'un cran ; le signe qui s'y trouve reste jusqu'au prochain appui. Son 19.
+- Au 16ᵉ signe : le mot est lu tout de suite. La place reste sur le 16ᵉ, qui peut être réécrit.
+- **Mot faux** : compteur de 32 tics. « Invalid Password », blanc, centré, remplace les 16 places tant que `compteur & 8` : deux fois 8 tics, avec le son 24 au début de chaque fois.
+- **Mot juste** : son 1, menus fermés, joueur recréé (`140140990`), puis fondu (écran 11, action 3), aussi au milieu d'une partie. L'arme en main est le pistolet. Quantités : huitièmes × maximum / 8.
+- Acceptés : cartes 0 à 39, huitièmes jusqu'à 8, type d'armure jusqu'à 2, les deux contrôles justes.
+- Un mot vers MAP01 met `g_unlockfeatures` à 1 ; un mot vers une carte après la 33, `g_unlocklostlevels`.
+
+**Les 16 signes** (`1404af510`) sont ceux de l'écran des statistiques : `140152a50` y écrit le mot de la carte finie, que le menu montre donc ensuite. Une nouvelle partie (`140140c00`, `14014ec70`, `14014f8c0`)
+les efface. La place (`1407283ea`), elle, n'est jamais remise à 0.
+
+**Mots secrets**, comparés avant la lecture : `RVNH 3CT1 CD3M 0???` met `g_unlockhecticdemo` à 1, son 1, retour à « Options » ; `???0 3?15 ?198 3???` et `K41S 3R?W 4S?H 3R3?` mettent les trois à 1, son 72,
+puis ouvrent « Development » (étape 6.7b).
+
+**Après une mort**, la carte repart avec les armes de départ. Le drapeau qui ferait relire le mot (`140666a4f`, `1401631e0`) existe encore, comme `doPassword` dans RE, mais rien ne le met à 1.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Saisie | grille de 32 signes | idem | idem, depuis x 92 | aucune | champ de texte dans les options | aucune |
+| Clavier | lettres et chiffres | — | lettres et chiffres | — | texte | — |
+| Bords de la grille | en boucle | arrêt au bord | en boucle | — | — | — |
+| Clignotement | 4 tics, signe et place | 8 images, signe seulement | 4 tics, signe seulement | — | — | — |
+| Effacer | Retour arrière, Suppr | bouton C gauche | Suppr | — | texte | — |
+| Mot faux | deux fois 8 tics, son 24 | deux fois 8 tics, son 24 à la fin | 64 images, sans son | — | message | — |
+| Mot juste | tout de suite | après 16 images | tout de suite | — | choix de la difficulté, puis la carte | — |
+| Place en revenant au menu | la dernière | la dernière, ou la fin après les statistiques | la première vide | — | — | — |
+| Cartes acceptées | 0 à 39 | 1 à la dernière | 0 à 32 | — | 1 à la dernière, avec un bit de plus | — |
+| Mots secrets | trois | celui de la 4ᵉ démo ; un de plus de GEC, pour « Features » | celui de la 4ᵉ démo | — | les deux de Kex et celui de GEC | — |
+
+**Fait** : `Doom64PasswordMenu` (`doom64_password.zs`), signes retenus, départ de la partie et objets donnés (`d64_password.cpp`), ligne « Password » d'« Options », cadre de `SYMBOLS` (`textures.txt`).
+
+**Écarts voulus** :
+- clavier français ou belge : les chiffres marchent aussi sans Maj ;
+- une touche tenue n'écrit qu'un signe ;
+- une nouvelle partie remet aussi la place au début : dans Kex, elle reste au 16ᵉ point d'un mot vide ;
+- la carte 0 et les cartes absentes (mods) sont des mots faux ;
+- au moins 1 de santé : un mot fabriqué peut dire 0 ;
+- `d64_unlockhecticdemo` est retenu, mais sans effet : UZDoom ne lit pas les démos de la N64 ;
+- pas de ligne « Password » en réseau.
+
+### La console et les menus dans UZDoom-64 (bogue de l'utilisateur, 24/12/2026)
+Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. Lu dans Kex : file des événements `140059420`, console `140053530`, jeu et menus `14013abe0`.
+- Chaque événement est proposé à la console **d'abord**, puis au jeu, qui le donne au menu.
+- La touche est celle à la place du « ` » américain (code 0x60) : « ² » sur un clavier français. Elle ouvre la console, et **la même la ferme**. Échap, lui, ne la ferme pas.
+- Console ouverte : elle prend toutes les touches et la molette. Les mouvements et les boutons de la souris vont toujours au menu, qui reste ouvert et continue ses fondus derrière elle.
+- La console est dessinée par-dessus le menu, et par-dessus le titre. La commande `map` ferme les menus (`1401408e0`).
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Console sur un menu | oui | pas de console | oui (`CON_Responder` avant `M_Responder`) | non (`C_ToggleConsole` de GZDoom) | non (UZDoom) | non (UZDoom) |
+| Même touche pour fermer | oui, sur tous les claviers | — | oui, sur tous les claviers | seulement si elle écrit « ` » | idem | idem |
+
+**Fait**, pour DOOM 64 seulement : `C_OverMenus` (`c_console.cpp`) et `D64_ConsoleKey` (`d64_keys.cpp`), appelée avant la console et les menus. Un départ de carte ferme les menus (`D64_LeaveScreen`).
+À l'écran-titre, la console d'UZDoom était un écran à part, à la place du titre : elle descend maintenant par-dessus lui, aussi pendant le fondu.
+
+**Écarts voulus** : Échap ferme aussi la console, comme dans UZDoom ; pendant qu'on tape un nom de sauvegarde ou qu'on choisit une touche, « ² » va au menu.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

@@ -106,6 +106,7 @@ int			ConBottom, ConScroll, RowAdjust;
 uint64_t	CursorTicker;
 uint8_t		ConsoleState = c_up;
 bool		C_DelayCommands;	// [UZDoom-64] the commands typed wait for the end of a transition of DOOM 64
+bool		C_OverMenus;		// [UZDoom-64] the console can be used over the menus and over the title, as in the Kex engine
 
 DEFINE_GLOBAL(ConsoleState)
 
@@ -714,7 +715,7 @@ void C_DrawConsole ()
 
 	}
 
-	if (menuactive != MENU_Off && menuactive != MENU_GameplayMenu)
+	if (menuactive != MENU_Off && menuactive != MENU_GameplayMenu && !C_OverMenus)
 	{
 		return;
 	}
@@ -796,12 +797,12 @@ void C_ToggleConsole ()
 	{
 		return;
 	}
-	if (gamestate == GS_MENUSCREEN)
+	if (gamestate == GS_MENUSCREEN && !C_OverMenus)
 	{
 		if (sysCallbacks.ToggleFullConsole) sysCallbacks.ToggleFullConsole();
 		togglestate = c_down;
 	}
-	else if (!chatmodeon && (ConsoleState == c_up || ConsoleState == c_rising) && (menuactive == MENU_Off || menuactive == MENU_GameplayMenu))
+	else if (!chatmodeon && (ConsoleState == c_up || ConsoleState == c_rising) && (menuactive == MENU_Off || menuactive == MENU_GameplayMenu || C_OverMenus))
 	{
 		ConsoleState = c_falling;
 		HistPos = NULL;
@@ -1216,7 +1217,7 @@ bool C_Responder (event_t *ev)
 	if (ev->type != EV_GUI_Event ||
 		ConsoleState == c_up ||
 		ConsoleState == c_rising ||
-		(menuactive != MENU_Off && menuactive != MENU_GameplayMenu))
+		(menuactive != MENU_Off && menuactive != MENU_GameplayMenu && !C_OverMenus))
 	{
 		return false;
 	}

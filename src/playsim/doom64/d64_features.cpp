@@ -34,6 +34,7 @@
 
 #include "actor.h"
 #include "c_cvars.h"
+#include "d64_password.h"
 #include "d_net.h"
 #include "d_player.h"
 #include "d_protocol.h"
@@ -115,6 +116,7 @@ DEFINE_ACTION_FUNCTION(_Doom64Features, Warp)
 	const level_info_t *info = WarpLevel(WarpMap);
 	if (netgame || info == nullptr) return 0;
 	const FString map = info->MapName;
+	D64_ForgetPassword();
 	M_ClearMenus();
 	G_DeferedInitNew(map.GetChars());
 	return 0;

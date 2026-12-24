@@ -30,7 +30,8 @@
 ** - the wheel moves a long list by a line, without a sound. Then the line under
 **   the pointer is chosen, or else the nearest one that is still visible.
 ** "Features" is another kind of list, in the small font, with values. The menus of
-** settings are in doom64_settings.zs, that of the keys in doom64_bindings.zs.
+** settings are in doom64_settings.zs, that of the keys in doom64_bindings.zs, that
+** of the passwords in doom64_password.zs.
 **
 ** What the menus hold is in filter/doom64/menudef.txt, which one is opened in
 ** d64_menus.cpp. d64_menus 0 gives those of UZDoom instead.
@@ -98,7 +99,7 @@ class Doom64ListMenu : ListMenu
 	// Lines that make no sense now are left out.
 	protected virtual bool IsShown(ListMenuItem item)
 	{
-		return true;
+		return item.GetAction() != 'Doom64PasswordMenu' || !netgame;
 	}
 
 	//===========================================================================
@@ -291,13 +292,18 @@ class Doom64ListMenu : ListMenu
 		mMouseY = mousey;
 	}
 
+	// Place of the mouse, from the start of the first line.
+	protected double, double FromFirstLine(int mousex, int mousey, double scale)
+	{
+		let [left, top, width, height] = Screen.GetFullscreenRect(320, 240, FSMode_ScaleToFit43);
+		return (mousex - left) * 320 * scale / width - GetLeft(), (mousey - top) * 240 * scale / height - GetTop();
+	}
+
 	// Line under the mouse, or -1.
-	protected int LineAt(int mousex, int mousey)
+	protected virtual int LineAt(int mousex, int mousey)
 	{
 		double scale = GetScale();
-		let [left, top, width, height] = Screen.GetFullscreenRect(320, 240, FSMode_ScaleToFit43);
-		double x = (mousex - left) * 320 * scale / width - GetLeft();
-		double y = (mousey - top) * 240 * scale / height - GetTop();
+		let [x, y] = FromFirstLine(mousex, mousey, scale);
 		if (x < 0 || y < 0) return -1;
 
 		int hidden = FirstHidden();

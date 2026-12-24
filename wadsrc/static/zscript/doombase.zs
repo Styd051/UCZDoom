@@ -134,6 +134,28 @@ struct Doom64Menus
 	native static ui void ResetBindings();
 }
 
+// [UZDoom-64] The menu "Password" of DOOM 64 (d64_password.cpp).
+struct Doom64Password
+{
+	const LENGTH = 16;
+
+	enum ETyped
+	{
+		TYPED_Sign,		// not the last one
+		TYPED_Wrong,
+		TYPED_Game,		// it starts
+		TYPED_Demo,		// secret words: the fourth demo is unlocked
+		TYPED_All,		// all is
+	}
+
+	native static ui String GetSigns();				// the 32 signs of the passwords
+	native static ui String GetTyped(int place);	// empty if there is no sign there
+	native static ui int GetPlace();				// of the next sign
+	native static ui ETyped Type(int sign);			// 0 to 31
+	native static ui bool Erase();					// false if there was nothing to do
+	native static ui void Keep(String password);	// shown by the statistics
+}
+
 extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);

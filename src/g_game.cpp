@@ -84,6 +84,7 @@
 #include "d64_automap.h"
 #include "d64_keys.h"
 #include "d64_menus.h"
+#include "d64_password.h"
 #include "d64_wipe.h"
 #include "d64_random.h"
 #include "d64_statscreen.h"
@@ -1530,6 +1531,7 @@ void FLevelLocals::PlayerReborn (int player)
 			CallVM<void>(func, actor);
 		}
 		p->ReadyWeapon = p->PendingWeapon;
+		D64_GivePassword(p);	// [UZDoom-64]
 	}
 
 	//Added by MC: Init bot structure.

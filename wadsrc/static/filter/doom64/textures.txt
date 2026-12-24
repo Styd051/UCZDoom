@@ -37,3 +37,6 @@ Graphic D64SLIDB, 6, 11 { Patch "SYMBOLS", -108, -95 }
 
 // Arrow of the menu "Features" (78 in the same table).
 Graphic D64ARROW, 7, 11 { Patch "SYMBOLS", -134, -97 }
+
+// Frame of the menu "Password" (79 in the same table).
+Graphic D64FRAME, 20, 18 { Patch "SYMBOLS", -114, -95 }

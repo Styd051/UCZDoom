@@ -91,6 +91,7 @@
 #include "texturemanager.h"
 #include "d64_features.h"
 #include "d64_macros.h"
+#include "d64_password.h"
 #include "d64_story.h"
 #include "d64_wipe.h"
 
@@ -266,6 +267,7 @@ void G_DeferedInitNew (const char *mapname, int newskill)
 
 void G_DeferedInitNew (FNewGameStartup *gs)
 {
+	D64_ForgetPassword();	// [UZDoom-64]
 	if (gs->hasPlayerClass) playerclass = gs->PlayerClass.GetChars();
 	d_mapname = AllEpisodes[gs->Episode].mEpisodeMap;
 	d_skill = gs->Skill;
@@ -506,7 +508,7 @@ void G_NewInit ()
 
 void G_DoNewGame (void)
 {
-	D64_LeaveScreen(gamestate == GS_LEVEL);	// [UZDoom-64] DOOM 64 transition, while the players still exist
+	D64_LeaveScreen(gamestate == GS_LEVEL && !D64_PasswordStarts());	// [UZDoom-64] DOOM 64 transition, while the players still exist
 	G_NewInit ();
 	playeringame[consoleplayer] = 1;
 	if (d_skill != -1)

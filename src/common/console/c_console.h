@@ -62,6 +62,8 @@ int PrintString (int printlevel, const char *string);
 int PrintStringHigh (const char *string);
 int VPrintf (int printlevel, const char *format, va_list parms) PRINTFISH(2, 0);
 
+extern bool C_OverMenus;		// [UZDoom-64]
+
 void C_DrawConsole ();
 void C_ToggleConsole (void);
 void C_FullConsole (void);

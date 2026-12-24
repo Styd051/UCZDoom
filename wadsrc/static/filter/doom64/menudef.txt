@@ -1,8 +1,9 @@
 // [UZDoom-64] The menus of DOOM 64: titles, places and lines of the Kex engine (records 1405417d0,
 // 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0, 1405410f0, 140540510, 140540700,
-// 140540a20, 1405408d0, 140540ee0, 140540b70, 140540e20, 140540830, 140540c20; docs/doom64/kex/kex-notes.md,
-// "Étape 6.6a" to "Étape 6.6d"). Its texts come from Doom64.kpf. How they look and work is in zscript/ui/menu:
-// doom64_menus.zs, doom64_settings.zs and doom64_bindings.zs. Which one is opened: src/playsim/doom64/d64_menus.cpp.
+// 140540a20, 1405408d0, 140540ee0, 140540b70, 140540e20, 140540830, 140540c20, 140541bb0;
+// docs/doom64/kex/kex-notes.md, "Étape 6.6a" to "Étape 6.7a"). Its texts come from Doom64.kpf. How they look and
+// work is in zscript/ui/menu: doom64_menus.zs, doom64_settings.zs, doom64_bindings.zs and doom64_password.zs.
+// Which one is opened: src/playsim/doom64/d64_menus.cpp.
 //
 // Left out: Bethesda.net, News and Achievements, services of Bethesda.
 
@@ -107,6 +108,7 @@ ListMenu "Doom64OptionsMenu"
 	TextItem "$M_DISPLAY", "d", "Doom64DisplayMenu"
 	TextItem "$M_LANGUAGE", "l", "Doom64LanguageMenu"
 	TextItem "$M_VIDEO", "v", "VideoModeMenu"
+	TextItem "$M_PASSWORD", "p", "Doom64PasswordMenu"
 	TextItem "$D64_ALLOPTIONS", "a", "OptionsMenu"
 	TextItem "$M_RETURN", "r", "Doom64Back"
 }
@@ -295,6 +297,17 @@ ListMenu "Doom64ResetMenu"
 	Position 120, 90
 	TextItem "$M_CONTINUE", "c", "Doom64Reset"
 	TextItem "$M_CANCEL", "c", "Doom64Back"
+}
+
+// Its signs are added by the class.
+ListMenu "Doom64PasswordMenu"
+{
+	Class "Doom64PasswordMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	StaticTextCentered 160, 20, "$M_PASSWORD"
+	Position 84, 60
 }
 
 // The lines of the next three come from the player classes and from MAPINFO.

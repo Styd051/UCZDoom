@@ -112,6 +112,7 @@
 #include "d64_sprites.h"
 #include "d64_strings.h"
 #include "d64_automap.h"
+#include "d64_keys.h"
 #include "d64_statscreen.h"
 #include "d64_wipe.h"
 #include "d64_colors.h"
@@ -1129,7 +1130,7 @@ static void DrawRateStuff()
 // [UZDoom-64] not static: also drawn over the transitions of DOOM 64 (d64_wipe.cpp)
 void D_DrawOverlays()
 {
-	if(menuactive == MENU_GameplayMenu)
+	if(menuactive == MENU_GameplayMenu || (C_OverMenus && ConsoleState != c_up))	// [UZDoom-64] C_OverMenus
 	{ // draw console above gameplay menus
 		M_Drawer ();
 		C_DrawConsole ();
@@ -1957,6 +1958,8 @@ void D_DoAdvanceDemo (void)
 
 	default:
 	case 0:
+	{
+		const bool samescreen = gamestate == GS_DEMOSCREEN;
 		gamestate = GS_DEMOSCREEN;
 		pagename = gameinfo.TitlePage;
 		pagetic = (int)(gameinfo.titleTime * TICRATE);
@@ -1964,8 +1967,9 @@ void D_DoAdvanceDemo (void)
 		playedtitlemusic = true;
 		demosequence = 3;
 		pagecount = 0;
-		C_HideConsole ();
+		if (!C_OverMenus || !samescreen) C_HideConsole ();	// [UZDoom-64] not when the title of DOOM 64 comes again
 		break;
+	}
 
 	case 2:
 		pagetic = (int)(gameinfo.pageTime * TICRATE);
@@ -3188,6 +3192,7 @@ bool System_WantGuiCapture()
 	else
 	{
 		wantCapt = (menuactive == MENU_On || menuactive == MENU_OnNoPause);
+		if (C_OverMenus && (ConsoleState == c_down || ConsoleState == c_falling)) wantCapt = true;	// [UZDoom-64]
 	}
 
 	// [ZZ] check active event handlers that want the UI processing
@@ -3619,6 +3624,7 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 
 	// [UZDoom-64] DOOM 64 runs at 30 tics per second, the other games at 35.
 	I_SetGameTicRate((gameinfo.flags & GI_DOOM64) ? DOOM64_TICRATE : DOOM_TICRATE);
+	C_OverMenus = !!(gameinfo.flags & GI_DOOM64);
 
 	const char *v = Args->CheckValue(FArg_rngseed);
 	if (v)
@@ -4231,7 +4237,8 @@ static int D_DoomMain_Internal (void)
 		[]() ->FConfigFile* { return GameConfig; },
 		D64_ScreenBlocksMenu,	// [UZDoom-64] Escape opens no menu over the statistics of DOOM 64
 		RemapUserTranslation,
-		System_DisableAnisotropicFiltering
+		System_DisableAnisotropicFiltering,
+		D64_ConsoleKey	// [UZDoom-64]
 	};
 
 	std::set_new_handler(NewFailure);

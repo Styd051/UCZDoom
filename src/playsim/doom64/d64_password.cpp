@@ -28,17 +28,41 @@
 **   the high byte first as on the N64;
 ** - then each byte, in order, is mixed with another one.
 **
+** The menu "Password" (zscript/ui/menu/doom64_password.zs) types one. What it does
+** with it follows the Kex engine too (140143dc0, 1401470e0, 1401472c0; kex-notes.md,
+** "Étape 6.7a"):
+** - the 16 signs and the place of the next one are kept until a new game. The
+**   statistics screen writes its password there;
+** - the last sign is read at once. The place stays on it, so that it can be changed;
+** - the game starts with the first weapons, and with what the password says. The next
+**   time that the player is born, after a death, only with the first weapons;
+** - a password to MAP01, that of the end of "Hectic", unlocks the "Features", one to a
+**   Lost Level unlocks these;
+** - three words are not passwords, but unlock things.
+**
 */
 
 #include "d64_password.h"
 
 #include "actor.h"
+#include "c_cvars.h"
 #include "c_dispatch.h"
+#include "d64_menus.h"
 #include "d_player.h"
 #include "doomstat.h"
+#include "g_level.h"
 #include "g_levellocals.h"
+#include "m_misc.h"
+#include "menu.h"
+#include "p_setup.h"
 #include "printf.h"
 #include "vm.h"
+
+// The fourth demo of DOOM 64 can be shown (g_unlockhecticdemo of the Kex engine). UZDoom does
+// not play the demos of the N64 yet.
+CVAR(Bool, d64_unlockhecticdemo, false, CVAR_ARCHIVE)
+
+EXTERN_CVAR(Bool, d64_unlockfeatures)
 
 static const char PasswordChars[] = "bcdfghjklmnpqrstvwxyz0123456789?";
 
@@ -158,12 +182,31 @@ bool FD64Password::Decode(const char *text)
 
 //==========================================================================
 //
-// FD64Password :: Read
-//
-// The amounts are kept within what a password can say, for the mods that
-// allow more.
+// What a password says, as items
 //
 //==========================================================================
+
+static const char *const WeaponNames[] =
+{
+	"Doom64Chainsaw", "Doom64Shotgun", "Doom64SuperShotgun", "Doom64Chaingun",
+	"Doom64RocketLauncher", "Doom64PlasmaRifle", "Doom64BFG9000", "Doom64Unmaker",
+};
+
+static const char *const ArtifactNames[] = { "Doom64Artifact1", "Doom64Artifact2", "Doom64Artifact3" };
+
+static const struct
+{
+	const char *type;
+	int maximum;		// twice as much with the backpack
+	int FD64Password::*eighths;
+}
+AmmoTypes[] =
+{
+	{ "Clip", 200, &FD64Password::bullets },
+	{ "Shell", 50, &FD64Password::shells },
+	{ "Cell", 300, &FD64Password::cells },
+	{ "RocketAmmo", 50, &FD64Password::rockets },
+};
 
 static AActor *FindItem(AActor *owner, const char *name)
 {
@@ -176,40 +219,37 @@ static int Eighths(int amount, int maximum)
 	return clamp((amount * 8 + maximum - 1) / maximum, 0, 8);
 }
 
+//==========================================================================
+//
+// FD64Password :: Read
+//
+// The amounts are kept within what a password can say, for the mods that
+// allow more.
+//
+//==========================================================================
+
 void FD64Password::Read(player_t *player, int nextmap)
 {
-	static const char *const weaponnames[] =
-	{
-		"Doom64Chainsaw", "Doom64Shotgun", "Doom64SuperShotgun", "Doom64Chaingun",
-		"Doom64RocketLauncher", "Doom64PlasmaRifle", "Doom64BFG9000", "Doom64Unmaker",
-	};
-	static const char *const artifactnames[] = { "Doom64Artifact1", "Doom64Artifact2", "Doom64Artifact3" };
-
 	*this = FD64Password();
 	map = nextmap;
 	skill = clamp<int>(gameskill, 0, 3);
 	if (player == nullptr || player->mo == nullptr) return;
 
 	AActor *mo = player->mo;
-	for (size_t i = 0; i < countof(weaponnames); i++)
+	for (size_t i = 0; i < countof(WeaponNames); i++)
 	{
-		if (FindItem(mo, weaponnames[i]) != nullptr) weapons |= 1 << i;
+		if (FindItem(mo, WeaponNames[i]) != nullptr) weapons |= 1 << i;
 	}
-	for (size_t i = 0; i < countof(artifactnames); i++)
+	for (size_t i = 0; i < countof(ArtifactNames); i++)
 	{
-		if (FindItem(mo, artifactnames[i]) != nullptr) artifacts |= 1 << i;
+		if (FindItem(mo, ArtifactNames[i]) != nullptr) artifacts |= 1 << i;
 	}
 	backpack = FindItem(mo, "BackpackItem") != nullptr;
-
-	auto ammo = [=](const char *name, int maximum)
+	for (const auto &ammo : AmmoTypes)
 	{
-		AActor *item = FindItem(mo, name);
-		return item == nullptr ? 0 : Eighths(max(item->IntVar(NAME_Amount), 0), backpack ? maximum * 2 : maximum);
-	};
-	bullets = ammo("Clip", 200);
-	shells = ammo("Shell", 50);
-	cells = ammo("Cell", 300);
-	rockets = ammo("RocketAmmo", 50);
+		AActor *item = FindItem(mo, ammo.type);
+		if (item != nullptr) this->*ammo.eighths = Eighths(max(item->IntVar(NAME_Amount), 0), backpack ? ammo.maximum * 2 : ammo.maximum);
+	}
 
 	health = Eighths(max(player->health, 0), 200);
 	if (AActor *item = FindItem(mo, "BasicArmor"); item != nullptr && item->IntVar(NAME_Amount) > 0)
@@ -217,6 +257,206 @@ void FD64Password::Read(player_t *player, int nextmap)
 		armor = Eighths(item->IntVar(NAME_Amount), 200);
 		armortype = item->FloatVar(NAME_SavePercent) < 0.5 ? 1 : 2;
 	}
+}
+
+//==========================================================================
+//
+// FD64Password :: Give
+//
+//==========================================================================
+
+static AActor *GiveItem(AActor *owner, const char *name)
+{
+	if (AActor *item = FindItem(owner, name); item != nullptr) return item;
+	if (PClassActor *cls = PClass::FindActor(name); cls != nullptr) owner->GiveInventoryType(cls->GetReplacement(owner->Level));
+	return FindItem(owner, name);
+}
+
+void FD64Password::Give(player_t *player) const
+{
+	AActor *mo = player->mo;
+	AActor *const ready = player->ReadyWeapon, *const pending = player->PendingWeapon;
+
+	for (size_t i = 0; i < countof(WeaponNames); i++)
+	{
+		if (weapons & (1 << i)) GiveItem(mo, WeaponNames[i]);
+	}
+	for (size_t i = 0; i < countof(ArtifactNames); i++)
+	{
+		if (artifacts & (1 << i)) GiveItem(mo, ArtifactNames[i]);
+	}
+	if (backpack && FindItem(mo, "BackpackItem") == nullptr) GiveItem(mo, "Doom64Backpack");
+
+	// The weapons and the backpack came with some.
+	for (const auto &ammo : AmmoTypes)
+	{
+		const int amount = this->*ammo.eighths * (backpack ? ammo.maximum * 2 : ammo.maximum) / 8;
+		AActor *item = amount > 0 ? GiveItem(mo, ammo.type) : FindItem(mo, ammo.type);
+		if (item != nullptr) item->IntVar(NAME_Amount) = amount;
+	}
+	if (armor > 0 && armortype > 0)
+	{
+		GiveItem(mo, armortype == 1 ? "Doom64GreenArmor" : "Doom64BlueArmor");
+		if (AActor *item = FindItem(mo, "BasicArmor"); item != nullptr) item->IntVar(NAME_Amount) = armor * 200 / 8;
+	}
+	player->health = mo->health = max(health * 200 / 8, 1);
+
+	player->ReadyWeapon = ready;
+	player->PendingWeapon = pending;
+}
+
+//==========================================================================
+//
+// The game that a password starts
+//
+//==========================================================================
+
+static FD64Password Started;
+static FString StartedMap;		// until its player is born
+
+static bool StartGame(const FD64Password &password)
+{
+	const level_info_t *info = FindLevelByNum(password.map);
+	if (netgame || info == nullptr || !P_CheckMapData(info->MapName.GetChars())) return false;
+
+	if (password.map == 1)
+	{
+		d64_unlockfeatures = true;
+		M_SaveDefaults(nullptr);
+	}
+	if (password.map > 33) D64_UnlockLostLevels();
+
+	Started = password;
+	StartedMap = info->MapName;
+	M_ClearMenus();
+	G_DeferedInitNew(StartedMap.GetChars(), password.skill);
+	return true;
+}
+
+bool D64_PasswordStarts()
+{
+	return StartedMap.IsNotEmpty();
+}
+
+void D64_GivePassword(player_t *player)
+{
+	if (StartedMap.IsEmpty()) return;
+	const bool right = player == &players[consoleplayer] && player->mo->Level->MapName.CompareNoCase(StartedMap) == 0;
+	StartedMap = "";
+	if (right) Started.Give(player);
+}
+
+//==========================================================================
+//
+// What is typed in the menu
+//
+//==========================================================================
+
+enum ETyped		// Doom64Password.ETyped
+{
+	TYPED_Sign,
+	TYPED_Wrong,
+	TYPED_Game,
+	TYPED_Demo,
+	TYPED_All,
+};
+
+static const struct { const char *text; ETyped typed; } SecretWords[] =
+{
+	{ "rvnh3ct1cd3m0???", TYPED_Demo },
+	{ "???03?15?1983???", TYPED_All },
+	{ "k41s3r?w4s?h3r3?", TYPED_All },
+};
+
+static char TypedSigns[FD64Password::LENGTH + 1];	// 0 for none
+static int TypedPlace;
+
+void D64_ForgetPassword()
+{
+	memset(TypedSigns, 0, sizeof(TypedSigns));
+	TypedPlace = 0;
+}
+
+static ETyped TypeSign(char sign)
+{
+	TypedSigns[TypedPlace] = sign;
+	if (TypedPlace < FD64Password::LENGTH - 1)
+	{
+		TypedPlace++;
+		return TYPED_Sign;
+	}
+
+	for (const auto &word : SecretWords)
+	{
+		if (memcmp(TypedSigns, word.text, FD64Password::LENGTH)) continue;
+		if (word.typed == TYPED_All)
+		{
+			d64_unlockfeatures = true;
+			D64_UnlockLostLevels();
+		}
+		d64_unlockhecticdemo = true;
+		M_SaveDefaults(nullptr);
+		return word.typed;
+	}
+
+	FD64Password password;
+	return password.Decode(TypedSigns) && StartGame(password) ? TYPED_Game : TYPED_Wrong;
+}
+
+// Takes off the sign at the place, if there is one, and goes back by one: the sign there is for the next time.
+// False if there was nothing to do.
+static bool EraseSign()
+{
+	const bool something = TypedSigns[TypedPlace] != 0 || TypedPlace > 0;
+	TypedSigns[TypedPlace] = 0;
+	if (TypedPlace > 0) TypedPlace--;
+	return something;
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Password, GetSigns)
+{
+	PARAM_PROLOGUE;
+	ACTION_RETURN_STRING(PasswordChars);
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Password, GetTyped)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(place);
+	const char sign[2] = { place >= 0 && place < FD64Password::LENGTH ? TypedSigns[place] : '\0', '\0' };
+	ACTION_RETURN_STRING(sign);
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Password, GetPlace)
+{
+	PARAM_PROLOGUE;
+	ACTION_RETURN_INT(TypedPlace);
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Password, Type)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(sign);
+	if (sign < 0 || sign >= (int)countof(PasswordChars) - 1) ACTION_RETURN_INT(TYPED_Sign);
+	ACTION_RETURN_INT(TypeSign(PasswordChars[sign]));
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Password, Erase)
+{
+	PARAM_PROLOGUE;
+	ACTION_RETURN_BOOL(EraseSign());
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Password, Keep)
+{
+	PARAM_PROLOGUE;
+	PARAM_STRING(text);
+	int count = 0;
+	for (const char *sign = text.GetChars(); *sign != 0 && count < FD64Password::LENGTH; sign++)
+	{
+		if (*sign != ' ') TypedSigns[count++] = *sign;
+	}
+	return 0;
 }
 
 //==========================================================================

@@ -44,6 +44,7 @@
 #include "c_console.h"
 #include "c_cvars.h"
 #include "c_dispatch.h"
+#include "d64_keys.h"
 #include "d_eventbase.h"
 #include "d_main.h"
 #include "doomstat.h"
@@ -56,6 +57,8 @@
 #include "i_system.h"
 #include "i_time.h"
 #include "keydef.h"
+#include "menu.h"
+#include "menustate.h"
 #include "m_misc.h"
 #include "s_music.h"
 #include "s_soundinternal.h"
@@ -166,8 +169,7 @@ static bool OpensMenu(const event_t &ev)
 
 static bool TogglesConsole(const event_t &ev)
 {
-	// The console of the title is a screen of its own: for later.
-	if (gamestate == GS_DEMOSCREEN || gamestate == GS_INTRO) return false;
+	if (gamestate == GS_INTRO) return false;
 	const char *bind = Bindings.GetBind(ev.data1);
 	return bind != nullptr && !stricmp(bind, "toggleconsole");
 }
@@ -179,6 +181,7 @@ static void ReadKeys()
 	for (int i = eventtail; i != eventhead; i = (i + 1) & (MAXEVENTS - 1))
 	{
 		event_t ev = events[i];
+		if (D64_ConsoleKey(&ev)) continue;
 		if (ev.type == EV_GUI_Event) C_Responder(&ev);
 		else if (ev.type == EV_KeyDown && TogglesConsole(ev)) C_ToggleConsole();
 		else if (ev.type != EV_None && ev.type != EV_Mouse && !(ev.type == EV_KeyDown && OpensMenu(ev)))
@@ -310,6 +313,9 @@ void D64_NextPicture()
 
 bool D64_LeaveScreen(bool melt, bool dropkeys)
 {
+	// A command typed in the console, over a menu.
+	if (C_OverMenus && (menuactive == MENU_On || menuactive == MENU_OnNoPause)) M_ClearMenus();
+
 	if (!KexTransitions()) return false;
 
 	// NoWipe: no transition asked, or the screen is already black.

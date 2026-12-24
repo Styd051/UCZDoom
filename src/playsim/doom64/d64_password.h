@@ -41,9 +41,21 @@ struct FD64Password
 	// The game of a player who enters a map.
 	void Read(player_t *player, int nextmap);
 
+	// The same, back to the player, who has the first weapons.
+	void Give(player_t *player) const;
+
 	// The 16 characters, without spaces; empty if the map cannot be in a password.
 	FString Encode() const;
 
 	// Reads a password (capitals and spaces allowed). False if it is not a right one.
 	bool Decode(const char *text);
 };
+
+// True from the choice of a password in the menu until its player is born.
+bool D64_PasswordStarts();
+
+// To a player who was just born, with the first weapons: what the password that started the game says.
+void D64_GivePassword(player_t *player);
+
+// The menu "Password" is empty again, for a new game.
+void D64_ForgetPassword();

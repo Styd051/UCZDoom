@@ -89,6 +89,7 @@ class Doom64KexStatusScreen : StatusScreen
 		let next = wbs.next.Length() > 0 ? LevelInfo.FindLevelInfo(wbs.next) : null;
 		mNextMap = next != null ? next.levelnum : 0;
 		mPassword = Level.D64EncodePassword(players[me], mNextMap);
+		Doom64Password.Keep(mPassword);
 
 		mLabelColor = Font.FindFontColor("Doom64Red");
 		mBackground = TexMan.CheckForTexture("EVIL");

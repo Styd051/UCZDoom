@@ -30,11 +30,17 @@
 #include "d64_keys.h"
 
 #include "c_bind.h"
+#include "c_console.h"
 #include "c_cvars.h"
+#include "d_eventbase.h"
+#include "d_gui.h"
+#include "gamestate.h"
 #include "gi.h"
 #include "gstrings.h"
 #include "utf8.h"
 #include "keydef.h"
+#include "menu.h"
+#include "menustate.h"
 #include "v_font.h"
 #include "vm.h"
 
@@ -167,6 +173,45 @@ DEFINE_ACTION_FUNCTION(_Doom64Menus, ResetBindings)
 	PARAM_PROLOGUE;
 	C_SetDefaultBindings();
 	return 0;
+}
+
+//==========================================================================
+//
+// The Kex engine asks its console before its menus (140059420, 140053530;
+// kex-notes.md, "Étape 6.7a"): a key opens it over them, and the same one
+// closes it. UZDoom only hears that key in a game, and then closes the
+// console with the key that writes ` only, which not all keyboards have.
+//
+//==========================================================================
+
+static bool IsConsoleSign(int sign)
+{
+	if (sign >= 'A' && sign <= 'Z') sign += 'a' - 'A';
+	for (int key = 1; key <= 0x56; key++)
+	{
+		const char *command = Bindings.GetBind(key);
+		if (command != nullptr && !stricmp(command, "toggleconsole") && KeySign(key) == sign) return true;
+	}
+	return false;
+}
+
+bool D64_ConsoleKey(const event_t *ev)
+{
+	static int held;	// its repeats and its character are for nobody
+
+	if (!C_OverMenus || ev->type != EV_GUI_Event) return false;
+	if (ev->subtype == EV_GUI_KeyRepeat || ev->subtype == EV_GUI_Char) return held != 0 && ev->data1 == held;
+	if (ev->subtype == EV_GUI_KeyUp && ev->data1 == held) held = 0;
+	if (ev->subtype != EV_GUI_KeyDown) return false;
+
+	held = 0;
+	const bool open = ConsoleState == c_down || ConsoleState == c_falling;
+	const bool menu = (menuactive == MENU_On || menuactive == MENU_OnNoPause) && CurrentMenu != nullptr && CurrentMenu->TranslateKeyboardEvents();
+	if (gamestate == GS_FULLCONSOLE || !(open || menu) || ev->data3 != 0 || !IsConsoleSign(ev->data1)) return false;
+
+	held = ev->data1;
+	C_ToggleConsole();
+	return true;
 }
 
 //==========================================================================

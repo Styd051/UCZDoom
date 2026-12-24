@@ -96,6 +96,8 @@ void D_ProcessEvents (void)
 		{
 			if (gamestate != GS_STARTUP && gamestate != GS_INTRO) // GS_INTRO blocks the UI.
 			{
+				if (sysCallbacks.ConsoleKey && sysCallbacks.ConsoleKey(ev))	// [UZDoom-64]
+					continue;
 				if (C_Responder(ev))
 					continue;				// console ate the event
 				if (M_Responder(ev))

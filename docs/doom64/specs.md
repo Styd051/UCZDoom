@@ -779,7 +779,7 @@ feu 17).
   8 images (4 tics chacune) en (− 37, − 9), jeu assombri de moitié, fondu de 13 + 13 tics entre deux menus, « More… » au-delà de y 180. Principal (115, 70), campagne
   (100, 80), difficulté (102, 80), pause (112, 80), Oui / Non (144, 96). La pause coupe la musique. Lost Levels débloqués par la fin du jeu
   (`d64_unlocklostlevels`). La molette fait défiler les longues listes. `d64_menus 0` : menus d'UZDoom. Détail : `kex/kex-notes.md`, « Étape 6.6a ».
-- **« Features »** [code machine, vidéo] (étape 6.6b, `d64_features.cpp`) : dans la pause, une fois débloqué (`d64_unlockfeatures` : special 253, ou à la main). Carte au choix, invulnérabilité,
+- **« Features »** [code machine, vidéo] (étape 6.6b, `d64_features.cpp`) : dans la pause, une fois débloqué (`d64_unlockfeatures` : special 253, un mot de passe, ou à la main). Carte au choix, invulnérabilité,
   santé à 100, clés, armes et munitions, carte complète. `forcegodmode` et `clearcheats` de MAPINFO. Détail : `kex/kex-notes.md`, « Étape 6.6b ».
 - **Sauvegarde rapide** [code machine] (étape 6.6b) : F6 et F9 sans question, dans une place à elle ; « Quick saved... ». `d64_quicksave 0` : questions d'UZDoom.
 - **Réglages** [code machine, vidéos] (étape 6.6c, `doom64_settings.zs`) : Options (120, 64), Input (120, 64), Sound (102, 64), Display (96, 64), Language (118, 64), Mouse (112, 64), « Reset to
@@ -788,6 +788,8 @@ feu 17).
 - **Touches** [code machine, vidéo, données] (étape 6.6d, `doom64_bindings.zs`, `d64_keys.cpp`) : « Bindings » (104, 80), échelle 1,5, 29 commandes, touches en blanc à 176, une à la fois pendant 50 tics.
   « Enter Input For » : une touche de la commande est retirée, une autre ajoutée ; Échap annule. Noms des touches de `Doom64.kpf`, avec les lettres du clavier branché. « Reset Binds » : touches de départ,
   celles de `default.cfg` par-dessus celles d'UZDoom (`filter/doom64/engine/defbinds.txt`) ; une configuration existante ne change pas toute seule. « Autorun: On » ou « Off » sur la ligne blanche.
+- **Console et menus** [code machine] (`D64_ConsoleKey`) : la touche de la console l'ouvre aussi par-dessus un menu, et la ferme sur tous les claviers. Le menu reste ouvert dessous. Détail :
+  `kex/kex-notes.md`, « La console et les menus dans UZDoom-64 ».
 - **Choix d'une arme** [code machine] [RE] (étape 6.6d, `Doom64Player`) : suivante et précédente sans boucler, de la tronçonneuse à l'Unmaker ; avant la tronçonneuse vient le poing. Les munitions ne
   comptent pas.
 - **Contrôle** : `d64_checkmaps [carte]` lit les cartes Doom 64 chargées sans les charger. Elle liste
@@ -817,6 +819,9 @@ feu 17).
   Places, sons et écarts : `kex/kex-notes.md`, « Étape 6.4b ». `d64_statscreen 0` : écran d'UZDoom.
 - **Mots de passe** [Ghidra] [RE] [vidéo] (`d64_password.cpp`) : 16 signes, mêmes que sur la N64 ; format dans `kex/kex-notes.md`, « Étape 6.4b ».
   Commande `d64_password` : celui de la carte suivante ; `d64_password <mot>` : ce qu'il contient.
+  Menu « Password » [code machine, vidéo] (étape 6.7a, `doom64_password.zs`, dans Options) : grille de 32 signes depuis (84, 60), 16 places en y 160 ; clavier, souris, manette. Le mot est lu au 16ᵉ signe :
+  la partie commence, ou « Invalid Password ». Le mot de la dernière carte finie y reste jusqu'à une nouvelle partie. Trois mots secrets débloquent la 4ᵉ démo (`d64_unlockhecticdemo`, sans effet pour
+  l'instant), ou tout. Un mot vers MAP01 débloque « Features », un mot vers une Lost Level les Lost Levels. Détail : `kex/kex-notes.md`, « Étape 6.7a ».
 - **Affichage en jeu** [Ghidra] [données], étape 6.2a, écran virtuel de 320 × 240 : nombres rouges (255, 0, 0, 160) en grande
   police, centrés, y 215 : santé x 49, munitions x 160 (arme demandée, sinon arme en main ; rien sans munitions), armure
   x 271. Libellés gris (104, alpha 180) centrés au-dessus, y 203 : `STATUS` (anglais), `STFR`, `STDE`, `STIT`, `STES`. Clés de 9 × 10,

@@ -5614,3 +5614,75 @@ touche changée, « Reset Binds ». L'ancienne étape 6.6c est coupée en deux :
 - Vraie molette : toutes les armes jusqu'à l'Unmaker, sans boucler ; vers le bas, la tronçonneuse et le poing alternent, comme le veut la règle de Kex.
 - Carte ouverte : zoom avec R et avec la touche A de son clavier, dans les deux vues.
 - Pas montrés : une touche retirée en la pressant une seconde fois, un bouton de souris ou la molette pendant « Enter Input For », une manette.
+
+## Étape 6.7a — Le menu « Password » (24/12/2026)
+
+**But** : l'écran de fin de carte donne un mot de passe depuis la 6.4b, mais on ne pouvait le taper nulle part.
+
+**Vidéo de l'utilisateur** (Kex, 1 min 42, hors du dépôt) : dans Options, puis « Password », il tape à la souris `NJTJ WKXX 866P KQ7B`, donné par quelqu'un qui joue sur Nintendo 64. La partie commence à MAP11.
+Relu par un calcul écrit à part, le mot donne exactement ce que montre la vidéo : le format est le même sur la N64, dans Doom64EX, dans Kex et chez nous.
+
+**Vérifié** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.7a »). Choix de l'utilisateur : le menu caché « Development » de Kex viendra dans une étape à part (6.7b), avec les lignes qui ont un
+sens dans UZDoom.
+
+**Fait** :
+- Ligne « Password » dans « Options », et le menu : grille, cadre, clignotement, 16 places, « Invalid Password ».
+- Clavier, souris et manette ; Retour arrière, Suppr ou X effacent. En plus : les chiffres sans Maj sur un clavier français.
+- Le mot juste commence la partie par un fondu, aussi au milieu d'une autre : armes, munitions, santé, armure, sac et artefacts, avec le pistolet en main.
+- Le mot de la carte finie reste dans le menu jusqu'à une nouvelle partie.
+- Trois mots secrets, et les Lost Levels ou « Features » débloqués par un mot qui y mène. D'ici la 6.7b, les mots qui débloquent tout ramènent à « Options ».
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Menu comparé à la vidéo en 1920 × 1080 : titre, grille, cadre et places au même pixel. Clignotement de 4 tics sur 8. Vulkan, OpenGL, GLES ; 4:3, 16:9, 21:9 ; cinq langues.
+- Le mot de l'utilisateur : MAP11, « I Own Doom! », 100 de santé, 350 balles, 75 cartouches, 75 cellules, 100 roquettes, armure 150, un artefact, toutes les armes sauf l'Unmaker ; image et carte comme dans la vidéo.
+- 135 mots tirés au hasard par un calcul écrit à part : 135 parties avec exactement les bons objets ; totaux de monstres et d'objets inchangés.
+- Fondu filmé : 26 tics, depuis le titre et au milieu d'une partie.
+- Vrais messages de clavier et de souris : flèches aux bords, Entrée, lettres, chiffres de la rangée du haut et du pavé, touche tenue, Retour arrière, Suppr, Échap ; survol, clic sur un signe et à côté.
+- Mot faux, mot vers une carte absente, trois mots secrets, MAP01, MAP33, MAP34, MAP39 ; joueur mort, défilé.
+- Fin de MAP01 : le mot est dans le menu à MAP02 ; « Warp To Level » et une nouvelle partie l'effacent. Mort après un mot de passe : armes de départ. Sauvegarde puis chargement : même inventaire.
+- `d64_menus 0`, un mod qui a son propre menu principal, DOOM64RR (son MAP11, et le mot de sa carte finie) ; Doom II : mort et nouvelle partie comme avant.
+- **Vraies touches** sur le clavier français : lettres, 8 et 6 de la rangée du haut sans Maj, 3 et « ? » avec Maj, Retour arrière.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; 900 tics : MAP01, MAP02, MAP05 et MAP12 identiques au pixel ; Unseen Evil et CE identiques ; Strife
+  identique à trois séries plus anciennes ; SVE identique une fois sur trois (une animation qui ne tombe pas toujours au même tic) ; Doom, Doom II, Heretic, Hexen : bruit habituel ; sélecteur et noms
+  des mods OK.
+- Pas essayé : une vraie manette.
+
+**Constat à part** : pendant les tests, UZDoom s'est arrêté deux fois juste après le lancement, quand plusieurs démarraient ensemble (`0xc0000409`, avant l'ouverture du journal). Windows montre le même arrêt le 15 et le
+22 décembre, avant cette étape ; 24 lancements de suite n'ont rien donné. Cause pas trouvée : à revoir avec les erreurs de `ntdll.dll` à la fermeture.
+
+**À tester en jeu par l'utilisateur** : le mot `NJTJ WKXX 866P KQ7B`, à la souris puis au clavier ; un mot faux ; le mot d'une carte finie, retapé ; un mot secret.
+
+**Test de l'utilisateur** (24/12/2026), avec deux vidéos d'UZDoom-64 (6 min 08 et 18 s, hors du dépôt) regardées en entier. Le menu « Password » est bon partout :
+- le mot de la N64 à la souris (MAP11, tous les nombres), puis au clavier, au milieu d'une autre partie, avec le fondu ;
+- l'écran de fin de MAP11 donne `M04M WKXJ F6WN 9X7B` (relu à part : MAP12, 400 balles, armure 150). Il est dans le menu à MAP12 ; dernier signe changé : « Invalid Password », puis remis : la carte repart ;
+- signes effacés un par un ; mot secret tapé, retour à « Options » ; mots faux avec les chiffres du clavier ;
+- « Restart Level » : armes de départ.
+
+### Bogue de l'utilisateur : la console dans les menus
+Dans Kex, la console s'ouvre aussi dans les menus. Chez nous, la touche n'y faisait rien.
+
+**Cause** : UZDoom ne donne les touches à sa console que sans menu. Kex lui donne chaque touche avant les menus (détail et tableau dans `kex/kex-notes.md`, « La console et les menus dans UZDoom-64 »).
+
+**Trouvé en plus** :
+- sur la vidéo : la touche « ² », qui ouvre la console sur un clavier français, écrivait « ² » au lieu de la refermer. UZDoom n'attend pour cela que la touche qui écrit « ` » ;
+- à l'écran-titre, la console d'UZDoom prend tout l'écran et remplace le titre et son menu. Celle de Kex descend par-dessus ;
+- le titre d'UZDoom recommence toutes les quelques secondes et fermait la console à chaque fois.
+
+**Fait**, pour DOOM 64 seulement : la touche de la console l'ouvre et la ferme partout, menus et titre compris ; le menu reste ouvert dessous. Une carte lancée depuis la console ferme les menus.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Vrais messages de clavier, avec la touche d'un clavier français, sur le menu du titre, la pause, « Password » et les options d'UZDoom : elle ouvre et ferme la console ; Échap la ferme aussi. Tenue, elle ne
+  la fait pas clignoter, et n'écrit rien.
+- Console ouverte : flèches et lettres vont à la console, la souris choisit toujours une ligne du menu. Fermée : le menu reprend où il en était, avec les signes déjà tapés.
+- `map` tapé par-dessus la pause, et depuis le titre : la carte commence, sans menu.
+- Console ouverte et fermée pendant le fondu du titre ; titre qui recommence : elle reste ouverte.
+- Doom II : rien ne change (pas de console dans les menus, la même touche qu'avant pour la fermer).
+- **Vraie touche** « ² » dans le menu du titre : ouverte et fermée deux fois, avec la flèche du bas entre les deux.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05, MAP12, Strife, Unseen Evil et CE identiques au pixel ; SVE, Doom, Doom II, Heretic, Hexen : bruit habituel ;
+  sélecteur et noms des mods OK.
+
+**À tester en jeu par l'utilisateur** : « ² » dans le menu du titre, la pause, Options et « Password » ; une commande tapée, puis « ² » pour refermer ; `map` depuis la pause.
+
+**Test de l'utilisateur : validé** (24/12/2026, « tout semble fonctionne jusqu'a présent ») : la console s'ouvre dans les menus de DOOM 64.

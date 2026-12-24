@@ -69,6 +69,7 @@ struct SystemCallbacks
 	bool (*WantEscape)();
 	FTranslationID(*RemapTranslation)(FTranslationID trans);
 	bool (*DisableAnisotropicFiltering)();
+	bool (*ConsoleKey)(const event_t* ev);	// [UZDoom-64] before the console and the menus: true if it is done
 };
 
 extern SystemCallbacks sysCallbacks;
