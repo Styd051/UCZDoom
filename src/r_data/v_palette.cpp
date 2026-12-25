@@ -42,7 +42,7 @@ int		BlendR, BlendG, BlendB, BlendA;
 
 //==========================================================================
 //
-// [UZDoom-64] DOOM 64 has no global palette: every graphic carries its own
+// [UCZDoom] DOOM 64 has no global palette: every graphic carries its own
 // palette and is drawn in true color. The engine still needs a 256-color
 // palette for its own work (translations, fonts, color matching, software
 // renderer), so build a neutral one: black, a 6x6x6 color cube and a

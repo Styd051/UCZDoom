@@ -1,11 +1,11 @@
 /*
 ** d64_movers.h
 **
-** [UZDoom-64] DOOM 64 floors, ceilings, platforms and stairs.
+** [UCZDoom] DOOM 64 floors, ceilings, platforms and stairs.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

@@ -1,4 +1,4 @@
-// [UZDoom-64] Text colours of the Kex engine. It multiplies the grey letters of the DOOM 64 fonts
+// [UCZDoom] Text colours of the Kex engine. It multiplies the grey letters of the DOOM 64 fonts
 // by the colour of the text, which a range going from black to that colour does too.
 
 // Menus, statistics

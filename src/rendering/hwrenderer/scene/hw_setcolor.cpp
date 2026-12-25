@@ -25,14 +25,14 @@
 
 EXTERN_CVAR(Int, r_distance_cull_type)
 
-// [UZDoom-64] DOOM 64 maps: the fog with the curve of the N64 (DOOM64-RE) instead of the Kex engine's.
+// [UCZDoom] DOOM 64 maps: the fog with the curve of the N64 (DOOM64-RE) instead of the Kex engine's.
 CVAR(Bool, d64_n64fog, false, CVAR_ARCHIVE)
 
-// [UZDoom-64] DOOM 64 maps: the 3-point filter of the N64 on the world, as the Kex engine draws it
+// [UCZDoom] DOOM 64 maps: the 3-point filter of the N64 on the world, as the Kex engine draws it
 // (r_filtering, on by default, 140187f30); off, UZDoom's own texture filter (gl_texture_filter).
 CVAR(Bool, d64_filtering, true, CVAR_ARCHIVE)
 
-PalEntry D64SceneFlash;	// [UZDoom-64] see hw_drawinfo.h
+PalEntry D64SceneFlash;	// [UCZDoom] see hw_drawinfo.h
 
 //==========================================================================
 //
@@ -177,7 +177,7 @@ void SetFog(FRenderState &state, FLevelLocals* Level, ELightMode lightmode, int 
 		}
 	}
 
-	// [UZDoom-64] DOOM 64 maps: the fog of the Kex engine, from the map's sky (d64_sky.cpp), on
+	// [UCZDoom] DOOM 64 maps: the fog of the Kex engine, from the map's sky (d64_sky.cpp), on
 	// everything the scene draws, fullbright or not, or with the curve of the N64 (d64_n64fog);
 	// black for additive rendering, as above. Before it, the shader adds the screen flash of the
 	// view, as in the Kex engine; not to additive rendering either, which would add it twice.

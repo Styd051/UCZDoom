@@ -222,7 +222,7 @@ enum ECheatCommand
 	CHT_GOD2,
 	CHT_MASSACRE2,
 
-	// [UZDoom-64] the menu "Features" of DOOM 64 (d64_features.cpp)
+	// [UCZDoom] the menu "Features" of DOOM 64 (d64_features.cpp)
 	CHT_D64INVULNERABLE,
 	CHT_D64HEALTH,
 	CHT_D64KEYS,

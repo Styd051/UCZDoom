@@ -1,12 +1,12 @@
 /*
 ** doom64bots.zs
 **
-** [UZDoom-64] DOOM 64 marine bots: the three marines that fight the monsters
+** [UCZDoom] DOOM 64 marine bots: the three marines that fight the monsters
 ** (the battle of the title map, MAP33).
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

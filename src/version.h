@@ -72,7 +72,7 @@
 #define SAVEVER 4560
 
 // This is so that derivates can use the same savegame versions without worrying about engine compatibility
-#define GAMESIG "UZDOOM"
+#define GAMESIG "UCZDOOM"
 
 // list of compatible ports, ex.:
 // #define ALLOWLOADIN "PORT1", "PORT2", "PORT3"
@@ -82,18 +82,28 @@
 	#define LOAD_GZDOOM_4142_SAVES 1
 #endif
 
-#define BASEWAD "uzdoom.pk3"
+#define BASEWAD "uczdoom.pk3"
 // Set OPTIONALWAD to "" (null) to disable searching for it
 #define OPTIONALWAD "game_support.pk3"
 
 // More stuff that needs to be different for derivatives.
-#define GAMENAME "UZDoom"
-#define WGAMENAME L"UZDoom"
-#define GAMENAMELOWERCASE "uzdoom"
+#define GAMENAME "UCZDoom"
+#define WGAMENAME L"UCZDoom"
+#define GAMENAMELOWERCASE "uczdoom"
 #define APPID "org.zdoom.UZDoom"
 #define QUERYIWADDEFAULT true
-#define BUGS_URL "https://github.com/UZDoom/UZDoom/issues"
+#define BUGS_URL "https://github.com/Styd051/UCZDoom/issues"
 
+// [UCZDoom] The engine this one comes from: its settings are read the first time, its saved games can be loaded,
+// and its release notes are shown.
+#define PARENTNAME "UZDoom"
+#define PARENTNAMELOWERCASE "uzdoom"
+#define PARENTSIG "UZDOOM"
+
+// Of the SoundFont that comes with the engine, still named after that one.
+#define DEFAULTSOUNDFONT "uzdoom"
+
+// Not used (USE_UPDATER is off): they are the updates of UZDoom.
 #define UPDATER_URL "https://zdoom.org/uzdoom-updates.php?r={}&f={}"
 #define UPDATER_URL_BACKUP "https://github.com/UZDoom/UZDoom/releases/{}/{}/{}"
 

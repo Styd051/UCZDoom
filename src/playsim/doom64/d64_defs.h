@@ -1,11 +1,11 @@
 /*
 ** d64_defs.h
 **
-** [UZDoom-64] Values of the DOOM 64 map format (see docs/doom64/specs.md).
+** [UCZDoom] Values of the DOOM 64 map format (see docs/doom64/specs.md).
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

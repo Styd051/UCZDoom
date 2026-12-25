@@ -1,11 +1,11 @@
 /*
 ** doom64base.zs
 **
-** [UZDoom-64] Base classes of the DOOM 64 things.
+** [UCZDoom] Base classes of the DOOM 64 things.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

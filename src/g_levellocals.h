@@ -98,7 +98,7 @@ typedef TMap<FName, int> FDialogueMap;				// maps actor class names to dialogue 
 typedef TMap<int, FUDMFKeys> FUDMFKeyMap;
 class DIntermissionController;
 
-// [UZDoom-64] A record of a DOOM 64 macro (MACROS lump): a line special run with this tag in this batch.
+// [UCZDoom] A record of a DOOM 64 macro (MACROS lump): a line special run with this tag in this batch.
 struct FDoom64MacroRecord
 {
 	int batch;		// 0 ends the macro; the first batch below 1 disables the macro (specials 250 / 251)
@@ -106,7 +106,7 @@ struct FDoom64MacroRecord
 	int special;
 };
 
-// [UZDoom-64] A subsector of the nodes of a DOOM 64 map (SSECTORS, SEGS and LEAFS lumps), a floor of its automap.
+// [UCZDoom] A subsector of the nodes of a DOOM 64 map (SSECTORS, SEGS and LEAFS lumps), a floor of its automap.
 struct FDoom64Subsector
 {
 	int sector;
@@ -400,7 +400,7 @@ public:
 		return it.Next();
 	}
 
-	// [UZDoom-64] Bit of frozenstate: everything stops but the players, even what a frozen game of UZDoom
+	// [UCZDoom] Bit of frozenstate: everything stops but the players, even what a frozen game of UZDoom
 	// lets move ("Freeze Playloop" of DOOM 64, d64_features.cpp).
 	static constexpr int FROZEN_D64 = 4;
 
@@ -562,7 +562,7 @@ public:
 	TArray<line_t>	loadlines;
 	TArray<side_t>	loadsides;
 
-	// [UZDoom-64] DOOM 64 map data kept after loading (src/playsim/doom64)
+	// [UCZDoom] DOOM 64 map data kept after loading (src/playsim/doom64)
 	TArray<PalEntry> Doom64Lights;			// light table: 256 greys, then the colours of the LIGHTS lump
 	TArray<uint16_t> Doom64SectorLights;	// 5 light table entries per sector (D64_LIGHT_FLOOR...)
 	TArray<uint32_t> Doom64LineFlags;		// DOOM 64 flags of each line

@@ -95,7 +95,7 @@ void SetPlaneTextureRotation(FRenderState &state, HWSectorPlane* plane, FGameTex
 
 //==========================================================================
 //
-// [UZDoom-64] Texture placing of the floors and ceilings of DOOM 64 maps,
+// [UCZDoom] Texture placing of the floors and ceilings of DOOM 64 maps,
 // as in the Kex engine (140186e40, docs/doom64/kex/kex-notes.md):
 // - every texture covers 64 x 64 units, whatever its size: the engine gives
 //   u = x / 64 and v = -y / 64, which its shader multiplies by the size of
@@ -325,7 +325,7 @@ void HWFlat::DrawFlat(HWDrawInfo *di, FRenderState &state, bool translucent)
 
 	int rel = getExtraLight();
 
-	// [UZDoom-64] DOOM 64 maps place their flat textures as the Kex engine does.
+	// [UCZDoom] DOOM 64 maps place their flat textures as the Kex engine does.
 	HWSectorPlane texplane = plane;
 	if (di->Level->maptype == MAPTYPE_DOOM64 && texture != nullptr) D64_FlatTexturePlane(texplane, texture, di->Level, d64liquid);
 
@@ -376,12 +376,12 @@ void HWFlat::DrawFlat(HWDrawInfo *di, FRenderState &state, bool translucent)
 		}
 		else
 		{
-			// [UZDoom-64] A DOOM 64 plane with holes (d64blend, AddFlat) is blended without alpha test.
+			// [UCZDoom] A DOOM 64 plane with holes (d64blend, AddFlat) is blended without alpha test.
 			if (!texture->GetTranslucency() && !d64blend) state.AlphaFunc(Alpha_GEqual, gl_mask_threshold);
 			else state.AlphaFunc(Alpha_GEqual, 0.f);
 			state.SetMaterial(texture, UF_Texture, 0, CLAMP_NONE, NO_TRANSLATION, -1, nullptr);
 			SetPlaneTextureRotation(state, &texplane, texture);
-			// [UZDoom-64] The second layer of a DOOM 64 liquid floor lies on the first, at the same height.
+			// [UCZDoom] The second layer of a DOOM 64 liquid floor lies on the first, at the same height.
 			if (d64liquid == 2) state.SetDepthBias(-1, -128);
 			DrawSubsectors(di, state);
 			if (d64liquid == 2) state.ClearDepthBias();
@@ -588,7 +588,7 @@ void HWFlat::ProcessSector(HWDrawInfo *di, sector_t * frontsector, int which)
 			}
 			renderstyle = STYLE_Translucent;
 
-			// [UZDoom-64] A DOOM 64 liquid floor (sector flag 4) is drawn twice, as in the Kex
+			// [UCZDoom] A DOOM 64 liquid floor (sector flag 4) is drawn twice, as in the Kex
 			// engine (140186e40): the floor, then over it the next entry of the DOOM 64 texture
 			// list after the floor's current animation frame, at alpha 0xA0.
 			const auto &d64flags = di->Level->Doom64SectorFlags;

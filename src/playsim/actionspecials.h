@@ -176,7 +176,7 @@ DEFINE_SPECIAL(FS_Execute, 158, 1, 4, 4)
 DEFINE_SPECIAL(Sector_SetPlaneReflection, 159, 3, 3, 3)
 DEFINE_SPECIAL(Sector_Set3DFloor, 160, -1, -1, 5)
 DEFINE_SPECIAL(Sector_SetContents, 161, -1, -1, 3)
-DEFINE_SPECIAL(Doom64_Special, 162, 1, 2, 2)		// [UZDoom-64] DOOM 64 special word, tag
+DEFINE_SPECIAL(Doom64_Special, 162, 1, 2, 2)		// [UCZDoom] DOOM 64 special word, tag
 
 // [RH] Begin new specials for ZDoom
 DEFINE_SPECIAL(Ceiling_CrushAndRaiseDist, 168, 3, 5, 5)

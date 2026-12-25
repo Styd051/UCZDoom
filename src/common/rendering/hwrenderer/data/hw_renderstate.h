@@ -218,7 +218,7 @@ struct StreamData
 
 	FVector4 uDetailParms;
 	FVector4 uNpotEmulation;
-	FVector4PalEntry uD64Flash;	// [UZDoom-64] DOOM 64 screen flash (was padding1: same size)
+	FVector4PalEntry uD64Flash;	// [UCZDoom] DOOM 64 screen flash (was padding1: same size)
 	FVector4 padding2, padding3;
 };
 
@@ -240,9 +240,9 @@ protected:
 	int mTextureMode;
 	int mTextureClamp;
 	int mTextureModeFlags;
-	int mTextureMirror;		// [UZDoom-64] TEXF_MirrorS / TEXF_MirrorT
-	int mD64Nightmare;		// [UZDoom-64] TEXF_D64Nightmare
-	int mD64Filter;			// [UZDoom-64] TEXF_D64Filter
+	int mTextureMirror;		// [UCZDoom] TEXF_MirrorS / TEXF_MirrorT
+	int mD64Nightmare;		// [UCZDoom] TEXF_D64Nightmare
+	int mD64Filter;			// [UCZDoom] TEXF_D64Filter
 	int mSoftLight;
 	float mLightParms[4];
 
@@ -331,7 +331,7 @@ public:
 #ifdef NPOT_EMULATION
 		mStreamData.uNpotEmulation = { 0,0,0,0 };
 #endif
-		mStreamData.uD64Flash = 0;	// [UZDoom-64]
+		mStreamData.uD64Flash = 0;	// [UCZDoom]
 		mModelMatrix.loadIdentity();
 		mTextureMatrix.loadIdentity();
 		ClearClipSplit();
@@ -379,19 +379,19 @@ public:
 		else mTextureClamp = 0;
 	}
 
-	// [UZDoom-64] Mirrored repeat of the texture (DOOM 64 walls).
+	// [UCZDoom] Mirrored repeat of the texture (DOOM 64 walls).
 	void SetTextureMirror(bool s, bool t)
 	{
 		mTextureMirror = (s ? TEXF_MirrorS : 0) | (t ? TEXF_MirrorT : 0);
 	}
 
-	// [UZDoom-64] Green silhouette of the DOOM 64 nightmare things (sprites).
+	// [UCZDoom] Green silhouette of the DOOM 64 nightmare things (sprites).
 	void SetD64Nightmare(bool on)
 	{
 		mD64Nightmare = on ? TEXF_D64Nightmare : 0;
 	}
 
-	// [UZDoom-64] The 3-point filter of the N64 on the DOOM 64 world (Kex engine r_filtering).
+	// [UCZDoom] The 3-point filter of the N64 on the DOOM 64 world (Kex engine r_filtering).
 	void SetD64Filter(bool on)
 	{
 		mD64Filter = on ? TEXF_D64Filter : 0;
@@ -584,7 +584,7 @@ public:
 		mStreamData.uTextureBlendColor.SetFlt(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
 	}
 
-	// [UZDoom-64] The fog of the DOOM 64 Kex engine: smoothstep from parm to min(10 parm, 1) of
+	// [UCZDoom] The fog of the DOOM 64 Kex engine: smoothstep from parm to min(10 parm, 1) of
 	// the depth / 3808, towards the colour c (fog mode 3, shader fog -4). With n64, the curve of
 	// the N64 hardware fog instead, parm being the sky's fog factor (fog mode 4, shader fog -5).
 	void SetD64Fog(PalEntry c, float parm, bool n64 = false)
@@ -595,7 +595,7 @@ public:
 		mLightParms[2] = parm;
 	}
 
-	// [UZDoom-64] The DOOM 64 screen flash, added by the shader after the colour and before the
+	// [UCZDoom] The DOOM 64 screen flash, added by the shader after the colour and before the
 	// fog, like the scene shader of the Kex engine. Zero (no flash) for everything else.
 	void SetD64Flash(PalEntry c)
 	{

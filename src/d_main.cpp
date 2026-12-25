@@ -1127,10 +1127,10 @@ static void DrawRateStuff()
 	}
 }
 
-// [UZDoom-64] not static: also drawn over the transitions of DOOM 64 (d64_wipe.cpp)
+// [UCZDoom] not static: also drawn over the transitions of DOOM 64 (d64_wipe.cpp)
 void D_DrawOverlays()
 {
-	if(menuactive == MENU_GameplayMenu || (C_OverMenus && ConsoleState != c_up))	// [UZDoom-64] C_OverMenus
+	if(menuactive == MENU_GameplayMenu || (C_OverMenus && ConsoleState != c_up))	// [UCZDoom] C_OverMenus
 	{ // draw console above gameplay menus
 		M_Drawer ();
 		C_DrawConsole ();
@@ -1310,8 +1310,8 @@ void D_Display ()
 		return;
 	}
 
-	D64_NextPicture();	// [UZDoom-64] DOOM 64 transition between two scenes
-	D64_FinishMouseTurn();	// [UZDoom-64]
+	D64_NextPicture();	// [UCZDoom] DOOM 64 transition between two scenes
+	D64_FinishMouseTurn();	// [UCZDoom]
 
 	cycle_t cycles;
 
@@ -1361,7 +1361,7 @@ void D_Display ()
 	}
 
 	// [RH] Allow temporarily disabling wipes
-	if (netgame || NoWipe || !CanWipe() || D64_DrawingLastPicture())	// [UZDoom-64]
+	if (netgame || NoWipe || !CanWipe() || D64_DrawingLastPicture())	// [UCZDoom]
 	{
 		if (NoWipe > 0) NoWipe--;
 		wipestart = nullptr;
@@ -1419,8 +1419,8 @@ void D_Display ()
 		}, true);
 
 		twod->Begin(screen->GetWidth(), screen->GetHeight());
-		D64_DrawFlash(twod, &players[consoleplayer]);	// [UZDoom-64] DOOM 64: Kex flash colour added to the 3D view
-		D64_DrawDisplayBrightness(twod, &players[consoleplayer]);	// [UZDoom-64] DOOM 64: Kex display brightness over the 3D view
+		D64_DrawFlash(twod, &players[consoleplayer]);	// [UCZDoom] DOOM 64: Kex flash colour added to the 3D view
+		D64_DrawDisplayBrightness(twod, &players[consoleplayer]);	// [UCZDoom] DOOM 64: Kex display brightness over the 3D view
 		if (!hud_toggled)
 		{
 			V_DrawBlend(viewsec);
@@ -1584,7 +1584,7 @@ void D_Display ()
 	{
 		if (wipestart != nullptr) wipestart->DecRef();
 		wipestart = nullptr;
-		if (!D64_DrawingLastPicture()) D_DrawOverlays();	// [UZDoom-64]
+		if (!D64_DrawingLastPicture()) D_DrawOverlays();	// [UCZDoom]
 		End2DAndUpdate ();
 	}
 	else
@@ -1722,7 +1722,7 @@ void D_PageTicker (void)
 void D_PageDrawer (void)
 {
 	ClearRect(twod, 0, 0, SCREENWIDTH, SCREENHEIGHT, 0, 0);
-	if (Page.Exists() && !D64_DrawTitle(Page))	// [UZDoom-64]
+	if (Page.Exists() && !D64_DrawTitle(Page))	// [UCZDoom]
 	{
 		DrawTexture(twod, Page, true, 0, 0,
 			DTA_Fullscreen, true,
@@ -1967,7 +1967,7 @@ void D_DoAdvanceDemo (void)
 		playedtitlemusic = true;
 		demosequence = 3;
 		pagecount = 0;
-		if (!C_OverMenus || !samescreen) C_HideConsole ();	// [UZDoom-64] not when the title of DOOM 64 comes again
+		if (!C_OverMenus || !samescreen) C_HideConsole ();	// [UCZDoom] not when the title of DOOM 64 comes again
 		break;
 	}
 
@@ -1997,12 +1997,12 @@ void D_DoAdvanceDemo (void)
 
 void D_StartTitle (void)
 {
-	const bool black = D64_LeaveScreen(gamestate == GS_LEVEL, true);	// [UZDoom-64] DOOM 64 transition
+	const bool black = D64_LeaveScreen(gamestate == GS_LEVEL, true);	// [UCZDoom] DOOM 64 transition
 	playedtitlemusic = false;
 	gameaction = ga_nothing;
 	demosequence = -1;
 	D_AdvanceDemo ();
-	if (black) D_DoAdvanceDemo ();	// [UZDoom-64] now: the screen left must not be drawn again
+	if (black) D_DoAdvanceDemo ();	// [UCZDoom] now: the screen left must not be drawn again
 }
 
 //==========================================================================
@@ -3192,7 +3192,7 @@ bool System_WantGuiCapture()
 	else
 	{
 		wantCapt = (menuactive == MENU_On || menuactive == MENU_OnNoPause);
-		if (C_OverMenus && (ConsoleState == c_down || ConsoleState == c_falling)) wantCapt = true;	// [UZDoom-64]
+		if (C_OverMenus && (ConsoleState == c_down || ConsoleState == c_falling)) wantCapt = true;	// [UCZDoom]
 	}
 
 	// [ZZ] check active event handlers that want the UI processing
@@ -3213,7 +3213,7 @@ static bool System_DispatchEvent(event_t* ev)
 
 	if (ev->type == EV_Mouse && (menuactive == MENU_Off || (menuactive == MENU_GameplayMenu && CurrentMenu && !CurrentMenu->mMouseCapture))&& ConsoleState != c_down && ConsoleState != c_falling && !primaryLevel->localEventManager->Responder(ev) && !paused)
 	{
-		if (buttonMap.ButtonDown(Button_Mlook) || freelook || D64_AutomapLook(0, 0))	// [UZDoom-64]
+		if (buttonMap.ButtonDown(Button_Mlook) || freelook || D64_AutomapLook(0, 0))	// [UCZDoom]
 		{
 			int look = int(ev->y * m_pitch * 16.0);
 			G_AddViewPitch(look, true);
@@ -3221,7 +3221,7 @@ static bool System_DispatchEvent(event_t* ev)
 		}
 		if (!buttonMap.ButtonDown(Button_Strafe) && !lookstrafe)
 		{
-			int turn = int(D64_MouseTurn(ev->x * m_yaw * 16.0));	// [UZDoom-64]
+			int turn = int(D64_MouseTurn(ev->x * m_yaw * 16.0));	// [UCZDoom]
 			G_AddViewAngle(turn, true);
 			ev->x = 0;
 		}
@@ -3622,7 +3622,7 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 	gameinfo.nokeyboardcheats = iwad_info->nokeyboardcheats;
 	gameinfo.ConfigName = iwad_info->Configname;
 
-	// [UZDoom-64] DOOM 64 runs at 30 tics per second, the other games at 35.
+	// [UCZDoom] DOOM 64 runs at 30 tics per second, the other games at 35.
 	I_SetGameTicRate((gameinfo.flags & GI_DOOM64) ? DOOM64_TICRATE : DOOM_TICRATE);
 	C_OverMenus = !!(gameinfo.flags & GI_DOOM64);
 
@@ -3694,7 +3694,7 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 		lfi.gameTypeFilter.push_back(NewFilterName.GetChars());
 	}
 
-	// [UZDoom-64] DOOM 64 keeps its wall and flat textures between T_START and T_END (TT_START/TT_END in mods).
+	// [UCZDoom] DOOM 64 keeps its wall and flat textures between T_START and T_END (TT_START/TT_END in mods).
 	if (gameinfo.flags & GI_DOOM64) lfi.textureMarkers.push_back("t");
 
 	GetReserved(lfi);
@@ -3792,7 +3792,7 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 	ScreenInit(true, 0);
 
 	// [RH] Initialize localizable strings.
-	// [UZDoom-64] DOOM 64 keeps its texts in Doom64.kpf.
+	// [UCZDoom] DOOM 64 keeps its texts in Doom64.kpf.
 	if (gameinfo.flags & GI_DOOM64) GStrings.ExtraStrings = D64_LoadStrings;
 	else GStrings.ExtraStrings = nullptr;
 	GStrings.LoadStrings(fileSystem, language);
@@ -3870,9 +3870,9 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 		if (StartScreen) StartScreen->Progress(1);
 	}, CheckForHacks, InitBuildTiles);
 	PatchTextures();
-	Doom64Textures.Init();	// [UZDoom-64] before the animations, which use it
-	D64_ParseSkyDefs();	// [UZDoom-64] DOOM 64 skies, entries of that texture list
-	D64_AddRecoloredSprites();	// [UZDoom-64] before the sprite definitions
+	Doom64Textures.Init();	// [UCZDoom] before the animations, which use it
+	D64_ParseSkyDefs();	// [UCZDoom] DOOM 64 skies, entries of that texture list
+	D64_AddRecoloredSprites();	// [UCZDoom] before the sprite definitions
 	TexAnim.Init();
 	G_AddBoomHelpScreens();
 	C_InitConback(TexMan.CheckForTexture(gameinfo.BorderFlat.GetChars(), ETextureType::Flat), true, 0.25);
@@ -4235,10 +4235,10 @@ static int D_DoomMain_Internal (void)
 		System_LanguageChanged,
 		OkForLocalization,
 		[]() ->FConfigFile* { return GameConfig; },
-		D64_ScreenBlocksMenu,	// [UZDoom-64] Escape opens no menu over the statistics of DOOM 64
+		D64_ScreenBlocksMenu,	// [UCZDoom] Escape opens no menu over the statistics of DOOM 64
 		RemapUserTranslation,
 		System_DisableAnisotropicFiltering,
-		D64_ConsoleKey	// [UZDoom-64]
+		D64_ConsoleKey	// [UCZDoom]
 	};
 
 	std::set_new_handler(NewFailure);
@@ -4469,7 +4469,7 @@ int GameMain()
 	DisplayBackend::Set(std::move(zwidget));
 
 	int ret = 0;
-	GameTicRate = DOOM_TICRATE;	// [UZDoom-64] the IWAD may change it later (see D_InitGame)
+	GameTicRate = DOOM_TICRATE;	// [UCZDoom] the IWAD may change it later (see D_InitGame)
 	I_InitTime();
 
 	ConsoleCallbacks cb = {
@@ -4699,7 +4699,7 @@ void I_UpdateWindowTitle()
 
 //==========================================================================
 //
-// [UZDoom-64] d64_ticrate
+// [UCZDoom] d64_ticrate
 //
 // Shows the game tic rate. A second call shows the tic rate actually
 // measured since the previous one.

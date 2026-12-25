@@ -101,13 +101,13 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 	auto& RenderState = *screen->RenderState();
 
 	R_SetupFrame(mainvp, r_viewwindow, camera);
-	if (mainview)	// [UZDoom-64] the DOOM 64 sky: seen in the last frame, and set again if seen in this one
+	if (mainview)	// [UCZDoom] the DOOM 64 sky: seen in the last frame, and set again if seen in this one
 	{
 		camera->Level->Doom64SkyWasVisible = camera->Level->Doom64SkyVisible;
 		camera->Level->Doom64SkyVisible = false;
 		D64_RefreshSkyTextures();
 	}
-	// [UZDoom-64] The DOOM 64 screen flash of the console player, added by the shader to the scene
+	// [UCZDoom] The DOOM 64 screen flash of the console player, added by the shader to the scene
 	// of the main view (SetFog, DrawPSprite); none on camera textures and save pictures.
 	D64SceneFlash = mainview && toscreen && camera->Level->maptype == MAPTYPE_DOOM64 ? D64_FlashColor(&players[consoleplayer]) : PalEntry(0);
 
@@ -197,7 +197,7 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 		if (eyeCount - eye_ix > 1)
 			screen->NextEye(eyeCount);
 	}
-	D64SceneFlash = 0;	// [UZDoom-64]
+	D64SceneFlash = 0;	// [UCZDoom]
 	RenderState.SetD64Flash(0);
 	RenderState.SetD64Filter(false);
 

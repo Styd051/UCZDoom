@@ -93,16 +93,16 @@ jobs:
           }
 
           artifact='artifacts/Windows Release'
-          name='Windows-UZDoom-${{ inputs.title }}-x86_64'
+          name='Windows-UCZDoom-${{ inputs.title }}-x86_64'
           move "${artifact}"/*.pdb.zip "${name}.pdb.zip" _
           move "${artifact}"/*.zip "${name}.zip" windows
 
           artifact='artifacts/MacOS Release'
-          name='MacOS-UZDoom-${{ inputs.title }}-ARM64'
+          name='MacOS-UCZDoom-${{ inputs.title }}-ARM64'
           move "${artifact}"/*.dmg "${name}.dmg" macos
 
           artifact='artifacts/Linux Release/'
-          name='Linux-UZDoom-${{ inputs.title }}-x86_64'
+          name='Linux-UCZDoom-${{ inputs.title }}-x86_64'
           move "${artifact}"/*.zsync "${name}.AppImage.zsync" _
           move "${artifact}"/*.AppImage "${name}.AppImage" linux
 
@@ -185,7 +185,7 @@ jobs:
       - name: Upload
         uses: softprops/action-gh-release@v2.5.0 # FIXME: update this
         with:
-          name: UZDoom ${{ inputs.title }}
+          name: UCZDoom ${{ inputs.title }}
           tag_name: ${{ inputs.tag-name }}
           draft: ${{ ! inputs.preview }}
           prerelease: ${{ inputs.preview }}

@@ -1,7 +1,7 @@
 /*
 ** d64_sprites.cpp
 **
-** [UZDoom-64] DOOM 64 recoloured sprites.
+** [UCZDoom] DOOM 64 recoloured sprites.
 **
 ** Behaviour of the Kex engine (image decoding 1401825d0, sprite drawing
 ** 14018fe90, docs/doom64/kex/kex-notes.md, "Palettes des sprites"), which is
@@ -29,7 +29,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

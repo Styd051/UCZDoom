@@ -95,8 +95,8 @@ enum PrintFlag
 	PRINT_NOTIFY = 4096,	// Flag - add to game-native notify display - messages without this only go to the generic notification buffer.
 	PRINT_NODAPEVENT = 8192, // Flag - do not emit the message as DAP debugger output.
 	PRINT_NOCONSOLE = 16384,// Flag - Don't add to console
-	PRINT_D64SECRET = 32768,	// [UZDoom-64] Flag - secret found, for the status bar of DOOM 64
-	PRINT_D64ARTIFACT = 65536,	// [UZDoom-64] Flag - artifact picked up, for the status bar of DOOM 64
+	PRINT_D64SECRET = 32768,	// [UCZDoom] Flag - secret found, for the status bar of DOOM 64
+	PRINT_D64ARTIFACT = 65536,	// [UCZDoom] Flag - artifact picked up, for the status bar of DOOM 64
 
 	PRINT_NOLOGCONSOLE = PRINT_NOLOG|PRINT_NOCONSOLE,
 };

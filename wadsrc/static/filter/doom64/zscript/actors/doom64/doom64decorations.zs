@@ -1,11 +1,11 @@
 /*
 ** doom64decorations.zs
 **
-** [UZDoom-64] DOOM 64 decorations and remains.
+** [UCZDoom] DOOM 64 decorations and remains.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

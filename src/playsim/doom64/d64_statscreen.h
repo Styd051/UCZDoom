@@ -1,11 +1,11 @@
 /*
 ** d64_statscreen.h
 **
-** [UZDoom-64] The statistics screen of DOOM 64.
+** [UCZDoom] The statistics screen of DOOM 64.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

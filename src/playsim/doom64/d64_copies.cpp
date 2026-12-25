@@ -1,7 +1,7 @@
 /*
 ** d64_copies.cpp
 **
-** [UZDoom-64] DOOM 64 line specials that copy the data of a sector or a
+** [UCZDoom] DOOM 64 line specials that copy the data of a sector or a
 ** line to others (220 to 223, 218, 219, 230) or set a colour of sectors
 ** (205 to 209). The macros use them to change a room at once: its colours,
 ** textures, flags, light special, or a line that becomes a switch, a passage
@@ -19,7 +19,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

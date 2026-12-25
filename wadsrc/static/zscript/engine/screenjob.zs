@@ -74,7 +74,7 @@ class ScreenJob : Object UI
 	virtual void OnTick() {}
 	virtual void Draw(double smoothratio) {}
 	virtual void OnSkip() {}
-	virtual bool D64BlocksMenu() { return false; }	// [UZDoom-64] Escape does not open the menu over this screen
+	virtual bool D64BlocksMenu() { return false; }	// [UCZDoom] Escape does not open the menu over this screen
 
 	int DrawFrame(double smoothratio)
 	{
@@ -549,7 +549,7 @@ class ScreenJobRunner : Object UI
 		return jobs[index].OnEvent(ev);
 	}
 
-	// [UZDoom-64]
+	// [UCZDoom]
 	virtual bool D64BlocksMenu()
 	{
 		return !paused && index >= 0 && index < jobs.Size() && jobs[index] != null && jobs[index].D64BlocksMenu();

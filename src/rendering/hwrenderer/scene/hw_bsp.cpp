@@ -335,7 +335,7 @@ void HWDrawInfo::AddLine (seg_t *seg, bool portalclip)
 		{
 			if (!seg->backsector)
 			{
-				if (Level->maptype != MAPTYPE_DOOM64 || seg->linedef == nullptr || D64_CheckClip(seg->linedef, currentsector, nullptr))	// [UZDoom-64]
+				if (Level->maptype != MAPTYPE_DOOM64 || seg->linedef == nullptr || D64_CheckClip(seg->linedef, currentsector, nullptr))	// [UCZDoom]
 					clipperr.SafeAddClipRange(startAngleR - paddingR, endAngleR + paddingR);
 			}
 			else if((seg->sidedef != nullptr) && !uint8_t(seg->sidedef->Flags & WALLF_POLYOBJ) && (currentsector->sectornum != seg->backsector->sectornum))
@@ -402,7 +402,7 @@ void HWDrawInfo::AddLine (seg_t *seg, bool portalclip)
 	// later tries to remove the flag from a line.
 	if (!seg->backsector || (seg->sidedef->Flags & WALLF_BLOCKRENDERING))
 	{
-		// [UZDoom-64] a one-sided DOOM 64 line with DRAWMASKED or DONTOCCLUDE hides nothing (Kex engine)
+		// [UCZDoom] a one-sided DOOM 64 line with DRAWMASKED or DONTOCCLUDE hides nothing (Kex engine)
 		const bool d64open = !seg->backsector && Level->maptype == MAPTYPE_DOOM64 && !D64_CheckClip(seg->linedef, currentsector, nullptr);
 		if(!doOob && !d64open)
 			if (!(seg->sidedef->Flags & WALLF_DITHERTRANS_MID)) clipper.SafeAddClipRange(startAngle, endAngle);
@@ -417,7 +417,7 @@ void HWDrawInfo::AddLine (seg_t *seg, bool portalclip)
 				if (!tex || !tex->isValid()) 
 				{
 					// nothing to do here!
-					if (Level->maptype == MAPTYPE_DOOM64) seg->linedef->flags |= ML_MAPPED;	// [UZDoom-64] but the automap of DOOM 64 shows it (Kex engine 140181e30)
+					if (Level->maptype == MAPTYPE_DOOM64) seg->linedef->flags |= ML_MAPPED;	// [UCZDoom] but the automap of DOOM 64 shows it (Kex engine 140181e30)
 					seg->linedef->validcount=validcount;
 					return;
 				}
@@ -890,7 +890,7 @@ void HWDrawInfo::DoSubsector(subsector_t * sub)
 		CheckUpdate(screen->mVertexData, sector);
 	}
 
-	// [UZDoom-64] As in the Kex engine (R_Subsector 140182090), reaching a subsector whose floor
+	// [UCZDoom] As in the Kex engine (R_Subsector 140182090), reaching a subsector whose floor
 	// or ceiling is the sky makes the DOOM 64 sky drawn behind the next frame (hw_d64sky.cpp).
 	if (Level->maptype == MAPTYPE_DOOM64 &&
 		(sector->GetTexture(sector_t::floor) == skyflatnum || sector->GetTexture(sector_t::ceiling) == skyflatnum))

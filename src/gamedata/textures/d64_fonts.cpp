@@ -1,7 +1,7 @@
 /*
 ** d64_fonts.cpp
 **
-** [UZDoom-64] DOOM 64 fonts.
+** [UCZDoom] DOOM 64 fonts.
 **
 ** Behaviour of the Kex engine (big font 140195a40, small font 140196980,
 ** docs/doom64/kex/kex-notes.md, "Polices"), which is that of Doom64EX
@@ -26,7 +26,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

@@ -359,11 +359,11 @@ void VkRenderState::ApplyPushConstants()
 	{
 		if (mFogEnabled == 4)
 		{
-			fogset = -5;	// [UZDoom-64] the DOOM 64 fog with the curve of the N64 (SetD64Fog)
+			fogset = -5;	// [UCZDoom] the DOOM 64 fog with the curve of the N64 (SetD64Fog)
 		}
 		else if (mFogEnabled == 3)
 		{
-			fogset = -4;	// [UZDoom-64] the fog of the DOOM 64 Kex engine (SetD64Fog)
+			fogset = -4;	// [UCZDoom] the fog of the DOOM 64 Kex engine (SetD64Fog)
 		}
 		else if (mFogEnabled == 2)
 		{

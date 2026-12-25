@@ -1154,7 +1154,7 @@ void R_SetupFrame(FRenderViewpoint& viewPoint, const FViewWindow& viewWindow, AA
 		}
 	}
 
-	// [UZDoom-64] The quake of DOOM 64 maps (special 225): the Kex engine adds its offsets to the
+	// [UCZDoom] The quake of DOOM 64 maps (special 225): the Kex engine adds its offsets to the
 	// angle and height of the view, cameras included. r_quakeintensity scales them like other quakes.
 	if (viewPoint.ViewLevel->maptype == MAPTYPE_DOOM64)
 	{

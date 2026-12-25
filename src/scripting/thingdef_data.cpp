@@ -342,13 +342,13 @@ static FFlagDef ActorFlagDefs[]=
 	DEFINE_FLAG(MF9, FORCESECTORDAMAGE, AActor, flags9),
 	DEFINE_FLAG(MF9, NOAUTOOFFSKULLFLY, AActor, flags9),
 	DEFINE_FLAG(MF9, COMPATSOULCOUNT, AActor, flags9),
-	DEFINE_FLAG(MF9, D64PHYSICS, AActor, flags9),	// [UZDoom-64]
-	DEFINE_FLAG(MF9, D64LATECALL, AActor, flags9),	// [UZDoom-64]
-	DEFINE_FLAG(MF9, D64BOT, AActor, flags9),	// [UZDoom-64]
-	DEFINE_FLAG(MF9, D64NIGHTMARE, AActor, flags9),	// [UZDoom-64]
-	DEFINE_FLAG(MF9, D64RENDERLASER, AActor, flags9),	// [UZDoom-64]
-	DEFINE_FLAG(MF9, D64TRIGTOUCH, AActor, flags9),	// [UZDoom-64]
-	DEFINE_FLAG(MF9, D64TRIGDEATH, AActor, flags9),	// [UZDoom-64]
+	DEFINE_FLAG(MF9, D64PHYSICS, AActor, flags9),	// [UCZDoom]
+	DEFINE_FLAG(MF9, D64LATECALL, AActor, flags9),	// [UCZDoom]
+	DEFINE_FLAG(MF9, D64BOT, AActor, flags9),	// [UCZDoom]
+	DEFINE_FLAG(MF9, D64NIGHTMARE, AActor, flags9),	// [UCZDoom]
+	DEFINE_FLAG(MF9, D64RENDERLASER, AActor, flags9),	// [UCZDoom]
+	DEFINE_FLAG(MF9, D64TRIGTOUCH, AActor, flags9),	// [UCZDoom]
+	DEFINE_FLAG(MF9, D64TRIGDEATH, AActor, flags9),	// [UCZDoom]
 
 	// Effect flags
 	DEFINE_FLAG(FX, VISIBILITYPULSE, AActor, effects),

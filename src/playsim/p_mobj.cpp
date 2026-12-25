@@ -857,7 +857,7 @@ bool AActor::SetState (FState *newstate, bool nofunction)
 
 	int statelooplimit = 300000;
 	auto oldstate = state;
-	// [UZDoom-64] A DOOM 64 thing sets one state and plays its action at once, without going
+	// [UCZDoom] A DOOM 64 thing sets one state and plays its action at once, without going
 	// through the states of 0 tics: such a state lasts 1 tic (Kex engine 140162af0, DOOM64-RE
 	// P_SetMobjState). Players keep UZDoom's timing, as in the Kex engine.
 	const bool d64latecall = (flags9 & MF9_D64LATECALL) && player == nullptr;
@@ -958,7 +958,7 @@ bool AActor::SetState (FState *newstate, bool nofunction)
 
 	if (d64latecall)
 	{
-		// [UZDoom-64] A new state cancels the action, removal, impact or bash waiting for the end
+		// [UCZDoom] A new state cancels the action, removal, impact or bash waiting for the end
 		// of the tic (Kex engine 140162af0, DOOM64-RE: "make sure it doesn't come back to life").
 		flags9 &= ~(MF9_D64LATEACTION | MF9_D64LATEREMOVE | MF9_D64LATEIMPACT | MF9_D64LATEBASH);
 	}
@@ -2081,7 +2081,7 @@ void P_ExplodeMissile (AActor *mo, line_t *line, AActor *target, bool onsky, FNa
 
 		if (mo->flags4 & MF4_RANDOMIZE)
 		{
-			mo->tics -= pr_explodemissile() & 3;	// [UZDoom-64] counted in tics, not rescaled
+			mo->tics -= pr_explodemissile() & 3;	// [UCZDoom] counted in tics, not rescaled
 			if (mo->tics < 1)
 				mo->tics = 1;
 		}
@@ -2812,7 +2812,7 @@ static double P_XYMovement (AActor *mo, DVector2 scroll)
 				{
 					P_ProjectileHitPlane(mo, SECPART_Floor);
 				}
-				// [UZDoom-64] A DOOM 64 missile explodes at the end of the tic.
+				// [UCZDoom] A DOOM 64 missile explodes at the end of the tic.
 				if (!onsky && D64_DeferMissileImpact(mo, BlockingMobj))
 				{
 					return Oldfloorz;
@@ -2822,7 +2822,7 @@ static double P_XYMovement (AActor *mo, DVector2 scroll)
 			}
 			else
 			{
-				// [UZDoom-64] A DOOM 64 charging skull bashes at the end of the tic.
+				// [UCZDoom] A DOOM 64 charging skull bashes at the end of the tic.
 				if ((mo->flags & MF_SKULLFLY) && D64_DeferSkullBash(mo, BlockingMobj))
 				{
 					return Oldfloorz;
@@ -2960,7 +2960,7 @@ static double P_XYMovement (AActor *mo, DVector2 scroll)
 
 		double friction = P_GetFriction (mo, NULL);
 
-		// [UZDoom-64] DOOM 64 things slow down faster on the floor: their speed is multiplied by
+		// [UCZDoom] DOOM 64 things slow down faster on the floor: their speed is multiplied by
 		// 0xD200 every tic instead of Doom's 0xE800 (Kex engine 14017ff70 for the player, DOOM64-RE).
 		// Not done with the actor property Friction, which would also cut the player's thrust.
 		if (mo->flags9 & MF9_D64PHYSICS)
@@ -3064,7 +3064,7 @@ static void P_ZMovement (AActor *mo, double oldfloorz)
 	{	// float down towards target if too close
 		if (mo->flags9 & MF9_D64PHYSICS)
 		{
-			D64_FloatTowardsTarget(mo);	// [UZDoom-64] also while charging (Kex engine)
+			D64_FloatTowardsTarget(mo);	// [UCZDoom] also while charging (Kex engine)
 		}
 		else if (!(mo->flags & (MF_SKULLFLY | MF_INFLOAT)))
 		{
@@ -3169,7 +3169,7 @@ static void P_ZMovement (AActor *mo, double oldfloorz)
 					P_HitFloor (mo);
 					// hit floor: direct damage callback
 					P_ProjectileHitPlane(mo, SECPART_Floor);
-					if (!onsky && D64_DeferMissileImpact(mo, nullptr))	// [UZDoom-64]
+					if (!onsky && D64_DeferMissileImpact(mo, nullptr))	// [UCZDoom]
 					{
 						return;
 					}
@@ -3261,7 +3261,7 @@ static void P_ZMovement (AActor *mo, double oldfloorz)
 				mo->FloorBounceMissile(ff != nullptr ? *ff->bottom.plane : mo->ceilingsector->ceilingplane, ff != nullptr);
 				/* if (!CanJump(mo)) */ return;
 			}
-			// [UZDoom-64] A DOOM 64 skull stops rising instead (Kex engine P_ZMovement 140153bb0).
+			// [UCZDoom] A DOOM 64 skull stops rising instead (Kex engine P_ZMovement 140153bb0).
 			if (!(mo->Level->i_compatflags2 & COMPATF2_NOSOULCEILBOUNCE) && (mo->flags & MF_SKULLFLY) && !(mo->flags9 & MF9_D64PHYSICS))
 			{	// the skull slammed into something
 				mo->Vel.Z = -mo->Vel.Z;
@@ -3290,7 +3290,7 @@ static void P_ZMovement (AActor *mo, double oldfloorz)
 				}
 				// hit ceiling: direct damage callback
 				P_ProjectileHitPlane(mo, SECPART_Ceiling);
-				if (!onsky && D64_DeferMissileImpact(mo, nullptr))	// [UZDoom-64]
+				if (!onsky && D64_DeferMissileImpact(mo, nullptr))	// [UCZDoom]
 				{
 					return;
 				}
@@ -3450,7 +3450,7 @@ void AActor::FallAndSink(double grav, double oldfloorz)
 {
 	if (Z() > floorz && !(flags & MF_NOGRAVITY))
 	{
-		// [UZDoom-64] DOOM 64 gravity (Kex engine 140153bb0 and 14017ff70, as DOOM64-RE): a thing
+		// [UCZDoom] DOOM 64 gravity (Kex engine 140153bb0 and 14017ff70, as DOOM64-RE): a thing
 		// that is not moving vertically starts falling at 2 units per tic, whatever its own gravity
 		// (actor property Gravity: 1 for the player, 0.75 for the other things); then it falls
 		// faster by its gravity every tic. DOOM 64 has no swimmable water.
@@ -5079,7 +5079,7 @@ void AActor::Tick ()
 		}
 		if (flags9 & (MF9_D64LATEIMPACT | MF9_D64LATEREMOVE | MF9_D64LATEBASH))
 		{
-			// [UZDoom-64] A DOOM 64 missile or charging skull hit something: no vertical
+			// [UCZDoom] A DOOM 64 missile or charging skull hit something: no vertical
 			// move and no countdown this tic, its impact waits for the end of the tic
 			// (Kex engine).
 			return;
@@ -5247,7 +5247,7 @@ void AActor::Tick ()
 		{
 			if ((flags9 & MF9_D64LATECALL) && player == nullptr)
 			{
-				// [UZDoom-64] Next state now, its action at the end of the tic.
+				// [UCZDoom] Next state now, its action at the end of the tic.
 				if (!D64_AdvanceState(this))
 					return;		// will be removed at the end of the tic
 			}
@@ -5587,7 +5587,7 @@ void ConstructActor(AActor *actor, const DVector3 &pos, bool SpawningMapThing)
 		&& actor->flags3 & MF3_ISMONSTER)
 		actor->reactiontime = 0;
 
-	// [UZDoom-64] Kex engine (P_SpawnMobj 140162e70): with -fast, the DOOM 64
+	// [UCZDoom] Kex engine (P_SpawnMobj 140162e70): with -fast, the DOOM 64
 	// monsters start without reaction time.
 	if ((actor->flags9 & MF9_D64LATECALL) && (actor->flags3 & MF3_ISMONSTER) && actor->isFast())
 		actor->reactiontime = 0;
@@ -5819,7 +5819,7 @@ PClassActor *ClassForSpawn(FName classname)
 
 void AActor::LevelSpawned ()
 {
-	// [UZDoom-64] On a DOOM 64 map, drawn after the check for stuck things (SpawnMapThing below).
+	// [UCZDoom] On a DOOM 64 map, drawn after the check for stuck things (SpawnMapThing below).
 	if (tics > 0 && !(flags4 & MF4_SYNCHRONIZED) && Level->maptype != MAPTYPE_DOOM64)
 	{
 		tics = 1 + (pr_spawnmapthing() % tics);
@@ -5852,14 +5852,14 @@ void AActor::HandleSpawnFlags ()
 	{
 		flags5 |= MF5_NOINFIGHTING;
 	}
-	// [UZDoom-64] DOOM 64 nightmare thing (Kex engine P_SpawnMapThing 140163410): twice the health of its
+	// [UCZDoom] DOOM 64 nightmare thing (Kex engine P_SpawnMapThing 140163410): twice the health of its
 	// class, any type; the health for the gibs stays that of the class, as in the Kex engine.
 	if (SpawnFlags & MTF_D64NIGHTMARE)
 	{
 		health *= 2;
 		flags9 |= MF9_D64NIGHTMARE;
 	}
-	// [UZDoom-64] DOOM 64 triggers on touch and on death (Kex engine P_SpawnMapThing 140163410).
+	// [UCZDoom] DOOM 64 triggers on touch and on death (Kex engine P_SpawnMapThing 140163410).
 	if (SpawnFlags & MTF_D64TRIGTOUCH) flags9 |= MF9_D64TRIGTOUCH;
 	if (SpawnFlags & MTF_D64TRIGDEATH) flags9 |= MF9_D64TRIGDEATH;
 	if (SpawnFlags & MTF_FRIENDLY)
@@ -6506,7 +6506,7 @@ AActor *FLevelLocals::SpawnPlayer (FPlayerStart *mthing, int playernum, int flag
 	p->mo = mobj;
 	mobj->player = p;
 
-	// [UZDoom-64] In DOOM 64 maps the player takes the thing id of its start (Kex engine
+	// [UCZDoom] In DOOM 64 maps the player takes the thing id of its start (Kex engine
 	// P_SpawnPlayer 1401631e0, DOOM64-RE p_mobj.c): the camera specials 200 and 201 bring the view
 	// back to the player through it.
 	if (maptype == MAPTYPE_DOOM64 && mthing->tid != 0 && !(flags & SPF_TEMPPLAYER))
@@ -6714,7 +6714,7 @@ AActor *FLevelLocals::SpawnMapThing (FMapThing *mthing, int position)
 
 	if (mentry == NULL)
 	{
-		// [UZDoom-64] DOOM 64 maps: nothing spawns and the screen shows nothing, as in the Kex engine
+		// [UCZDoom] DOOM 64 maps: nothing spawns and the screen shows nothing, as in the Kex engine
 		// (P_SpawnMapThing 140163410); the message stays in the console.
 		if (maptype == MAPTYPE_DOOM64)
 		{
@@ -7125,7 +7125,7 @@ AActor *FLevelLocals::SpawnMapThing(int index, FMapThing *mt, int position)
 	AActor *spawned = SpawnMapThing(mt, position);
 	if (spawned != nullptr && maptype == MAPTYPE_DOOM64)
 	{
-		// [UZDoom-64] Kex engine P_SpawnMapThing (140163410): a solid thing without room is removed;
+		// [UCZDoom] Kex engine P_SpawnMapThing (140163410): a solid thing without room is removed;
 		// the first state of one that stays lasts 1 to its tics, drawn from the Kex engine's random
 		// numbers, for every thing of the map in its order.
 		spawned = D64_RemoveIfStuck(spawned, mt, true);
@@ -8505,7 +8505,7 @@ bool AActor::IsHostile (AActor *other)
 
 int AActor::DoSpecialDamage (AActor *target, int damage, FName damagetype)
 {
-	// [UZDoom-64] A DOOM 64 player is still pushed (Kex engine 14015ec10): P_DamageMobj does not hurt them.
+	// [UCZDoom] A DOOM 64 player is still pushed (Kex engine 14015ec10): P_DamageMobj does not hurt them.
 	if (target->player && target->player->mo == target && damage < 1000 && !(target->flags9 & MF9_D64PHYSICS) &&
 		(target->player->cheats & CF_GODMODE || target->player->cheats & CF_GODMODE2))
 	{

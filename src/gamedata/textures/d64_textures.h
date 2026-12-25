@@ -1,11 +1,11 @@
 /*
 ** d64_textures.h
 **
-** [UZDoom-64] DOOM 64 texture table.
+** [UCZDoom] DOOM 64 texture table.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

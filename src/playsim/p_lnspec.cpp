@@ -794,7 +794,7 @@ FUNC(LS_Ceiling_CrushAndRaiseA)
 
 FUNC(LS_Doom64_Special)
 // Doom64_Special (special word, tag)
-// [UZDoom-64] The special of a DOOM 64 line: number, key and activation bits.
+// [UCZDoom] The special of a DOOM 64 line: number, key and activation bits.
 {
 	return D64_ExecuteLineSpecial(Level, ln, it, arg0, arg1);
 }

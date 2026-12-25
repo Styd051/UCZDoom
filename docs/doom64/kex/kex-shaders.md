@@ -2,8 +2,8 @@
 
 `Doom64.kpf` contient le **code source des shaders** du moteur Kex. Contrairement à l'exécutable
 (propriétaire), ces sources sont sous **GPL v2 ou ultérieure** : leurs algorithmes peuvent être
-portés dans UZDoom-64 (GPL v3), avec attribution (voir [../legal/provenance.md](../legal/provenance.md)).
-Les fichiers ne sont pas copiés dans le dépôt : ils sont décrits ici, et UZDoom-64 en écrit ses
+portés dans UCZDoom (GPL v3), avec attribution (voir [../legal/provenance.md](../legal/provenance.md)).
+Les fichiers ne sont pas copiés dans le dépôt : ils sont décrits ici, et UCZDoom en écrit ses
 propres adaptations dans le GLSL d'UZDoom.
 
 Toutes les informations de ce document viennent de la lecture des fichiers **[données]**, sauf la
@@ -26,7 +26,7 @@ section « Choix du shader dans Kex » **[Ghidra]**.
 
 Les 36 sources portent toutes la mention « either version 2 of the License, or (at your option) any
 later version ». Seuls les cinq fichiers `doom*` et les `.inc` concernent Doom 64 ; le reste sert aux
-effets génériques de Kex, inutiles pour UZDoom-64, qui a les siens.
+effets génériques de Kex, inutiles pour UCZDoom, qui a les siens.
 
 ## Le dialecte des shaders Kex
 
@@ -92,7 +92,7 @@ Dans l'ordre :
 
 Le shader ne rejette aucun pixel : l'exécutable dessine la scène avec le mélange `SRC_ALPHA`,
 `ONE_MINUS_SRC_ALPHA`, sans test ni écriture de profondeur (`1400530d0`, étape 5.6). Dans
-UZDoom-64, les sprites des cartes Doom 64 sont mélangés de la même façon (`d64_spriteblend`), et les
+UCZDoom, les sprites des cartes Doom 64 sont mélangés de la même façon (`d64_spriteblend`), et les
 grilles aussi depuis la correction avant la phase 6 (`d64_maskblend`).
 
 Le shader ne sature pas `texel + luminosité` avant la multiplication : une somme supérieure à 1 reste
@@ -120,7 +120,7 @@ pour tout ce qui n'est pas la scène d'une carte Doom 64 (ciel, 2D). Le mode de 
 n'est pas dans Kex.
 
 Avec `HAS_MRT`, le shader écrit aussi la profondeur et la vélocité de chaque pixel (pour le flou de
-mouvement de Kex) ; sans intérêt pour UZDoom-64.
+mouvement de Kex) ; sans intérêt pour UCZDoom.
 
 ## Autres shaders de Doom 64
 

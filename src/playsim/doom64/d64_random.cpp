@@ -1,7 +1,7 @@
 /*
 ** d64_random.cpp
 **
-** [UZDoom-64] The random numbers of the DOOM 64 Kex engine.
+** [UCZDoom] The random numbers of the DOOM 64 Kex engine.
 **
 ** The Kex engine draws its random numbers as DOOM did: the next of the 256
 ** numbers of DOOM's table (rndtable), with one index for the play simulation
@@ -13,7 +13,7 @@
 ** behaviour in DOOM64-RE; Doom64EX uses the generator of Boom, DZDoom and the
 ** UZDoom mods those of UZDoom.
 **
-** UZDoom-64 draws them for the DOOM 64 actions and engine code, at the places
+** UCZDoom draws them for the DOOM 64 actions and engine code, at the places
 ** and in the order of the Kex engine (docs/doom64/kex/kex-notes.md, "Hasard").
 ** UZDoom's own generators (FRandom) are left as they are: they do not move
 ** these indices.
@@ -23,7 +23,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

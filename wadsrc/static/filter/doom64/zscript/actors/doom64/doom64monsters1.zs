@@ -1,12 +1,12 @@
 /*
 ** doom64monsters1.zs
 **
-** [UZDoom-64] DOOM 64 monsters (1): the Zombieman, the Imp and its fireball,
+** [UCZDoom] DOOM 64 monsters (1): the Zombieman, the Imp and its fireball,
 ** the Demon, the bullet puff and the blood.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

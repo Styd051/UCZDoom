@@ -1,7 +1,7 @@
 /*
 ** d64_scroll.cpp
 **
-** [UZDoom-64] DOOM 64 scrolling walls, floors and ceilings.
+** [UCZDoom] DOOM 64 scrolling walls, floors and ceilings.
 **
 ** Behaviour of the Kex engine (P_UpdateSpecials 14017d950 and
 ** P_PlayerInSpecialSector 14017dd30, docs/doom64/kex/kex-notes.md,
@@ -29,7 +29,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

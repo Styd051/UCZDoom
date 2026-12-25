@@ -77,10 +77,10 @@ EXTERN_CVAR(Int, r_distance_cull_type)
 
 CVAR(Bool, gl_usecolorblending, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 CVAR(Bool, gl_sprite_blend, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG);
-// [UZDoom-64] DOOM 64 maps: the sprites blend their edges as in the Kex engine, which draws its
+// [UCZDoom] DOOM 64 maps: the sprites blend their edges as in the Kex engine, which draws its
 // scene without depth test (1400530d0, called by 140189cc0) and mixes the alpha of every pixel.
 CVAR(Bool, d64_spriteblend, true, CVAR_ARCHIVE)
-// [UZDoom-64] Green blood, that of the Japanese DOOM 64 (r_greenblood of the Kex engine, 14018e2d0): only
+// [UCZDoom] Green blood, that of the Japanese DOOM 64 (r_greenblood of the Kex engine, 14018e2d0): only
 // another sprite when it is drawn, so that the drops that are there already change too.
 CVAR(Bool, d64_greenblood, false, CVAR_ARCHIVE)
 CVAR(Int, gl_spriteclip, -1, CVAR_ARCHIVE)
@@ -234,7 +234,7 @@ void HWSprite::DrawSprite(HWDrawInfo *di, FRenderState &state, bool translucent)
 		clampmode = CLAMP_XY_NOMIP;
 	}
 
-	state.SetD64Nightmare(d64nightmare);	// [UZDoom-64]
+	state.SetD64Nightmare(d64nightmare);	// [UCZDoom]
 
 	uint32_t spritetype = actor? uint32_t(actor->renderflags & RF_SPRITETYPEMASK) : 0;
 	if (texture) state.SetMaterial(texture, UF_Sprite, (spritetype == RF_FACESPRITE) ? CTF_Expand : 0, clampmode, translation, OverrideShader, actor ? actor->GetClass() : nullptr);
@@ -353,7 +353,7 @@ void HWSprite::DrawSprite(HWDrawInfo *di, FRenderState &state, bool translucent)
 
 	state.SetObjectColor(0xffffffff);
 	state.SetAddColor(0);
-	state.SetD64Nightmare(false);	// [UZDoom-64]
+	state.SetD64Nightmare(false);	// [UCZDoom]
 	state.EnableTexture(true);
 	state.SetDynLight(0, 0, 0);
 }
@@ -379,7 +379,7 @@ void HandleSpriteOffsets(Matrix3x4 *mat, const FRotator *HW, FVector2 *offset, b
 
 bool HWSprite::CalculateVertices(HWDrawInfo* di, FVector3* v, DVector3* vp)
 {
-	if (d64laser)	// [UZDoom-64] a piece of the DOOM 64 laser, set up by Process
+	if (d64laser)	// [UCZDoom] a piece of the DOOM 64 laser, set up by Process
 	{
 		for (int i = 0; i < 4; i++) v[i] = d64laserv[i];
 		return false;
@@ -855,7 +855,7 @@ void HWSprite::Process(HWDrawInfo *di, AActor* thing, sector_t * sector, area_t 
 		return;
 
 	int spritenum = thing->sprite;
-	if (d64_greenblood && (gameinfo.flags & GI_DOOM64)) spritenum = D64_GreenBlood(spritenum);	// [UZDoom-64]
+	if (d64_greenblood && (gameinfo.flags & GI_DOOM64)) spritenum = D64_GreenBlood(spritenum);	// [UCZDoom]
 	DVector2 sprscale = thing->InterpolatedScale(vp.TicFrac);
 	if (thing->player != nullptr)
 	{
@@ -1276,11 +1276,11 @@ void HWSprite::Process(HWDrawInfo *di, AActor* thing, sector_t * sector, area_t 
 	ThingColor.a = 255;
 	RenderStyle = thing->RenderStyle;
 
-	// [UZDoom-64] DOOM 64 nightmare thing (Kex engine 14018fe90: palette 16 for its sprite): the
+	// [UCZDoom] DOOM 64 nightmare thing (Kex engine 14018fe90: palette 16 for its sprite): the
 	// shader turns it into a green silhouette whose dark pixels are see-through, so it is blended.
 	d64nightmare = (thing->flags9 & MF9_D64NIGHTMARE) && !isSpriteShadow && modelframe == nullptr;
 
-	// [UZDoom-64] DOOM 64 laser marker (Kex engine 14018e8d0): its sprite (BOLT A) is drawn from the
+	// [UCZDoom] DOOM 64 laser marker (Kex engine 14018e8d0): its sprite (BOLT A) is drawn from the
 	// current start of its piece of laser to the end, as a strip facing the camera; the strip goes
 	// from (top offset - height) x 0.35 to (top offset + height) x 0.35 units off the line (BOLT:
 	// 0 to 1.4), on the side given by the cross product of the laser and of the strip's width; the
@@ -1432,7 +1432,7 @@ void HWSprite::Process(HWDrawInfo *di, AActor* thing, sector_t * sector, area_t 
 		hw_styleflags = STYLEHW_NoAlphaTest;
 	}
 
-	// [UZDoom-64] The Kex engine draws its whole scene in one pass with the blend SRC_ALPHA,
+	// [UCZDoom] The Kex engine draws its whole scene in one pass with the blend SRC_ALPHA,
 	// ONE_MINUS_SRC_ALPHA, without depth test nor alpha test (140189cc0, 1400530d0): the edges of
 	// a sprite, softened by the 3-point filter, mix with what is behind and keep the dark fringe of
 	// the transparent texels. A normal or translucent billboard of a DOOM 64 map is therefore
@@ -1552,7 +1552,7 @@ void HWSprite::ProcessParticle(HWDrawInfo *di, particle_t *particle, sector_t *s
 
 	trans = particle->alpha;
 	OverrideShader = (particle->flags & SPF_ALLOWSHADERS) ? -1 : 0;
-	d64nightmare = false;	// [UZDoom-64]
+	d64nightmare = false;	// [UCZDoom]
 	d64laser = false;
 	modelframe = nullptr;
 	texture = nullptr;

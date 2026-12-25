@@ -1,7 +1,7 @@
 /*
 ** d64_things.cpp
 **
-** [UZDoom-64] DOOM 64 line specials acting on things: held back things
+** [UCZDoom] DOOM 64 line specials acting on things: held back things
 ** (224), fade out (242), infighting (93), alert (94), freeze (233) and
 ** silent teleport (249). Darts and tracers (202, 231) are in d64_enemy.cpp.
 **
@@ -11,7 +11,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

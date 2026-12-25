@@ -13,7 +13,7 @@ commit `b93aef4` (base de la branche `doom64`) et peuvent bouger avec les mises 
 - `src/` : le jeu (`d_main`, `d_iwad`, `g_level`, `p_setup`, `p_openmap`, `p_saveg`), `gamedata/`
   (gameinfo, MAPINFO, xlat, animations), `maploader/`, `playsim/` et `mapthinkers/`,
   `rendering/hwrenderer/scene/`, `g_statusbar/`, `intermission/`, `utility/nodebuilder/` (ZDBSP).
-- Paquets (`CMakeLists.txt`, `add_pk3`) : `wadsrc/static` → `uzdoom.pk3` (fichier n° 0) ;
+- Paquets (`CMakeLists.txt`, `add_pk3`) : `wadsrc/static` → `uczdoom.pk3` (fichier n° 0) ;
   `wadsrc_extra` → `game_support.pk3` (contient `iwadinfo.txt`) ; `wadsrc_lights`, `wadsrc_bm`,
   `wadsrc_widepix`.
 - Filtres par jeu : `game-DoomChex`, `game-<type>`, puis chaque préfixe de l'`Autoname` de l'IWAD
@@ -35,7 +35,7 @@ commit `b93aef4` (base de la branche `doom64`) et peuvent bouger avec les mises 
 
 ### Ce qui manque (à ajouter)
 - Reconnaissance de l'IWAD Kex (`wadsrc_extra/static/iwadinfo.txt`, `src/d_iwad.cpp`) ; le MAPINFO de
-  base doit être dans `uzdoom.pk3` (`src/gamedata/g_mapinfo.cpp`).
+  base doit être dans `uczdoom.pk3` (`src/gamedata/g_mapinfo.cpp`).
 - **PLAYPAL** obligatoire (seul lecteur : `InitPalette`, `src/r_data/v_palette.cpp`), absent de l'IWAD
   Kex : en mode Doom 64, le moteur construit une palette neutre (étape 1.2). La **COLORMAP n'est pas
   obligatoire** : UZDoom la calcule à partir de la palette quand elle manque (`v_palette.cpp`,
@@ -170,7 +170,7 @@ Version compilée de DZDoom avec ses données (dossier local de l'utilisateur, h
   `A_FireLaser`, `a_painelemental.cpp`, `a_revenant.cpp`, `a_keys.cpp`, `a_artifacts.cpp`) →
   **idées seulement**. Les ajouts dans des fichiers BSD (`thingdef_codeptr.cpp` : formule
   `FBF_D64FORMULA`, `A_FadeTo` avec `FTF_D64FADE`, `A_ActorExplode`, `A_TargetCamera` ;
-  `thingdef_properties.cpp` : `Weapon.ResW` / `ResH`) sont réutilisables mais triviaux : UZDoom-64
+  `thingdef_properties.cpp` : `Weapon.ResW` / `ResH`) sont réutilisables mais triviaux : UCZDoom
   réécrit tout depuis Kex, RE et EX.
 - **Idées retenues** : variantes de palette sous forme de sprites distincts (faites ici au
   chargement, depuis les lumps `PAL` de l'utilisateur), échelle d'arme 320 × 240 (UZDoom a déjà
@@ -213,7 +213,7 @@ entre Doom64EX 2.5 et le remaster officiel :
 (24/03/2020). Le remaster a ensuite reçu une mise à jour (« DOOM 64 | Minor Update », Steam,
 24/02/2022), annoncée sur le même blog. Résumé dans nos mots et conséquences pour le projet :
 
-| Point (Kex par rapport à Doom64EX) | Conséquence pour UZDoom-64 |
+| Point (Kex par rapport à Doom64EX) | Conséquence pour UCZDoom |
 |---|---|
 | Plusieurs logiques de Doom64EX étaient fausses et ont été corrigées pour que les démos N64 se rejouent : lumières clignotantes et pulsantes, scripts décalés d'un tic (porte bleue de « Breakdown », « Main Engineering »), vitesses de deux types de plateformes (« RaiseToNearest », « RaiseAndChange » : moitié), hasard des plateformes perpétuelles, rendu des nuages | Doom64EX n'est jamais une référence de comportement à lui seul : RE et l'exécutable Kex font foi (phases 2.5, 4 et 5) |
 | Pas de tampon de profondeur : ordre de dessin du jeu d'origine, sprites jamais coupés par les sols et les murs, découpés selon les sous-secteurs | étape 5.6 : confirmé dans Kex ; bords des sprites mélangés (`d64_spriteblend`), puis des grilles (`d64_maskblend`, correction avant la phase 6) ; UZDoom garde son tampon de profondeur (sprites contre les murs : choix de l'utilisateur, notes Kex) |
@@ -228,11 +228,11 @@ entre Doom64EX 2.5 et le remaster officiel :
 
 ## 7. Mods de la communauté pour Kex : « Doom 64 Reloaded » (analysé le 05/12/2026)
 
-Question de l'utilisateur : les mods faits pour Doom 64 Kex se chargeront-ils dans UZDoom-64 ?
+Question de l'utilisateur : les mods faits pour Doom 64 Kex se chargeront-ils dans UCZDoom ?
 Un mod Kex ne contient que des données (voir [kex/kex-notes.md](kex/kex-notes.md), « Mods :
 chargement ») : c'est le but, atteint au fil des phases. Mod de test choisi par l'utilisateur :
 **Doom 64 Reloaded**, 30th Anniversary Edition (AtomicFrog, juin 2026), copie de l'utilisateur hors
-du dépôt. Rien n'en est copié ni converti : UZDoom-64 lit le fichier au lancement, comme Kex. Son
+du dépôt. Rien n'en est copié ni converti : UCZDoom lit le fichier au lancement, comme Kex. Son
 readme interdit de porter ou convertir ses cartes vers un autre moteur ; il faudra demander l'avis de
 son auteur avant toute annonce publique.
 
@@ -254,7 +254,7 @@ copient dans le `Doom64.kpf` et le `BNet.kpf` du jeu (avec 7-Zip, copie `.bak` a
 - **129 731 lignes absentes du BLOCKMAP** (un constructeur de nœuds spécial les retire pour que les
   monstres passent les escaliers ; IWAD : aucune) et **70 469 sidedefs partagées** (IWAD : aucune).
 
-**Ce que cela demande à UZDoom-64** :
+**Ce que cela demande à UCZDoom** :
 | Point | Étape |
 |---|---|
 | Cartes à plat, `levelnum = 08` | 2.7 (fait) |
@@ -270,7 +270,7 @@ copient dans le `Doom64.kpf` et le `BNet.kpf` du jeu (avec 7-Zip, copie `.bak` a
 
 **Statut** (règle du projet, rappelée par l'utilisateur le 06/12/2026) : le moteur Kex est **la**
 référence. Ces mods ne sont **ni des références ni des sources** : ce sont des tests de
-compatibilité, que UZDoom-64 doit continuer à faire tourner comme UZDoom officiel. Copies de
+compatibilité, que UCZDoom doit continuer à faire tourner comme UZDoom officiel. Copies de
 l'utilisateur, hors dépôt, analysées en lecture seule (fichiers ouverts en mémoire, rien
 d'exécuté, rien de copié).
 
@@ -304,13 +304,13 @@ d'exécuté, rien de copié).
 - Un pk3 : 318 classes, presque toutes `D64UE_…`, plus **`Doom64ArmorBonus`** ; il référence aussi
   `Doom64StatusScreen` dans son MAPINFO. Pas de licence trouvée.
 
-**Collisions trouvées avec UZDoom-64, et corrections** (étape « Compatibilité avec les mods
+**Collisions trouvées avec UCZDoom, et corrections** (étape « Compatibilité avec les mods
 UZDoom »)
 
 | Collision | Cause | Correction |
 |---|---|---|
 | DOOM 64 CE ne démarrait plus | notre entrée iwadinfo s'appelait « DOOM 64 » comme l'IWADINFO de l'ipk3 ; UZDoom garde alors l'entrée du moteur (`d_iwad.cpp`, `CheckIWADInfo`) : l'ipk3 devenait notre Doom 64 Kex (kpf et DLS exigés, `Required` perdu) | entrée renommée « DOOM 64 (Kex) » |
-| Unseen Evil ne démarrait plus | sa classe `Doom64ArmorBonus` existait déjà dans `uzdoom.pk3` (étape 3.7a) : erreur fatale « Class name … already exists » | les classes Doom 64 ne sont compilées qu'en mode Doom 64 (`filter/doom64/zscript.zs`) ; ce qui sert à tous les jeux est dans `doom64shared.zs` |
+| Unseen Evil ne démarrait plus | sa classe `Doom64ArmorBonus` existait déjà dans `uczdoom.pk3` (étape 3.7a) : erreur fatale « Class name … already exists » | les classes Doom 64 ne sont compilées qu'en mode Doom 64 (`filter/doom64/zscript.zs`) ; ce qui sert à tous les jeux est dans `doom64shared.zs` |
 
 - Aucune autre collision : cvars, commandes, drapeaux `D64PHYSICS` / `D64LATECALL`, fonctions natives.
 - À éviter pour la suite : `Doom64StatusScreen` (Unseen Evil). Un script privé compare nos noms

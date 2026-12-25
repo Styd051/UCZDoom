@@ -52,7 +52,7 @@ enum
 	CLAMP_NOFILTER_Y,
 	CLAMP_NOFILTER_XY,
 	CLAMP_CAMTEX,
-	// [UZDoom-64] Always filtered smoothly (bilinear, no mipmap), whatever gl_texture_filter says:
+	// [UCZDoom] Always filtered smoothly (bilinear, no mipmap), whatever gl_texture_filter says:
 	// the sky pictures of DOOM 64, which the Kex engine always draws filtered.
 	CLAMP_LINEAR,
 	CLAMP_LINEAR_X,
@@ -118,10 +118,10 @@ enum texflags
 	TEXF_Detailmap = 0x20000,
 	TEXF_Glowmap = 0x40000,
 	TEXF_ClampY = 0x80000,
-	TEXF_MirrorS = 0x100000,	// [UZDoom-64] every other horizontal repeat is flipped (DOOM 64 HMIRROR)
-	TEXF_MirrorT = 0x200000,	// [UZDoom-64] every other vertical repeat is flipped (DOOM 64 VMIRROR)
-	TEXF_D64Nightmare = 0x400000,	// [UZDoom-64] DOOM 64 nightmare thing: green silhouette (Kex engine palette 16)
-	TEXF_D64Filter = 0x800000,	// [UZDoom-64] DOOM 64 world: 3-point filter of the N64 (Kex engine r_filtering)
+	TEXF_MirrorS = 0x100000,	// [UCZDoom] every other horizontal repeat is flipped (DOOM 64 HMIRROR)
+	TEXF_MirrorT = 0x200000,	// [UCZDoom] every other vertical repeat is flipped (DOOM 64 VMIRROR)
+	TEXF_D64Nightmare = 0x400000,	// [UCZDoom] DOOM 64 nightmare thing: green silhouette (Kex engine palette 16)
+	TEXF_D64Filter = 0x800000,	// [UCZDoom] DOOM 64 world: 3-point filter of the N64 (Kex engine r_filtering)
 };
 
 class FBitmap;

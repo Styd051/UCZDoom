@@ -85,7 +85,7 @@ void InitDoomFonts()
 		OriginalSmallFont = new FFont("OriginalSmallFont", "STCFN%.3d", "defsmallfont", HU_FONTSTART, HU_FONTSIZE, HU_FONTSTART, -1, -1, false, true, true);
 	}
 
-	// [UZDoom-64] DOOM 64 has its own images of the characters. A mod's font still comes first.
+	// [UCZDoom] DOOM 64 has its own images of the characters. A mod's font still comes first.
 	if (gameinfo.flags & GI_DOOM64)
 	{
 		if (auto font = D64_CreateSmallFont(SmallFont ? "OriginalSmallFont" : "SmallFont", ConFont))
@@ -114,7 +114,7 @@ void InitDoomFonts()
 		}
 	}
 
-	// [UZDoom-64] DOOM 64, as for the small font.
+	// [UCZDoom] DOOM 64, as for the small font.
 	FFont *doom64BigFont = nullptr;
 	if (gameinfo.flags & GI_DOOM64)
 	{

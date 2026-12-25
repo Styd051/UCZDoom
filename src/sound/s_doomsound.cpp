@@ -214,7 +214,7 @@ void S_Init()
 	}
 	else if (gameinfo.flags & GI_DOOM64)
 	{
-		D64_MakeSoundCurve(curve);	// [UZDoom-64] DOOM 64 has one too, built from the Kex engine's formula.
+		D64_MakeSoundCurve(curve);	// [UCZDoom] DOOM 64 has one too, built from the Kex engine's formula.
 	}
 	soundEngine->Init(curve);
 }
@@ -1177,7 +1177,7 @@ bool DoomSoundEngine::ValidatePosVel(int sourcetype, const void* source, const F
 	const bool valid = Validate(pos, POSITION_LIMIT, "position", actor);
 
 	// The maximum velocity is enough to travel through entire map in one tic
-	const float VELOCITY_LIMIT = 2 * POSITION_LIMIT * TICRATE;	// [UZDoom-64] not static: follows the tic rate
+	const float VELOCITY_LIMIT = 2 * POSITION_LIMIT * TICRATE;	// [UCZDoom] not static: follows the tic rate
 	return Validate(vel, VELOCITY_LIMIT, "velocity", actor) && valid;
 }
 

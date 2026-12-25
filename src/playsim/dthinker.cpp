@@ -807,7 +807,7 @@ void FThinkerList::OnLoad()
 //
 // D64_IsStopped
 //
-// [UZDoom-64] True if "Freeze Playloop" of DOOM 64 stops this thinker: only the
+// [UCZDoom] True if "Freeze Playloop" of DOOM 64 stops this thinker: only the
 // players go on, with what they carry.
 //
 //==========================================================================
@@ -864,7 +864,7 @@ int FThinkerList::TickThinkers(FThinkerList *dest, int& counter)
 		if (!(node->ObjectFlags & OF_EuthanizeMe))
 		{ // Only tick thinkers not scheduled for destruction
 			++counter;
-			if (!D64_IsStopped(node)) node->CallTick();	// [UZDoom-64]
+			if (!D64_IsStopped(node)) node->CallTick();	// [UCZDoom]
 			node->ObjectFlags &= ~OF_JustSpawned;
 		}
 		node = NextToThink;
@@ -913,7 +913,7 @@ int FThinkerList::ProfileThinkers(FThinkerList *dest, int& counter, TMap<FName, 
 			auto &prof = profiles[node->GetClass()->TypeName];
 			prof.numcalls++;
 			prof.timer.Clock();
-			if (!D64_IsStopped(node)) node->CallTick();	// [UZDoom-64]
+			if (!D64_IsStopped(node)) node->CallTick();	// [UCZDoom]
 			prof.timer.Unclock();
 			node->ObjectFlags &= ~OF_JustSpawned;
 		}

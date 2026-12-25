@@ -110,7 +110,7 @@ void P_RunClientSideLogic()
 //
 // P_ConsolePauses
 //
-// [UZDoom-64] True if the console is open and pauses the game. That of the
+// [UCZDoom] True if the console is open and pauses the game. That of the
 // Kex engine does not: with DOOM 64, only if asked for.
 //
 //==========================================================================
@@ -138,7 +138,7 @@ bool P_CheckTickerPaused ()
 	if ( !netgame
 		 && gamestate != GS_TITLELEVEL
 		 && ((menuactive != MENU_Off && menuactive != MENU_OnNoPause && menuactive != MENU_GameplayMenu) ||
-			 P_ConsolePauses())	// [UZDoom-64]
+			 P_ConsolePauses())	// [UCZDoom]
 		 && !demoplayback
 		 && !demorecording
 		 && players[consoleplayer].viewz != NO_VALUE
@@ -284,20 +284,20 @@ void P_Ticker (void)
 		// [ZZ] call the WorldTick hook
 		Level->localEventManager->WorldTick();
 		Level->Tick();			// [RH] let the level tick
-		const bool d64frozen = !!(Level->isFrozen() & FLevelLocals::FROZEN_D64);	// [UZDoom-64]
-		if (!d64frozen) D64_UpdateSight(Level);	// [UZDoom-64] vision of the DOOM 64 monsters, before anything moves
+		const bool d64frozen = !!(Level->isFrozen() & FLevelLocals::FROZEN_D64);	// [UCZDoom]
+		if (!d64frozen) D64_UpdateSight(Level);	// [UCZDoom] vision of the DOOM 64 monsters, before anything moves
 		Level->Thinkers.RunThinkers(Level);
-		D64_RunLateCalls(Level);	// [UZDoom-64] actions of the DOOM 64 things, once all have moved
-		if (!d64frozen) D64_RunMacros(Level);	// [UZDoom-64] then the DOOM 64 macros
-		D64_RefreshColors(Level);	// [UZDoom-64] and the colours, if the light table changed
-		D64_SkyTicker(Level);		// [UZDoom-64] and the effects of the DOOM 64 sky
+		D64_RunLateCalls(Level);	// [UCZDoom] actions of the DOOM 64 things, once all have moved
+		if (!d64frozen) D64_RunMacros(Level);	// [UCZDoom] then the DOOM 64 macros
+		D64_RefreshColors(Level);	// [UCZDoom] and the colours, if the light table changed
+		D64_SkyTicker(Level);		// [UCZDoom] and the effects of the DOOM 64 sky
 
 		//if added by MC: Freeze mode.
 		if (!Level->isFrozen())
 		{
 			P_UpdateSpecials(Level);
-			D64_UpdateLiquids(Level);	// [UZDoom-64] the DOOM 64 liquid floors
-			if (Level == primaryLevel) TexAnim.TickDoom64Animations(Level->maptime);	// [UZDoom-64] and texture animations
+			D64_UpdateLiquids(Level);	// [UCZDoom] the DOOM 64 liquid floors
+			if (Level == primaryLevel) TexAnim.TickDoom64Animations(Level->maptime);	// [UCZDoom] and texture animations
 		}
 
 		// for par times

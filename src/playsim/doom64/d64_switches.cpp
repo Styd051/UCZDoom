@@ -1,7 +1,7 @@
 /*
 ** d64_switches.cpp
 **
-** [UZDoom-64] DOOM 64 switches.
+** [UCZDoom] DOOM 64 switches.
 **
 ** In DOOM 64, the flags of a line say which texture of its front side is a
 ** switch: SWITCHX02 the upper one, SWITCHX04 the lower one, both the middle
@@ -16,7 +16,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

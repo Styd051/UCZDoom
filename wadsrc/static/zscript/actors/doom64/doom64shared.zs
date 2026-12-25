@@ -1,12 +1,12 @@
 /*
 ** doom64shared.zs
 **
-** [UZDoom-64] The DOOM 64 actions, thrust and screen flashes, available in
+** [UCZDoom] The DOOM 64 actions, thrust and screen flashes, available in
 ** every game.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

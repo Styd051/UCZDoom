@@ -1,11 +1,11 @@
 /*
 ** hw_d64sky.h
 **
-** [UZDoom-64] The sky of a DOOM 64 map, drawn as the Kex engine does.
+** [UCZDoom] The sky of a DOOM 64 map, drawn as the Kex engine does.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

@@ -129,7 +129,7 @@ void VkSamplerManager::CreateHWSamplers()
 			.Create(fb->device.get());
 	}
 
-	// [UZDoom-64] Always filtered smoothly, without mipmap (DOOM 64 skies).
+	// [UCZDoom] Always filtered smoothly, without mipmap (DOOM 64 skies).
 	for (int i = CLAMP_LINEAR; i <= CLAMP_LINEAR_XY; i++)
 	{
 		mSamplers[i] = SamplerBuilder()

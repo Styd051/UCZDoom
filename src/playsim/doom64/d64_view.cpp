@@ -1,7 +1,7 @@
 /*
 ** d64_view.cpp
 **
-** [UZDoom-64] DOOM 64 effects on the view: the quake of line special 225 and
+** [UCZDoom] DOOM 64 effects on the view: the quake of line special 225 and
 ** the cameras of specials 200, 201 and 243.
 **
 ** Behaviour of the Kex engine (P_UseSpecialLine 14017a910; quake: thinker
@@ -16,7 +16,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

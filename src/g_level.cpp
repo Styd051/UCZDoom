@@ -267,7 +267,7 @@ void G_DeferedInitNew (const char *mapname, int newskill)
 
 void G_DeferedInitNew (FNewGameStartup *gs)
 {
-	D64_ForgetPassword();	// [UZDoom-64]
+	D64_ForgetPassword();	// [UCZDoom]
 	if (gs->hasPlayerClass) playerclass = gs->PlayerClass.GetChars();
 	d_mapname = AllEpisodes[gs->Episode].mEpisodeMap;
 	d_skill = gs->Skill;
@@ -508,8 +508,8 @@ void G_NewInit ()
 
 void G_DoNewGame (void)
 {
-	const bool d64fade = D64_TakeWarpFade();	// [UZDoom-64]
-	D64_LeaveScreen(gamestate == GS_LEVEL && !D64_PasswordStarts() && !d64fade);	// [UZDoom-64] DOOM 64 transition, while the players still exist
+	const bool d64fade = D64_TakeWarpFade();	// [UCZDoom]
+	D64_LeaveScreen(gamestate == GS_LEVEL && !D64_PasswordStarts() && !d64fade);	// [UCZDoom] DOOM 64 transition, while the players still exist
 	G_NewInit ();
 	playeringame[consoleplayer] = 1;
 	if (d_skill != -1)
@@ -570,7 +570,7 @@ void G_InitNew (const char *mapname, bool bTitleLevel)
 	bool wantFast;
 	unsigned int i;
 
-	if (!savegamerestore) D64_LeaveScreen(gamestate == GS_LEVEL);	// [UZDoom-64] DOOM 64 transition
+	if (!savegamerestore) D64_LeaveScreen(gamestate == GS_LEVEL);	// [UCZDoom] DOOM 64 transition
 
 	// did we have any level before?
 	if (primaryLevel->info != nullptr)
@@ -716,7 +716,7 @@ bool FLevelLocals::ShouldDoIntermission(cluster_info_t* nextcluster, cluster_inf
 	if ((sv_alwaystally == 0) && (flags & LEVEL_NOINTERMISSION))
 		return false;
 
-	// [UZDoom-64] No statistics before a cluster with 'nointermission' (Kex engine 14017f330).
+	// [UCZDoom] No statistics before a cluster with 'nointermission' (Kex engine 14017f330).
 	if ((sv_alwaystally == 0) && (gameinfo.flags & GI_DOOM64) && nextcluster != nullptr && nextcluster->d64.NoIntermission)
 		return false;
 
@@ -1094,7 +1094,7 @@ void RunIntermission(level_info_t* fromMap, level_info_t* toMap, DIntermissionCo
 	}
 	VMValue val[3] = { cutscene.runner, intermissionScreen, statusScreen };
 	VMCall(func, val, 3, nullptr, 0);
-	D64_AppendStory(cutscene.runner, statusScreen != nullptr);	// [UZDoom-64]
+	D64_AppendStory(cutscene.runner, statusScreen != nullptr);	// [UCZDoom]
 
 	if (toMap)
 	{
@@ -1132,7 +1132,7 @@ void G_DoCompleted (void)
 		return;
 	}
 
-	D64_LeaveScreen(true, true);	// [UZDoom-64] DOOM 64 transition, of the automap if it is open
+	D64_LeaveScreen(true, true);	// [UCZDoom] DOOM 64 transition, of the automap if it is open
 	D64_EndMapCheats(primaryLevel);
 
 	if (automapactive)
@@ -1160,7 +1160,7 @@ void G_DoCompleted (void)
 		statusScreen = WI_Start (&staticWmInfo);
 	}
 	bool endgame = strncmp(nextlevel.GetChars(), "enDSeQ", 6) == 0;
-	if (!D64_FindStory(primaryLevel, nextlevel.GetChars()))	// [UZDoom-64] the texts and the end of DOOM 64
+	if (!D64_FindStory(primaryLevel, nextlevel.GetChars()))	// [UCZDoom] the texts and the end of DOOM 64
 		intermissionScreen = primaryLevel->CreateIntermission();
 	auto nextinfo = !playinter || endgame? nullptr : FindLevelInfo(nextlevel.GetChars(), false);
 	RunIntermission(primaryLevel->info, nextinfo, intermissionScreen, statusScreen, endgame, [=](bool)
@@ -1544,7 +1544,7 @@ void FLevelLocals::DoLoadLevel(const FString &nextmapname, int position, bool au
 		}
 	}
 
-	D64_StartMapCheats(this);	// [UZDoom-64] MAPINFO "forcegodmode" and "clearcheats"
+	D64_StartMapCheats(this);	// [UCZDoom] MAPINFO "forcegodmode" and "clearcheats"
 
 	if (FromSnapshot)
 	{
@@ -1553,7 +1553,7 @@ void FLevelLocals::DoLoadLevel(const FString &nextmapname, int position, bool au
 	}
 	else if (!savegamerestore)
 	{
-		D64_StartMap(this);	// [UZDoom-64] DOOM 64: the line tagged 999
+		D64_StartMap(this);	// [UCZDoom] DOOM 64: the line tagged 999
 	}
 
 	StatusBar->AttachToPlayer (&players[consoleplayer]);
@@ -1626,7 +1626,7 @@ void G_DoMapWarp()
 
 void G_DoWorldDone (void)
 {
-	D64_LeaveScreen(false);	// [UZDoom-64] DOOM 64 transition from the statistics
+	D64_LeaveScreen(false);	// [UCZDoom] DOOM 64 transition from the statistics
 	Net_ResetCommands(true);
 	gamestate = GS_LEVEL;
 	if (nextlevel.IsEmpty())
@@ -1957,7 +1957,7 @@ void FLevelLocals::Init()
 	P_InitParticles(this);
 	P_ClearParticles(this);
 
-	gravity = sv_gravity;	// [UZDoom-64] per-tic physics: not rescaled with the tic rate
+	gravity = sv_gravity;	// [UCZDoom] per-tic physics: not rescaled with the tic rate
 	aircontrol = sv_aircontrol;
 	AirControlChanged();
 	teamdamage = ::teamdamage;

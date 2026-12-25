@@ -1,12 +1,12 @@
 /*
 ** d64_mobj.h
 **
-** [UZDoom-64] DOOM 64 things: state timing ("latecall", flag D64LATECALL) and
+** [UCZDoom] DOOM 64 things: state timing ("latecall", flag D64LATECALL) and
 ** stuck map things.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

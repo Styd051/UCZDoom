@@ -1,11 +1,11 @@
 /*
 ** d64_menus.h
 **
-** [UZDoom-64] Which menus DOOM 64 opens.
+** [UCZDoom] Which menus DOOM 64 opens.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

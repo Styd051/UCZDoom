@@ -876,7 +876,7 @@ class Inventory : Actor
 				give.ClearCounters();
 		}
 
-		// [UZDoom-64] DOOM 64 trigger on touch (D64TRIGTOUCH, map option 0x40): its thing id, read
+		// [UCZDoom] DOOM 64 trigger on touch (D64TRIGTOUCH, map option 0x40): its thing id, read
 		// before the pickup (an item kept in the inventory loses it).
 		int d64triggertid = bD64TRIGTOUCH ? tid : 0;
 
@@ -907,7 +907,7 @@ class Inventory : Actor
 				give.PlayPickupSound (player.mo);
 				if (!bNoScreenFlash && player.playerstate != PST_DEAD)
 				{
-					// [UZDoom-64] DOOM 64 adds 4 for each pickup (Kex engine 14015de30).
+					// [UCZDoom] DOOM 64 adds 4 for each pickup (Kex engine 14015de30).
 					if (player.mo && player.mo.bD64PHYSICS) player.bonuscount += 4;
 					else player.bonuscount = BONUSADD;
 				}
@@ -921,7 +921,7 @@ class Inventory : Actor
 		// [RH] Execute an attached special (if any)
 		DoPickupSpecial (toucher);
 
-		// [UZDoom-64] DOOM 64 trigger on touch (Kex engine 14015de30): the line whose tag is the thing id.
+		// [UCZDoom] DOOM 64 trigger on touch (Kex engine 14015de30): the line whose tag is the thing id.
 		if (d64triggertid != 0) D64TouchTrigger(d64triggertid, toucher);
 
 		if (bCountItem)
@@ -936,7 +936,7 @@ class Inventory : Actor
 		if (bCountSecret)
 		{
 			Actor ac = player != NULL? Actor(player.mo) : toucher;
-			// [UZDoom-64] DOOM 64 has its own message, without a sound (Kex engine 14015de30).
+			// [UCZDoom] DOOM 64 has its own message, without a sound (Kex engine 14015de30).
 			ac.GiveSecret(!ac.bD64PHYSICS, !ac.bD64PHYSICS);
 			if (ac.bD64PHYSICS && localview && cl_showsecretmessage)
 			{

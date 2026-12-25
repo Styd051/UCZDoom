@@ -1,7 +1,7 @@
 # Notes de comportement — DOOM 64 Kex (Nightdive, 2020)
 
 Ces notes décrivent le **comportement** de l'exécutable Kex, observé par rétro-ingénierie, pour
-que UZDoom-64 le reproduise fidèlement. Elles ne contiennent **aucun code** de l'exécutable (code
+que UCZDoom le reproduise fidèlement. Elles ne contiennent **aucun code** de l'exécutable (code
 propriétaire) : seulement des faits, des valeurs et des adresses permettant de les revérifier.
 
 ## Exécutable analysé
@@ -125,7 +125,7 @@ défaut** ; sa description indique qu'à 0 le filtrage « au plus proche » est 
 **Par défaut, Kex dessine donc le monde avec le filtre 3 points.** Les sources de ces shaders, sous
 GPL v2+, sont décrites dans [kex-shaders.md](kex-shaders.md). Le rappel de `r_filtering`,
 `140187f30`, choisit le shader ; l'arme est toujours dessinée sans filtre (`140191d20`). Vérifié et
-porté à l'étape 5.5 (section « Étape 5.5 dans UZDoom-64 »).
+porté à l'étape 5.5 (section « Étape 5.5 dans UCZDoom »).
 
 ### 8. Textures : liste, mods, décodage, animations
 
@@ -181,7 +181,7 @@ porté à l'étape 5.5 (section « Étape 5.5 dans UZDoom-64 »).
 - **MAPINFO** (`1401565c0`) : un nombre en `0x…` est lu par `strtol` (hexadécimal), tout autre par
   `atoi` (décimal). Le découpeur de mots (voir « SKYDEFS ») coupe `levelnum = 08` en `0` et `8` :
   Kex lit 0 et saute le 8. Sans effet trouvé, car il cherche les cartes par leur nom, `MAP%02d`
-  (`140157a90`, `140157bb0`) ; UZDoom-64 lit 8 (UZDoom y voyait un nombre octal invalide).
+  (`140157a90`, `140157bb0`) ; UCZDoom lit 8 (UZDoom y voyait un nombre octal invalide).
 - **Archives `.kpf`** (`kpf.cpp`, `1400601e0`) : zip chargés par `-file` (ou tout paramètre qui
   contient `.kpf`) et tous ceux du dossier `mods/` ; fichiers lus par chemin :
   `localization/loc_*.txt`, `gfx/*.png`, `progs/` (shaders)…
@@ -208,7 +208,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   son `switch1` ; pas de second bouton pour une ligne qui en a déjà un. Quand un bouton revient,
   Kex efface aussi les entrées suivantes de sa liste de boutons (taille du `memset` : toute la
   liste), si bien qu'un autre interrupteur pressé dans les 15 tics peut rester enclenché ; RE
-  n'efface que l'entrée qui revient. UZDoom-64 suit RE sur ce point.
+  n'efface que l'entrée qui revient. UCZDoom suit RE sur ce point.
 - **Plaques d'interrupteur** (`1401854a0`, trois appels de `140184e10`) : mêmes règles que
   `R_WallPrep` / `R_RenderSwitch` de RE (position par `flags & 0x18000`, texture prise dans une
   case inutilisée du côté, hauteur avec le décalage Y du côté) ; `140184e10` dessine un carré de
@@ -265,7 +265,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   valeur finale : la lumière reste au dernier pas (+ 98 avec le réglage par défaut, 1,3 % plus
   sombre) jusqu'au prochain changement de luminosité (`14017f4c0`) ou de l'amplificateur.
   RE (`T_FadeInBrightness`) applique la valeur finale ; Doom64EX (`p_lights.cc`) et DZDoom
-  (`p_tick.cpp`, `p_lights.cpp`) s'arrêtent comme Kex. UZDoom-64 suit Kex (choix de
+  (`p_tick.cpp`, `p_lights.cpp`) s'arrêtent comme Kex. UCZDoom suit Kex (choix de
   l'utilisateur).
 - Reprise d'une sauvegarde : Kex ne refait ni le fondu ni la ligne 999 ; Doom64EX refait les deux
   (`P_Start` après `G_DoLoadGame`) ; DZDoom refait le fondu (compteur remis à 0 par
@@ -274,7 +274,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
 
 ## Sons (étape 2.5f)
 
-- Moteur audio : **FMOD** (`s_seq.cpp`), propriétaire ; UZDoom-64 utilise OpenAL Soft, libsndfile
+- Moteur audio : **FMOD** (`s_seq.cpp`), propriétaire ; UCZDoom utilise OpenAL Soft, libsndfile
   (décodage des WAV) et ZMusic. Les 93 lumps entre `DS_START` et `DS_END` sont des WAV PCM 16 bits
   mono à 22 050 Hz (`NOSOUND` : vide, 44 100 Hz), blocs `fmt ` et `data` seulement.
 - **Numérotation** : `140194a50` joue le son n depuis le lump d'indice « `DS_START` + 1 + n »
@@ -364,7 +364,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   `row/h + (sol arrière − z)/h`, basse `DONTPEGBOTTOM` `row/h + (plafond avant − z)/h`. Comparée à
   UZDoom (`DoTexture`, `DoMidTexture`) : mêmes valeurs, sauf la haute `DONTPEGTOP` (UZDoom − 1) et
   la basse `DONTPEGBOTTOM` (UZDoom + 1), sans effet hors miroir vertical. Pour retrouver la même
-  parité en miroir vertical, UZDoom-64 ajoute une hauteur de texture aux sections qu'UZDoom place
+  parité en miroir vertical, UCZDoom ajoute une hauteur de texture aux sections qu'UZDoom place
   « depuis le bas » (`peg` : haute sans `DONTPEGTOP`, milieu à une face et basse avec
   `DONTPEGBOTTOM`) et au milieu à deux faces avec `DONTPEGBOTTOM` (étape 2.6b). Il faut aussi que la
   réduction des coordonnées d'UZDoom garde cette parité, ce que la 2.6b n'avait pas vu : voir
@@ -373,7 +373,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   décalée en X du compteur des liquides (`DAT_1406690d4`, + 0,5 par tic, repli à 64), puis la
   texture suivante (+ 1) à l'alpha 160 / 255, décalée en Y du même compteur en sens inverse ; avec
   `0x800`, les décalages du secteur s'ajoutent. RE : couches inversées (texture + 1 opaque, puis la
-  texture du sol à l'alpha 160). Fait à l'étape 5.3 (voir « Étape 5.3 dans UZDoom-64 »).
+  texture du sol à l'alpha 160). Fait à l'étape 5.3 (voir « Étape 5.3 dans UCZDoom »).
 
 ## Luminosité (étape 2.4)
 
@@ -470,7 +470,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
 - **Doom64EX** : actions jouées dans `P_SetMobjState` avec la boucle de Doom ; `mobjfunc` ne sert
   qu'au missile qui touche et aux suppressions, appelé juste après la réflexion de l'objet ; joueur
   en premier. **DZDoom** : machine à états de GZDoom, pas de « latecall ».
-- **UZDoom-64** (3.4) :
+- **UCZDoom** (3.4) :
   - drapeau `D64LATECALL` ;
   - `AActor::SetState` sans boucle sur les états à 0 tic, qui annule l'attente ;
   - `AActor::Tick` → `D64_AdvanceState` ;
@@ -584,7 +584,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   ± 16, appliquée à tous les objets. **DZDoom** : règle de GZDoom 1.9.1 sans changement (dégâts
   × 12,5 × recul de l'arme / 100 / masse, au plus 32, chute en avant seulement sous 10 et pour un
   objet qui tombe).
-- UZDoom-64 (`D64ApplyKickback`, `doom64shared.zs`) : règle de Kex pour les objets `D64PHYSICS`. Le
+- UCZDoom (`D64ApplyKickback`, `doom64shared.zs`) : règle de Kex pour les objets `D64PHYSICS`. Le
   « recul » de l'arme d'UZDoom (`Weapon.Kickback`, 100 par défaut, 0 pour la tronçonneuse) est
   gardé comme facteur. Écarts : pas de débordement (UZDoom n'applique aucune poussée au
   télé-écrasement) ; angle en virgule flottante au lieu de la table de 8 192 angles.
@@ -701,7 +701,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
 - Données : aucun objet nightmare dans les 40 cartes de `DOOM64.WAD` ; 250 dans DOOM64RR (dont 62
   lanceurs de fléchettes, 61 Demons, 50 bonus de santé, 5 Mother Demons), une partie en attente du
   special 224 (`0x20`) : il devra leur garder l'option (phase 4).
-- **UZDoom-64** (étape 3.12b) : la même formule dans le shader (`getTexel`, bit `TEXF_D64Nightmare`,
+- **UCZDoom** (étape 3.12b) : la même formule dans le shader (`getTexel`, bit `TEXF_D64Nightmare`,
   OpenGL / Vulkan / GLES), sur le texel lu, avant la couleur du secteur : `(0, v, 0,13333 v)`, opacité
   `v × alpha de l'image` (l'alpha de l'image écarte seulement la couleur transparente, noire de toute
   façon). Le sprite passe par la passe translucide (mélange), comme tous les sprites de Kex. Écarts :
@@ -853,7 +853,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   origine ; il refuse seulement une 6e copie démarrée au même tic, ou un son qui occupe déjà la
   moitié des canaux. La mitrailleuse (son 1 de 22 tics, un tir toutes les 3 tics) superpose donc ses
   tirs. Volumes (`1403ec9f0`) : sons 1 et 2 : 0,557 ; 56 : 1 ; 57 et 58 : 0,707.
-- **UZDoom-64** (étape 3.13b) : `A_D64FireShotgun`, `A_D64FireShotgun2`, `A_D64FireCGun` (fonctions
+- **UCZDoom** (étape 3.13b) : `A_D64FireShotgun`, `A_D64FireShotgun2`, `A_D64FireCGun` (fonctions
   de `Weapon`), recul par `PlayerPawn.D64SetRecoilPitch` (gardé par `Doom64Player`) ; `A_CheckReload`
   d'UZDoom ; sons de chargement par `A_StartSound` ; sons des armes avec `CHANF_OVERLAP` ;
   `A_D64SetFlash` retire le premier tic de l'éclair ; super fusil `MinSelectionAmmo1 3`. Écarts :
@@ -910,7 +910,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
 - **Objets** (table `1403e9540`) : type 26, boule de plasma `PLSS` A / B 3 en pleine lumière, mort C 2
   (opacité × 3/4, `14015ca30`), D à H 2 ; rayon 13, taille 8, vitesse 40, dégâts 5 ; type 25 = la
   roquette (vitesse 30, dégâts 20, fumée, explosion de rayon 128) ; type 27 = boule du BFG (3.14b).
-- **UZDoom-64** (étape 3.14a) : natif `D64SpawnPlayerMissile` (hauteur et avance en paramètres),
+- **UCZDoom** (étape 3.14a) : natif `D64SpawnPlayerMissile` (hauteur et avance en paramètres),
   `D64_AimLineAttack` avec la hauteur de départ et la fraction de la ligne qui l'arrête,
   `D64PlasmaAnimPic` (compteur du jeu) ; `A_D64FireMissile`, `A_D64FirePlasma`, `A_D64PlasmaAnimate` ;
   bourdonnement sur un canal à part, coupé par `Doom64Weapon.PlayUpSound` (et à la renaissance) ;
@@ -947,7 +947,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   couleur (0, `bfgcount`, 0) ; `bfgcount` − 6 par tic, vivant (`1401806e0`) ou mort (`140180510`),
   borné à 0 (RE `p_user.c` aussi).
 - **`P_CheckAmmo`** : le BFG n'est choisi seul qu'avec plus de 40 cellules.
-- **UZDoom-64** (étape 3.14b) : `A_D64FireBFG` (`Weapon`), `A_D64BFGFlash` et natif `A_D64BFGSpray`
+- **UCZDoom** (étape 3.14b) : `A_D64FireBFG` (`Weapon`), `A_D64BFGFlash` et natif `A_D64BFGSpray`
   (`Actor`), compteur par `PlayerPawn.D64SetBFGCount` / `D64GetBFGCount` (gardé par `Doom64Player`,
   lu par `D64FlashColor`) ; `Doom64BFG9000` (`MinSelectionAmmo1 41`), `Doom64BFGBall`,
   `Doom64BFGExtra` ; type de dégâts `BFGSplash` d'UZDoom pour les rayons (messages de mort).
@@ -999,7 +999,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   au centre, sans texture ; Doom64EX : `BOLT` à plat, de − 2 à 0, teinte rouge.
 - **Objets** : type 24, invisible sans laser, rayon 20, taille 16 ; type 28 (`LASS` A / B 3 en pleine
   lumière), rayon 8, taille 8.
-- **UZDoom-64** (étape 3.14c) : natif `D64FireLaser` (un laser), mode laser de `D64_LineAttack`,
+- **UCZDoom** (étape 3.14c) : natif `D64FireLaser` (un laser), mode laser de `D64_LineAttack`,
   `d64_laser.cpp` (réflexion `DDoom64Laser`, découpe par les nœuds **d'UZDoom**, qui reconstruit
   ceux des cartes : les coupes ne sont pas celles de Kex), drapeau `D64RENDERLASER` dessiné par
   `HWSprite` ; `A_D64FireLaser` (`Weapon`) ; `Doom64Unmaker` (son coût `AmmoUse1` et son seuil
@@ -1089,9 +1089,9 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   - sans l'artefact : message `$p_need_artifact`, sans son ; rend « échec » ;
   - avec lui : cherche la première ligne de tag = tag + 1 et la passe à `14017a910` avec le joueur
     (special, bascule d'interrupteur, effacement) ;
-  - aucune ligne trouvée : Kex passe la ligne d'indice −1 (lecture hors du tableau) ; UZDoom-64
+  - aucune ligne trouvée : Kex passe la ligne d'indice −1 (lecture hors du tableau) ; UCZDoom
     rend « échec » ;
-  - activé par un monstre (drapeau `0x1000`) : Kex lirait un joueur nul ; UZDoom-64 ne fait rien.
+  - activé par un monstre (drapeau `0x1000`) : Kex lirait un joueur nul ; UCZDoom ne fait rien.
 - **RE** : artefacts refusés si déjà possédés, message selon le nombre d'artefacts, son du bonus de
   pouvoir ; 90-92 ne testent que le premier artefact (`(artifacts & 1) << n`) et jouent « oof ».
   **Doom64EX** : message par type, refus seulement en réseau, bon artefact testé : Kex suit EX.
@@ -1590,7 +1590,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   - MAP08 et MAP20 : objets 89.
   Tid 0 : 2 objets au toucher (rien) et 4 à la mort (le joueur vivant les bloque). 8 objets visent
   un tid sans ligne.
-- **UZDoom-64** (étape 3.15) :
+- **UCZDoom** (étape 3.15) :
   - drapeaux `D64TRIGTOUCH` / `D64TRIGDEATH`, posés par les options `0x40` / `0x80` ;
   - action `A_D64OnDeathTrigger` ;
   - `D64TouchTrigger`, appelé par `Inventory.Touch` (le tid est lu avant le ramassage : UZDoom
@@ -1665,7 +1665,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
     - séisme `140162330` ;
     - plateforme perpétuelle `140165890` ;
     - secteurs à dégâts `14017dd30` (r < 5).
-- **UZDoom-64** :
+- **UCZDoom** :
   - `d64_random.cpp` : table, `D64_Random` (`P_Random`), `D64_MRandom` (`M_Random`), remise à 0
     dans `P_SetupLevel` ; les index vont dans la sauvegarde (après la carte) ;
   - fonctions ZScript `D64Random` / `D64MRandom` ; commande `d64_random` ;
@@ -1767,7 +1767,7 @@ de chaque fonction sera revérifié à l'étape qui l'utilise.
   ensuite le pointeur de la macro (`mov rcx, [140668308]`) puis l'enregistrement suivant
   (`mov eax, [rcx]`) : avec un pointeur nul, Kex lit l'adresse 0 et devrait planter. Un seul cas
   dans les données : MAP07, macro 24 (ligne 1121), dont le premier enregistrement est un 248.
-  UZDoom-64 arrête simplement la macro.
+  UCZDoom arrête simplement la macro.
 - **File** (`14015a450`) : 4 places en anneau (index & 3), `{activateur, tag}`, remplie par les
   déclencheurs au toucher et à la mort dont la ligne n'a rien fait (3.15) ; une entrée est vidée à
   chaque fin de macro. Pas de test de place : une file pleine écrase la plus ancienne entrée.
@@ -1802,7 +1802,7 @@ de chaque fonction sera revérifié à l'étape qui l'utilise.
 | 250 / 251 | change le signe du premier lot | idem | `!id` (perd le numéro) | ACS | ACS | — |
 | Ligne 999 | début de carte, pas au chargement | début de carte | aussi au chargement d'une sauvegarde | script `ENTER` | script `ENTER` | — |
 
-**UZDoom-64** (étape 4.1) :
+**UCZDoom** (étape 4.1) :
 - `LoadDoom64Macros` (chargeur) lit le lump comme Kex, dans `FLevelLocals::Doom64MacroRecords` et
   `Doom64MacroStarts` ;
 - `DDoom64Macros` (`d64_macros.cpp`) est le moteur de la carte. C'est un thinker, sauvegardé avec
@@ -1924,7 +1924,7 @@ thinker des plateformes `1401656c0`, séparation `14015da70` et son thinker `140
 247 (170), 228 (120), 210 (66), 226 (49), 241 (41), 214 (32, MAP04), 252 (24), 239 (19), 238 (18),
 229 (17), 237 (12), 236 (10), 227 (5), 232 (2).
 
-**UZDoom-64** (étape 4.2) : nouveaux types de `DDoom64Floor` (`floorCustom`,
+**UCZDoom** (étape 4.2) : nouveaux types de `DDoom64Floor` (`floorCustom`,
 `floorCustomToHeight`), `DDoom64Ceiling` (`ceilCustom`, `ceilCrushAndRaiseOnce`,
 `ceilCustomToHeight`), `DDoom64Plat` (`platCustomDownUp`…), nouveau thinker `DDoom64Split` ; seuils
 de son de Kex (`D64_FLOORSILENT`, `D64_CEILSILENT`) à la place de l'ancien seuil commun de 4 096 ;
@@ -1968,7 +1968,7 @@ Doom), `MF_SHADOW` `0x40000000`, `MF_NOINFIGHTING` `0x80000000`.
 - **`P_SpawnMissile`** : la place au départ n'est vérifiée (`140164fe0`, sans avancer) **que si le
   missile a une cible** ; DOOM64-RE la vérifie toujours. Les fléchettes partent donc des niches des
   murs. Les traceurs de MAP02 (lanceurs à 14,1 unités d'un mur en diagonale, boîte de 11) y
-  touchent le mur : ils explosent au départ, dans Kex comme dans UZDoom-64.
+  touchent le mur : ils explosent au départ, dans Kex comme dans UCZDoom.
 - **233** : `reactiontime` de l'activateur = tag.
 - **249** : première destination (type 21) du tid ; pour un joueur, télé-fragmentation à
   l'arrivée (10 000 de dégâts à chaque objet tirable à moins de rayon du joueur + 4 + son rayon,
@@ -1989,7 +1989,7 @@ Doom), `MF_SHADOW` `0x40000000`, `MF_NOINFIGHTING` `0x80000000`.
 Imps, Hell Knights) ; 224 dans 365 enregistrements de macros et sur 72 lignes ; 242 (120 + 4),
 202 (50 + 14), 231 (16 + 13), 233 (10), 249 (4), 94 (2), 93 (0).
 
-**UZDoom-64** (étape 4.3) : `FLevelLocals::Doom64HeldThings` (chargeur), `d64_things.cpp`
+**UCZDoom** (étape 4.3) : `FLevelLocals::Doom64HeldThings` (chargeur), `d64_things.cpp`
 (`D64_SpawnHeldThings`, `D64_FadeOutThings`, `D64_AllowInfighting`, `D64_AlertThings`,
 `D64_FreezeActivator`, `D64_SilentTeleport`, `D64_StartFade`), `D64_SpawnTrapMissile`
 (`d64_enemy.cpp`), `Doom64MobjFade` étendu (drapeaux rendus, total des objets), `Doom64Dart`,
@@ -2053,7 +2053,7 @@ relue dans le code machine), fondu de couleur `140160700` / `140160650`, table L
 17 (229), 202 (17), 204 (5), 205 (9), 206 (8), 208 (25) ; SYNCSPECIALS sur 166 secteurs ; 235 dans 96
 enregistrements de macros (16 cartes), 234 dans 3 (MAP30) ; le special de ligne 17 n'est pas utilisé.
 
-**UZDoom-64** (étape 4.4) : `d64_lights.cpp` (lumière gardée en gris dans les couleurs additives des
+**UCZDoom** (étape 4.4) : `d64_lights.cpp` (lumière gardée en gris dans les couleurs additives des
 secteurs, que le rendu d'UZDoom ajoute déjà au texel ; thinkers `DDoom64LightFlash`,
 `DDoom64FireFlicker`, `DDoom64Strobe`, `DDoom64Glow`, `DDoom64SequenceLight`, `DDoom64CombineLight`,
 `DDoom64LightMorph`) ; special Doom 64 des secteurs dans `Doom64SectorSpecials` ; tags des lumières
@@ -2105,7 +2105,7 @@ secteur `140162740`, couleurs `1401628f0`, `P_AddSectorSpecial` `14017dfb0`.
 | 223 | sol et plafond | idem | idem | textures d'UZDoom | textures d'UZDoom | — |
 | 205-209 | couleur k = `macrointeger` | arguments inversés (`macrointeger` choisit la couleur) | comme Kex | — | — | — |
 
-**UZDoom-64** (étape 4.5a) : `d64_copies.cpp` (`D64_ModifySector`, `D64_ModifySectorColor`) :
+**UCZDoom** (étape 4.5a) : `d64_copies.cpp` (`D64_ModifySector`, `D64_ModifySectorColor`) :
 - 222 et 205-209 changent les numéros de `Doom64SectorLights`, puis demandent le recalcul des
   couleurs à la fin du tic (`Doom64ColorsDirty`), comme les fondus de la 4.4 ;
 - 221 passe par `D64_SetSectorSpecial` et `D64_AddSectorSpecial` (4.4) ;
@@ -2166,7 +2166,7 @@ Fonctions de Kex lues : aiguillage `14017a910` (cas `0xda`, `0xdb`, `0xe6`), cop
 | Murs défilants | liste du début, drapeaux relus | liste du début, drapeaux relus | idem | scrollers de GZDoom | scrollers d'UZDoom | — |
 | Sols défilants | tous les secteurs, à chaque tic | liste du début | — | scrollers de GZDoom | scrollers d'UZDoom | — |
 
-**UZDoom-64** (étape 4.5b) :
+**UCZDoom** (étape 4.5b) :
 - numéros des textures des côtés gardés (`Doom64SideTextures`), textures d'UZDoom refaites par
   `D64_ApplySideTextures` (au chargement, après 218 et 219, au basculement des interrupteurs) ;
 - drapeaux d'UZDoom refaits par `D64_TranslateLineFlags`, puis l'activation par
@@ -2215,7 +2215,7 @@ Fonctions de Kex lues : aiguillage `14017a910` (cas `0xe1`, `0xf0`, `0xfd`, `0xf
 | 240 | toutes les lignes du tag, macro en cours permise | 16 lignes, rien si une macro tourne | liste de lignes | ACS | ACS | — |
 | 253 / 254 | `g_unlockfeatures` ; fondu du fond du ciel, échoue | idem (254 réussit) | idem | — | — | — |
 
-**UZDoom-64** (étape 4.6a) :
+**UCZDoom** (étape 4.6a) :
 - `d64_view.cpp` : thinker `DDoom64Quake`, rangé avec les lumières (`STAT_LIGHT`) pour tourner avant
   les objets comme dans la liste de Kex ; décalages ajoutés à la vue (`R_SetupFrame`) et à l'arme
   (`hw_weapon.cpp`), multipliés par le réglage d'accessibilité `r_quakeintensity` d'UZDoom (1 par
@@ -2260,7 +2260,7 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
 | Tid du joueur | celui de son départ | idem | idem | — | — | — |
 | Arme, flashs | cachés pendant une caméra | arme et HUD cachés | — | — | — | — |
 
-**UZDoom-64** (étape 4.6b) :
+**UCZDoom** (étape 4.6b) :
 - `d64_view.cpp` : `D64_SetAimCamera`, `D64_SetMovingCamera`, thinkers `DDoom64AimCamera` et
   `DDoom64MoveCamera` (angles en BAM, pas en virgule fixe comme Kex), sur la caméra du joueur
   d'UZDoom (`player_t::camera`), qui cache déjà l'arme et entend les sons depuis la caméra ;
@@ -2308,7 +2308,7 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
 | Sang d'écrasement | 4 tirages de Kex | idem | idem | GZDoom | UZDoom | — |
 | Cadavre écrasé | état 498 (`A027`), son 23 | idem | — | GZDoom | UZDoom | — |
 
-**UZDoom-64** (étape 4.7) :
+**UCZDoom** (étape 4.7) :
 - `D64_PlayerInSpecialSector` (`d64_scroll.cpp`) : secrets (compteurs d'UZDoom par
   `P_GiveSecret`, sans son ni message d'UZDoom ; le réglage `cl_showsecretmessage` est gardé) et
   dégâts ; total des secrets compté au chargement (`D64_SpawnSectorSpecials`) ;
@@ -2366,7 +2366,7 @@ fin de carte `14017f330` et `14013e5c0`.
 | Texture inconnue | « ? » (entrée 0) | — (numéros directs de la ROM) | entrée 0 | noms en UDMF | noms en UDMF | — |
 | Macro absente | rien, sans message | lecture hors du tableau | lecture hors du tableau | — | — | — |
 
-**UZDoom-64** (étape 4.8) :
+**UCZDoom** (étape 4.8) :
 - `D64_IsKnownSpecial` (`d64_specials.cpp`) : les 98 numéros de Kex.
   - `D64_RunSpecial` refuse les autres avec le message de Kex.
   - Le message reste dans la console (`PRINT_NONOTIFY`), comme celui de Kex qui n'apparaît pas
@@ -2377,10 +2377,10 @@ fin de carte `14017f330` et `14013e5c0`.
   - Le message reste dans la console.
   - Les numéros d'UZDoom (départs 2-4 et deathmatch 11, caméra de Doom Builder 32000) gardent
     leur objet : ce sont des ajouts d'UZDoom (coopératif, deathmatch).
-- Macro absente : le message d'UZDoom-64 reste dans la console.
+- Macro absente : le message d'UCZDoom reste dans la console.
 - Commande `d64_checkmaps [carte]` (`d64_checkmaps.cpp`) : lit les cartes Doom 64 des fichiers
   chargés, sans les charger. Elle classe ce qu'elle trouve en trois groupes :
-  - **à faire** : ce que Kex connaît et pas UZDoom-64. Ce sont les objets sans classe Doom 64
+  - **à faire** : ce que Kex connaît et pas UCZDoom. Ce sont les objets sans classe Doom 64
     (le reste est garanti par construction) ;
   - **inconnu de Kex** : specials de ligne, de macro et de secteur, objets, textures, macros
     absentes. Ces cas sont traités comme dans Kex ;
@@ -2401,7 +2401,7 @@ fin de carte `14017f330` et `14013e5c0`.
   - dégâts 5 / 10 tous les 32 tics (`0x40` / `0x80`), 20 (`0x100`) avec un tirage `P_Random` ;
   - poussée au sol : faite à la 2.6a.
 - **Lumière d'un secteur** : valeur additive 0-255 que le shader de Kex ajoute au texel
-  (`texel + lumière / 255`) et que ces thinkers font varier. UZDoom-64 la mettra dans
+  (`texel + lumière / 255`) et que ces thinkers font varier. UCZDoom la mettra dans
   `AdditiveColors` (0 aujourd'hui).
 - Thinkers de lumière à lire à leur étape : `14015f150`, `14015f230`, `14015f5d0`, `14015f6b0`,
   `14015fa00`, `14015faf0`, `14015ff60`, `140160240`. Selon Kaiser, Kex a corrigé les strobes et les
@@ -2498,7 +2498,7 @@ Comparé à :
   tout plafond ou sol `F_SKY…` est du ciel, quelle que soit la lettre.
 - **Doom64EX** : SKYDEFS comme Kex.
 - **DZDoom** : ciel par carte dans le MAPINFO, boîte à ciel `skyconsole` des GLDEFS.
-- **UZDoom-64 aujourd'hui** : toute texture `F_SKY…` est le ciel (`D64_TextureOfIndex`) ; les
+- **UCZDoom aujourd'hui** : toute texture `F_SKY…` est le ciel (`D64_TextureOfIndex`) ; les
   ciels nommés de DOOM64RR ne le sont pas.
 
 ### Dessin du ciel [Ghidra]
@@ -2601,7 +2601,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
   La courbe N64 de RE commence plus loin : 469 pour 985, 296 pour 975.
 - **Ordre** : le flash d'écran est ajouté **avant** le brouillard (shader de la scène). Une
   surface lointaine dans le brouillard perd donc le flash, et le ciel (autre shader) n'a ni
-  brouillard ni flash. UZDoom-64 l'ajoute aussi dans le shader, avant le brouillard, depuis
+  brouillard ni flash. UCZDoom l'ajoute aussi dans le shader, avant le brouillard, depuis
   l'étape 5.2b (en couche sur toute la vue de la 3.7c à la 5.2a).
 - **RE** : brouillard matériel de la N64 (`128000 / (1000 − FogNear)`,
   `(128000 − 256 × FogNear) / (1000 − FogNear)`).
@@ -2639,7 +2639,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - Kex : le numéro de l'image devient le numéro de palette de la texture (table par texture, lue
   au dessin), avec le même rythme que les autres animations.
 - RE : `texture << 4 | palette`. Doom64EX : `GL_SetNewPalette`. DZDoom : rien (textures
-  converties). UZDoom-64 : ces 8 animations étaient lues (1.3b) mais restaient fixes jusqu'à la 5.4.
+  converties). UCZDoom : ces 8 animations étaient lues (1.3b) mais restaient fixes jusqu'à la 5.4.
 
 ### Transitions d'écran
 - **Kex** : « fonte » rouge puis fondu à la sortie d'une carte, fondu seul ailleurs (corrigé à la phase 6 :
@@ -2648,7 +2648,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - **Doom64EX** : option `r_wipe` (`WIPE_MeltScreen`, `WIPE_FadeScreen`).
 - **DZDoom** : `MapWipe Melt64` (`gl_wipe.cpp`, LGPL).
 - **CE** : shader de post-traitement facultatif.
-- Faites à l'étape 6.4a : voir « Étape 6.4a dans UZDoom-64 ».
+- Faites à l'étape 6.4a : voir « Étape 6.4a dans UCZDoom ».
 
 ### Comparaison
 
@@ -2666,7 +2666,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 | `cyclepalettes` | palette = image | `texture << 4 \| palette` | `GL_SetNewPalette` | — | animations | — |
 | Transition de fin de carte | « fonte » puis fondu (corrigé à la phase 6) | « melt » puis fondu | option `r_wipe` | `Melt64` | shader facultatif | — |
 
-### Étape 5.1a dans UZDoom-64 (15/12/2026)
+### Étape 5.1a dans UCZDoom (15/12/2026)
 - **SKYDEFS** (`d64_skydefs.cpp`) : lu comme Kex `140155910` (couleurs noires et opaques par défaut,
   `fogfactor` absent = 0, `backpic` pose le drapeau `0x8`, mots inconnus ignorés, même nom =
   remplacement). Un ciel dont la texture manque est seulement ignoré (Kex s'arrête :
@@ -2685,7 +2685,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - **Pas encore** : nuages et éclairs (5.1b), feu (5.1c) : ces ciels restent noirs ; l'image qui
   suit le chargement n'est pas sautée (sans effet visible).
 
-### Étape 5.1a-bis dans UZDoom-64 (16/12/2026)
+### Étape 5.1a-bis dans UCZDoom (16/12/2026)
 - Un sol ou un plafond `BLANK` n'a plus de texture (`D64_PlaneTexture`) : UZDoom ne le dessine pas
   et le ciel du fond se voit ; le 223 copie ce « sans texture ».
 - Les sols et plafonds transparents des cartes Doom 64 passent dans la liste masquée d'UZDoom
@@ -2693,7 +2693,7 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - Les lettres du titre sont plus sombres dans Kex que chez nous : sans doute le brouillard (ciel
   `F_SKYG`, `fogfactor` 995, caméra à plus de 9 000 unités), à voir à l'étape 5.2.
 
-### Étape 5.1b dans UZDoom-64 : nuages et éclairs (16/12/2026)
+### Étape 5.1b dans UCZDoom : nuages et éclairs (16/12/2026)
 **Revérifié dans Kex** (décompilation, code machine, constantes lues dans l'exécutable) :
 - `14018c0e0` / `14018c380` : quadrilatère construit en `(±225 × rapport, −160, 121)` et
   `(±225 × rapport, −300, 0)`, tourné par `Rz(π)` puis `Rx(−π/2)` (`14006ff80`, `14006fe70`),
@@ -2720,10 +2720,10 @@ Kex, pixelisés chez nous) : les images du ciel sont chargées par `140184280(no
 texture est créée par `140184340`, qui appelle `1400a23e0(…, 2 − (param_2 ≠ 0), param_3)` ; ce
 mode est rangé dans la texture (`1400a0ca0`, `+0x40`). Le ciel reçoit le mode 2 (filtrage lissé),
 les images nettes de l'intermission le mode 1. Le réglage `r_filtering` ne touche que le filtre
-3 points du shader du monde : le ciel est toujours lissé. UZDoom-64 ajoute pour cela quatre modes
+3 points du shader du monde : le ciel est toujours lissé. UCZDoom ajoute pour cela quatre modes
 d'échantillonnage `CLAMP_LINEAR…` (OpenGL, Vulkan, GLES), utilisés par le ciel seulement.
 
-### Étape 5.1c dans UZDoom-64 : ciel de feu (16/12/2026)
+### Étape 5.1c dans UCZDoom : ciel de feu (16/12/2026)
 **Revérifié dans Kex** (décompilation, constantes lues dans l'exécutable) :
 - `14018b360` (au chargement d'une carte ou d'une partie, par `14018d260`) : index de la palette du
   lump FIRE (PNG 8 bits de 64 × 64) décalés de 4 bits (16 niveaux) ; palette grise `i × 16`, opaque.
@@ -2744,7 +2744,7 @@ procédurale `D64FIRE` (`d64_textures.cpp`), renvoyée à la carte graphique au 
 où le feu a bougé (`D64_RefreshSkyTextures`, `hw_entrypoint.cpp`), dessin dans `hw_d64sky.cpp`
 (dégradé par les plans de dégradé du shader).
 
-### Étape 5.2a dans UZDoom-64 : brouillard (16/12/2026)
+### Étape 5.2a dans UCZDoom : brouillard (16/12/2026)
 **Revérifié dans Kex** : `14018a830` (formule ci-dessus, « Brouillard ») ; `14018a6d0`, qui reçoit
 le drapeau `fadeinbackground`, règle seulement la taille de l'image de rendu (pas le brouillard).
 Sur le titre, Kex ne dessine rien au-delà de son plan lointain (3 808) : les lettres sont donc
@@ -2756,7 +2756,7 @@ même en pleine lumière (noir pour le rendu additif, comme UZDoom) ; mode de br
 shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans brouillard. Un
 `fogfactor` de 1 000 ou plus ne donne aucun brouillard.
 
-### Étape 5.2b dans UZDoom-64 : flash dans le shader, courbe N64 en option (16/12/2026)
+### Étape 5.2b dans UCZDoom : flash dans le shader, courbe N64 en option (16/12/2026)
 **Revérifié dans Kex** :
 - `doomSceneMain.shader` : `final.rgb += glow / 255`, `final *= couleur`, puis
   `final.rgb += out_flash.rgb`, puis le brouillard (`mix` vers sa couleur). Le flash ne touche
@@ -2772,7 +2772,7 @@ shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans bro
   flash, sans toucher à ce champ : il reçoit donc le flash aussi.
 - Le ciel (`14018cc80`, shader `doomSimpleNoAlpha` : `texture × couleur`) ne reçoit pas de flash,
   ni l'interface.
-- Rien dans Kex pour une courbe de brouillard « N64 » : c'est une option d'UZDoom-64, prise de RE.
+- Rien dans Kex pour une courbe de brouillard « N64 » : c'est une option d'UCZDoom, prise de RE.
 
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
@@ -2785,7 +2785,7 @@ shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans bro
   (`128000 / (1000 − FogNear)`, `(128000 − 256 × FogNear) / (1000 − FogNear)`) vaut
   `(500 × z / w + 500 − FogNear) / (1000 − FogNear)`, borné à 0..1. Il commence à
   `60928 / (7616 − 7,6 × FogNear)` unités (469 pour 985, 296 pour 975, 1 128 pour 995) et devient
-  plein à 3 808. La N64 le calcule par sommet ; UZDoom-64 le calcule par pixel.
+  plein à 3 808. La N64 le calcule par sommet ; UCZDoom le calcule par pixel.
 
 **Fait** :
 - `FRenderState::SetD64Flash` : une couleur par dessin (`uD64Flash`, à la place d'un des blocs de
@@ -2807,14 +2807,14 @@ shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans bro
   brouillard `-5`, variante `DEF_FOG_D64 2` en GLES), avec le même `fogfactor` et la même couleur.
   `d64_skydefs` affiche ses distances.
 
-### Correction avant la 5.3 dans UZDoom-64 : le ciel ne cache plus la géométrie (16/12/2026)
-**Signalé par l'utilisateur** (captures UZDoom-64 / Kex) :
+### Correction avant la 5.3 dans UCZDoom : le ciel ne cache plus la géométrie (16/12/2026)
+**Signalé par l'utilisateur** (captures UCZDoom / Kex) :
 - MAP01 : au départ, le rebord du trou du plafond est caché au-dessus des quatre plateformes
   volantes ;
 - MAP09 : les quatre piliers du centre s'arrêtent à mi-hauteur ;
 - MAP31 : le mur grillagé au bout du pont de poutres est coupé en haut et en bas.
 
-Dans les trois cas, UZDoom-64 montrait le ciel à la place. Dans Kex, Doom64EX et sur la N64, on voit
+Dans les trois cas, UCZDoom montrait le ciel à la place. Dans Kex, Doom64EX et sur la N64, on voit
 toute la géométrie. La texture `BLANK` n'est pas en cause : MAP01 n'en a aucune.
 
 **Revérifié dans Kex** :
@@ -2847,7 +2847,7 @@ Sur les 40 cartes :
 Aucun milieu masqué n'a de section haute ou basse `BLANK` : la hauteur du milieu masqué d'UZDoom
 donne le même résultat que Kex.
 
-**Ce qui cachait la géométrie dans UZDoom-64** :
+**Ce qui cachait la géométrie dans UCZDoom** :
 - les murs de ciel d'UZDoom (`SkyNormal`, `SkyTop`, `SkyBottom`, jusqu'à ± 32 768), dessinés
   comme des portails qui masquent ce qui est derrière eux. Dans MAP01, les lignes 408 à 417
   (secteur 79, ciel à 192 / plateforme 80, à 176) en dressaient un au-dessus des plateformes ;
@@ -2869,7 +2869,7 @@ donne le même résultat que Kex.
 coupe le haut de deux poutres volantes. La capture de Kex au même endroit montre le même défaut :
 c'est le comportement de Kex, gardé.
 
-### Étape 5.3 dans UZDoom-64 : sols liquides, textures des sols sur 64 unités (17/12/2026)
+### Étape 5.3 dans UCZDoom : sols liquides, textures des sols sur 64 unités (17/12/2026)
 **Revérifié dans Kex** (`140186e40`, dessin des sols et plafonds d'un sous-secteur) :
 - couche 1 : la texture du sol après animation (`DAT_1406692f8`), opaque (alpha 0xFF), `u + compteur`
   (en 1/64) ;
@@ -2908,7 +2908,7 @@ Données :
   avancée d'un rien dans la profondeur (`SetDepthBias`) pour passer devant la couche 1.
 - Choix de l'utilisateur : la règle des 64 unités vaut pour tous les sols et plafonds Doom 64.
 
-### Étape 5.4 dans UZDoom-64 : palettes animées (`cyclepalettes`), animations en tics de jeu (18/12/2026)
+### Étape 5.4 dans UCZDoom : palettes animées (`cyclepalettes`), animations en tics de jeu (18/12/2026)
 **Revérifié dans Kex** :
 - **Lecture** (`140157c80`) : un seul lump `ANIMDEFS`, le dernier chargé. Les définitions vont dans
   une table par nom (`140158af0`, noms comparés à la casse près) : une définition du même nom
@@ -2964,7 +2964,7 @@ Données :
   `ResetDoom64Animations` au chargement de la carte (`doom64.cpp`, partie sauvegardée comprise) et
   `TickDoom64Animations` à chaque tic, avec `P_UpdateSpecials` (`p_tick.cpp`). La règle de Kex est
   reprise telle quelle (état image / prochain pas / pause / sens). Différence : au premier tic
-  d'une carte, UZDoom-64 montre l'image 0 au lieu de la dernière image de la carte précédente.
+  d'une carte, UCZDoom montre l'image 0 au lieu de la dernière image de la carte précédente.
 - `cyclepalettes` : au démarrage, chaque palette qui change l'image devient une texture à part
   (`D64_PaletteImage`, `d64_sprites.cpp`, règle de `1401825d0` ci-dessus), sans nom recherchable ;
   l'animation passe d'une palette à l'autre. `Doom64Textures.AddAlias` rattache ces textures à leur
@@ -2976,10 +2976,10 @@ Données :
   palette 0 de l'entrée suivante au lieu de prendre la palette du sol ; palettes 16 et plus.
 - `d64_animations` affiche l'image, le sens et la pause de chaque animation.
 
-### Correction avant la 5.5 dans UZDoom-64 : les grilles des sections haute et basse (18/12/2026)
-**Signalé par l'utilisateur** (captures UZDoom-64, Doom Builder 64 et Kex) : MAP17, porte à grille
+### Correction avant la 5.5 dans UCZDoom : les grilles des sections haute et basse (18/12/2026)
+**Signalé par l'utilisateur** (captures UCZDoom, Doom Builder 64 et Kex) : MAP17, porte à grille
 de la ligne 1101 (`C101`, entre deux `C97` en miroir ; porte split 117, clé bleue). Dans
-UZDoom-64, les trous de la grille sont noirs ; dans Kex, Doom64EX et sur la N64, on voit la cage
+UCZDoom, les trous de la grille sont noirs ; dans Kex, Doom64EX et sur la N64, on voit la cage
 et le monstre derrière.
 
 **Vérifié dans Kex** (`1401854a0`, dessin des murs) :
@@ -3017,7 +3017,7 @@ et le monstre derrière.
   translucide, comme Kex la mélange.
 - Les sections opaques de Kex ne changent pas : UZDoom les dessinait déjà opaques.
 
-### Étape 5.5 dans UZDoom-64 : filtre 3 points de la N64 (18/12/2026)
+### Étape 5.5 dans UCZDoom : filtre 3 points de la N64 (18/12/2026)
 Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut choisi par l'utilisateur :
 « Activé comme Kex ».
 
@@ -3076,17 +3076,17 @@ Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut ch
 - Kex mélange l'alpha des bords (pas de tampon de profondeur). UZDoom gardait son test alpha sur
   les sprites et les grilles : bords nets au seuil de 0,5. Les sprites sont mélangés depuis
   l'étape 5.6, les grilles depuis la correction avant la phase 6.
-- Sans filtre, Kex lit le texel au plus proche après un recul d'un quart de texel. UZDoom-64 garde
+- Sans filtre, Kex lit le texel au plus proche après un recul d'un quart de texel. UCZDoom garde
   son propre filtrage (`d64_filtering 0`, et toujours pour l'arme) : écart d'un quart de texel,
   invisible.
-- Kex tronque vers 0 un indice de texel négatif (`GetRemappedCoordinates`) ; UZDoom-64 répète
+- Kex tronque vers 0 un indice de texel négatif (`GetRemappedCoordinates`) ; UCZDoom répète
   normalement la texture.
 - La silhouette verte des objets nightmare est calculée après le filtre ; Kex filtre la palette 16
   déjà appliquée. Léger écart sur les bords.
 - Avec une texture agrandie par UZDoom (`gl_texture_hqresizemode`), le filtre porte sur les texels
   agrandis.
 
-### Étape 5.6 dans UZDoom-64 : sprites mélangés comme Kex (18/12/2026)
+### Étape 5.6 dans UCZDoom : sprites mélangés comme Kex (18/12/2026)
 Demande de l'utilisateur : « Lancer la 5.6 ». Après la comparaison, il a choisi seulement « Bords
 des sprites » (ni les grilles, ni les sprites non coupés par les murs).
 
@@ -3142,9 +3142,9 @@ des sprites » (ni les grilles, ni les sprites non coupés par les murs).
 - Les sprites mélangés n'écrivent plus la profondeur, comme les objets translucides d'UZDoom : leur
   ordre entre eux et avec l'eau ou les murs translucides vient du tri d'UZDoom.
 
-### Correction avant la phase 6 dans UZDoom-64 : grilles mélangées comme Kex (18/12/2026)
+### Correction avant la phase 6 dans UCZDoom : grilles mélangées comme Kex (18/12/2026)
 L'utilisateur a comparé la cage du zombie de MAP01 (captures) : dans Kex, les barreaux sont plus
-épais, bordés d'un dégradé sombre et doux ; dans UZDoom-64, ils étaient fins, aux bords nets.
+épais, bordés d'un dégradé sombre et doux ; dans UCZDoom, ils étaient fins, aux bords nets.
 
 **Cause** : Kex dessine les grilles comme le reste de la scène, sans test alpha (`1400530d0`,
 `140189cc0`) ; les milieux masqués et les sols gardent leur alpha (`140183d30`, `140186e40`, voir
@@ -3168,7 +3168,7 @@ au bord des barreaux, qui s'épaississent d'un dégradé sombre. UZDoom coupait 
 **Écart restant (noté)** : comme les sprites, ces grilles n'écrivent plus la profondeur ; leur
 ordre avec les sprites, l'eau et les autres objets translucides vient du tri d'UZDoom.
 
-### Correction avant la phase 6 dans UZDoom-64 : sons de douleur et de mort du joueur (18/12/2026)
+### Correction avant la phase 6 dans UCZDoom : sons de douleur et de mort du joueur (18/12/2026)
 L'utilisateur a constaté que le joueur ne criait ni quand il était blessé (monstres, sols qui
 blessent) ni quand il mourait, alors qu'il le fait dans Kex, sur la N64 et dans Doom64EX.
 
@@ -3187,7 +3187,7 @@ blessent) ni quand il mourait, alors qu'il le fait dans Kex, sur la N64 et dans 
 | Mort | `A_Scream` (son 39) ; gibs sous − 100 | `sfx_plrdie` dans `P_KillMobj`, ou `sfx_slop` et gibs forcés sous − 50 ; `A_Scream` | `A_PlayerScream` : toujours `sfx_plrdie` | `*death`, `*xdeath` (même son) | `*death`, `*xdeath` | `*death` |
 | Gibs | `A_XScream` (son 23) | `A_XScream` (`sfx_slop`) | idem | `*gibbed` | `*gibbed` | `*gibbed` |
 
-**Cause dans UZDoom-64** : le joueur Doom 64 (états hérités de `DoomPlayer`) cherche ses sons de
+**Cause dans UCZDoom** : le joueur Doom 64 (états hérités de `DoomPlayer`) cherche ses sons de
 joueur : `*pain100` à `*pain25` selon la santé (`A_Pain`), `*death` ou `*xdeath` à − 50 ou moins
 (`A_PlayerScream`), `*gibbed` (`A_XScream`). Le SNDINFO de Doom, lu avant celui de Doom 64, les
 associe à des lumps absents de DOOM64.WAD : rien n'était joué.
@@ -3196,8 +3196,8 @@ associe à des lumps absents de DOOM64.WAD : rien n'était joué.
 `*pain75`, `*pain50`, `*pain25`, volume 0,901) ; `*death` → `SFX_071`, doublé pour `*xdeath` (Kex
 joue toujours le son 39 à la mort) ; `*gibbed` → `SFX_055`.
 
-### Correction avant la phase 6 dans UZDoom-64 : missiles entre monstres du même type (21/12/2026)
-L'utilisateur a comparé MAP03 dans les deux moteurs (deux vidéos) : dans UZDoom-64, les Nightmare
+### Correction avant la phase 6 dans UCZDoom : missiles entre monstres du même type (21/12/2026)
+L'utilisateur a comparé MAP03 dans les deux moteurs (deux vidéos) : dans UCZDoom, les Nightmare
 Imps qui se touchent avec leurs boules de feu se blessent et se tuent ; dans Kex, les boules
 explosent sur eux sans les blesser.
 
@@ -3225,7 +3225,7 @@ explosent sur eux sans les blesser.
 | Hell Knight / Baron | types différents : ils se blessent | idem | idem | `DOHARMSPECIES` | `DONTHARMSPECIES` | sans objet |
 | Joueurs entre eux | se blessent | idem | idem | idem | idem | idem |
 
-**Cause dans UZDoom-64** :
+**Cause dans UCZDoom** :
 - notre impact de fin de tic (`D64_DeferMissileImpact`, étape 3.9b) blessait l'objet arrêtant le
   missile (`BlockingMobj`), même quand UZDoom l'avait reconnu intouchable (`CanAttackHurt`) ;
 - et UZDoom donne à tous les monstres Doom 64 l'espèce de leur première classe « monstre »,
@@ -3237,9 +3237,9 @@ explosent sur eux sans les blesser.
 - `D64_DeferMissileImpact` ne garde pas un objet que le tireur ne peut pas blesser : explosion sans
   dégâts.
 
-### Correction avant la phase 6 dans UZDoom-64 : couleurs du ciel et du brouillard (21/12/2026)
+### Correction avant la phase 6 dans UCZDoom : couleurs du ciel et du brouillard (21/12/2026)
 L'utilisateur a comparé deux vues dans les deux moteurs (quatre captures) : le ciel de MAP10, marron et
-noir dans UZDoom-64, orange dans Kex ; le brouillard de MAP24 de DOOM64RR, orange dans UZDoom-64,
+noir dans UCZDoom, orange dans Kex ; le brouillard de MAP24 de DOOM64RR, orange dans UCZDoom,
 vert très sombre dans Kex. Ce sont deux erreurs différentes de notre portage.
 
 **Dégradé des nuages** (étape 5.1b) : la règle notée était juste (haut `highcolor` × 2, bas `lowcolor`
@@ -3275,10 +3275,10 @@ capture de Kex : brouillard mesuré (10, 19, 2), attendu (05, 0a, 02) × 2 = (10
 - `d64_skydefs.cpp` : `NextKexWord` coupe les mots comme Kex ; `ParseSkyColor` prend les trois premiers.
   Avec `developer 2`, un message signale chaque couleur lue autrement que son écriture.
 
-### Correction avant la phase 6 dans UZDoom-64 : textures en miroir vertical (22/12/2026)
+### Correction avant la phase 6 dans UCZDoom : textures en miroir vertical (22/12/2026)
 L'utilisateur a comparé MAP03 dans les deux moteurs (huit captures, lignes données par Doom Builder
 64) : sous les deux écrans (lignes 53 et 55) et sous la petite trappe (ligne 16), la texture basse
-`SPACEAI` montrait dans UZDoom-64 sa bande sombre au lieu de la bande claire qui continue les murs
+`SPACEAI` montrait dans UCZDoom sa bande sombre au lieu de la bande claire qui continue les murs
 voisins.
 
 **Cause** : ces lignes ont « Lower Unpegged » (`DONTPEGBOTTOM`) **et** le miroir vertical (`VMIRROR`).
@@ -3310,7 +3310,7 @@ faces (`DoMidTexture`) n'utilise pas cette réduction. Ces murs sont aussi born�
 (`d64_filtering` à 0) ne doit pas mêler au bord la ligne opposée de la texture. Rien ne change pour les
 murs sans miroir vertical ni pour les autres jeux.
 
-### Correction avant la phase 6 dans UZDoom-64 : grilles en miroir horizontal (22/12/2026)
+### Correction avant la phase 6 dans UCZDoom : grilles en miroir horizontal (22/12/2026)
 L'utilisateur a demandé si « Mirror Texture Horizontal » et « Mirror Texture Vertical » font exactement
 comme Kex, Doom64EX et la N64. Le code diffère d'un moteur à l'autre, la règle est la même : une copie de
 la texture sur deux est retournée, sur les murs seulement.
@@ -3321,7 +3321,7 @@ la texture sur deux est retournée, sur les murs seulement.
 | Vertical : une hauteur de plus pour la haute sans `DONTPEGTOP` et le milieu `DONTPEGBOTTOM` | oui, comme pour la haute `DONTPEGTOP` | non : hauteur arrondie à 128 | oui (`r_bsp.cc`) | oui | sans objet | sans objet |
 | Réduction horizontale | + 512 (pair), toutes les sections | `& 127` | aucune | milieu à deux faces : reste de deux largeurs | celle d'UZDoom | sans objet |
 
-**Filtre 3 points** : Kex ne replie pas le premier des quatre texels, UZDoom-64 les replie tous. Même
+**Filtre 3 points** : Kex ne replie pas le premier des quatre texels, UCZDoom les replie tous. Même
 résultat : ce texel recule de moins d'un texel, et la conversion en entier de Kex (`GetRemappedCoordinates`)
 donne alors le premier texel, comme le repli.
 
@@ -3340,10 +3340,10 @@ horizontal, sur les deux jeux de cartes.
 **Kex et la N64 diffèrent** (d'après DOOM64-RE, pas vérifié sur une console) : la N64 arrondit à 128 la
 hauteur de la section haute, au lieu d'ajouter une hauteur de texture. Même copie pour les textures de 64
 de haut, l'autre pour celles de 128 : 29 sections hautes dans DOOM64.WAD (portes de MAP07, `SDOORGA` et
-`SDOORGB`, 24 ; MAP06, 2 ; MAP37, 3). Doom64EX fait comme Kex. Kex fait foi : UZDoom-64 fait comme lui.
+`SDOORGB`, 24 ; MAP06, 2 ; MAP37, 3). Doom64EX fait comme Kex. Kex fait foi : UCZDoom fait comme lui.
 
 **Noté, pas corrigé** (sans rapport avec les miroirs) : quand la section haute est `BLANK`, Kex cale le milieu
-à deux faces au plafond avant (il ne le raccourcit qu'après avoir dessiné une section haute) ; UZDoom-64 au
+à deux faces au plafond avant (il ne le raccourcit qu'après avoir dessiné une section haute) ; UCZDoom au
 plus bas des deux plafonds. Aucun cas dans DOOM64.WAD, 40 grilles dans MAP37 de DOOM64RR.
 
 ## Interface (analyse de la phase 6, 22/12/2026)
@@ -3380,7 +3380,7 @@ Chaque écran a quatre fonctions : début, fin, dessin, tic. L'écran suivant es
   Réglages `st_showhud` et `st_showmessages`, à 1.
 
 ### Messages (`140197350`, `140198290`)
-Relus à l'étape 6.2b, avec une vidéo de l'utilisateur (voir « Étape 6.2b dans UZDoom-64 »).
+Relus à l'étape 6.2b, avec une vidéo de l'utilisateur (voir « Étape 6.2b dans UCZDoom »).
 - **Trois lignes**, dessinées de la troisième à la première à partir de (20, 20) : une par sorte de message (joueur
   `+0xc0`, `+0xd8`, `+0xf0` ; couleurs en `14041ee68`). Une sorte sans message ne prend pas de place.
   - Ligne 0, blanche : ramassages (`14015de30`), clé demandée (`14017a910`), artefact demandé (`1401624f0`), phrases du joueur
@@ -3394,7 +3394,7 @@ Relus à l'étape 6.2b, avec une vidéo de l'utilisateur (voir « Étape 6.2b da
 - **Carte automatique** (`140136ed0`) : les messages remplacent le titre, sans fondu, même avec `st_showmessages` à 0.
 
 ### Polices
-Relues à l'étape 6.1 (voir « Étape 6.1 dans UZDoom-64 »).
+Relues à l'étape 6.1 (voir « Étape 6.1 dans UCZDoom »).
 - **Grande** (`140195a40`, image SYMBOLS de 260 × 155, table `1403ed710` de 157 entrées : code, x, y, largeur,
   hauteur, décalage) : les 97 entrées de RE (chiffres, signes, lettres, réglette, crânes, flèches, boîte,
   boutons), puis 60 lettres accentuées et signes (`' ¡ ® ¿ _`).
@@ -3484,7 +3484,7 @@ sont celles des fiches de l'exécutable.
 - **Pause** : six listes (`1401472c0`) selon trois points : « Features » débloqué ou non, joueur mort (pas de Save Game),
   écran autre qu'une carte (ni Restart Level ni Save Game).
 - Bethesda.net, News, Achievements et le nom du profil en bas à droite sont des services en ligne de Bethesda.
-- Dans UZDoom-64 : « Étape 6.6a ».
+- Dans UCZDoom : « Étape 6.6a ».
 
 ### Fin de carte
 - **Transitions** (RE : les mêmes ; la note de la phase 5, qui disait « aucune », était fausse). Chaque fois qu'on quitte une
@@ -3536,7 +3536,7 @@ sont celles des fiches de l'exécutable.
 - À ajouter en C++ : la « fonte » et le fondu de Doom 64 (`src/common/2d/wipe.cpp`), la boucle de titre de Kex
   (`D_DoAdvanceDemo`), les règles des clusters (`nointermission`, `scrolltextend`).
 
-### Étape 6.1 dans UZDoom-64 : les polices (22/12/2026)
+### Étape 6.1 dans UCZDoom : les polices (22/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Grande police | SYMBOLS, table du programme | idem, sans accents (`ST_DrawString`) | idem, sans accents (`Draw_BigText`) | `DBIGFONT` (FON2) | `fonts/bigfont` | `fonts/bigfont` |
@@ -3566,7 +3566,7 @@ d'UZDoom, en majuscules comme le reste. Dans la grande, une lettre accentuée ab
 - La grande police n'a pas de cyrillique : les menus en russe restent incomplets, comme avant l'étape. À voir
   avec les menus (6.6a).
 
-### Étape 6.2a dans UZDoom-64 : l'affichage en jeu (22/12/2026)
+### Étape 6.2a dans UCZDoom : l'affichage en jeu (22/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Nombres | grande police, centrés en x 49, 160, 271, y 215 | idem | idem | − 1 pixel | 320 × 200, y 183,5 | idem |
@@ -3588,7 +3588,7 @@ la barre d'inventaire d'UZDoom reste pour les mods. Pour cacher l'affichage : `s
 **Dans UZDoom** : `DrawString` des barres d'état commence ses textes un pixel à droite (compensé). L'affichage ne prend pas de
 place à la vue : `DPSprite::GetYAdjust` garde donc l'arme à sa place du plein écran avec la taille d'écran « barre d'état ».
 
-### Étape 6.2b dans UZDoom-64 : les messages (22/12/2026)
+### Étape 6.2b dans UCZDoom : les messages (22/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Place | (20, 20), ligne 8 | (20, 20), ligne 9 | (20, 20) | (20, 20) | (20, 20) | HUD à lui |
@@ -3614,7 +3614,7 @@ montrait le message d'UZDoom au centre de l'écran, avec un son : il a celui de 
 - Avec `show_messages` à 0, rien sur la carte automatique non plus.
 - « Quick saved... » : étape 6.6b. « Autorun: On » : étape 6.6d.
 
-### Étape 6.3 dans UZDoom-64 : la carte automatique (23/12/2026)
+### Étape 6.3 dans UCZDoom : la carte automatique (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Touche | sols, lignes, fermée | idem | idem | une vue, réglages de GZDoom | UZDoom | UZDoom |
@@ -3647,7 +3647,7 @@ ceux qu'UZDoom reconstruit. `Clipper::SafeAddClipRangeDoom64` élargit le parcou
 - Les touches pour tourner déplacent aussi la vue (Kex : la souris et le stick seulement).
 - « Map Everything » dans le menu Features : « Étape 6.6b ».
 
-### Étape 6.4a dans UZDoom-64 : les transitions (23/12/2026)
+### Étape 6.4a dans UCZDoom : les transitions (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Fonte | 80 tics, opacité 16 / 255 ; le haut descend de 0 à 20 lignes, le bas de 0 à 40 ; rouge + 1 | 79 images, 22 / 255, 0 à 40 lignes partout, rouge + 15 dans la copie (environ + 1,3) | 80 tics, 16 / 255, 0 à 40 lignes partout, rouge + 1 | `Melt64` : 80 pas, comme EX, environ 1 pixel réel par pas | shader : coulée et rouge | shader : étirement, 50 % de rouge |
@@ -3675,7 +3675,7 @@ faite à partir de la précédente, gardée en 8 bits par couleur :
 trois fondus (nouvelle partie, partie chargée, statistiques vers MAP02). La formule rejouée sur trois fontes, de la première image au noir, donne un
 écart moyen de 1,1 niveau sur 255, le bruit de la compression. Hors du dépôt (données de compte lisibles dans la console).
 - La montée de lumière au départ d'une carte n'est pas une transition (« Fondu d'entrée ») : 73 tics mesurés. Sur la partie chargée, 56 : elle reprend où
-  elle en était dans la sauvegarde. UZDoom-64 sauvegarde aussi ce facteur.
+  elle en était dans la sauvegarde. UCZDoom sauvegarde aussi ce facteur.
 - Titre et statistiques arrivent d'un coup, sans fondu d'entrée.
 
 **Fait** : `d64_wipe.cpp`. `D64_LeaveScreen` est appelée avant que l'écran soit détruit (`G_DoCompleted`, `G_DoWorldDone`, `G_DoNewGame`, `G_InitNew`,
@@ -3684,7 +3684,7 @@ est noir. La dernière image est redessinée sans menu ni console. Entre les sta
 
 **Console** (cinquième vidéo de l'utilisateur, 15 s, hors du dépôt) : ouverte et fermée cinq fois pendant la fonte de Kex, qui garde son rythme ; elle est
 dessinée par-dessus, pas prise dans l'image. Elle ne met jamais le jeu en pause : au départ de MAP02, la lumière monte derrière elle, et le tic de
-la carte ne s'arrête que pour un menu (`14017f4c0`, `140148b90`). Dans UZDoom-64, la boucle de la transition lit donc les touches et fait bouger la
+la carte ne s'arrête que pour un menu (`14017f4c0`, `140148b90`). Dans UCZDoom, la boucle de la transition lit donc les touches et fait bouger la
 console ; les menus ne s'ouvrent pas. Une commande validée pendant l'effet attend sa fin.
 
 **Écarts voulus** :
@@ -3695,7 +3695,7 @@ console ; les menus ne s'ouvrent pas. Une commande validée pendant l'effet atte
 - Aucune transition en réseau, comme dans UZDoom.
 - Boucle du titre (6.8), textes et fin (6.5), « Restart Level » (6.6a) : à leurs étapes.
 
-### Étape 6.4b dans UZDoom-64 : les statistiques (23/12/2026)
+### Étape 6.4b dans UCZDoom : les statistiques (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Fond | EVIL, toute la hauteur, pleine lumière | EVIL en (63, 25), moitié de lumière | EVIL en (63, 25), pleine lumière | réglage non trouvé | image à lui, par cluster | EVIL |
@@ -3744,7 +3744,7 @@ Die! », 23 % de monstres, 9 % d'objets, 25 % de secrets, compteurs laissés jus
 Puis chaque octet, dans l'ordre, est mêlé par « ou exclusif » à un autre (1, 8, 9, 5, 6, 2, 7, 0, 4, 3). Preuve : le mot de la vidéo,
 `CG5K ZBPS TTPT N1K8`, passe les deux contrôles et donne MAP02, difficulté 3, fusil, 32 cartouches (6 / 8), santé 92 (4 / 8), armure verte 100 (4 / 8).
 
-**Totaux** : ceux d'UZDoom-64 comparés au WAD (drapeaux `MF_COUNTKILL` et `MF_COUNTITEM` de la table de Kex, options, secteurs secrets) : 160 cas
+**Totaux** : ceux d'UCZDoom comparés au WAD (drapeaux `MF_COUNTKILL` et `MF_COUNTITEM` de la table de Kex, options, secteurs secrets) : 160 cas
 (40 cartes, 4 difficultés), 157 égaux ; les trois autres ont un ou deux monstres coincés, retirés comme dans Kex (`140163410`).
 
 **Fait** : `Doom64KexStatusScreen` (`filter/doom64/zscript/ui/statscreen/doom64_statscreen.zs`), `d64_password.cpp` (écriture et lecture),
@@ -3759,7 +3759,7 @@ Puis chaque octet, dans l'ordre, est mêlé par « ou exclusif » à un autre (1
 - Coopératif et deathmatch : écrans d'UZDoom (Kex n'a pas ces modes).
 - Fin du jeu et textes : étape 6.5. Taper un mot de passe : étape 6.7a.
 
-### Étape 6.5a dans UZDoom-64 : les textes et la fin du jeu (23/12/2026)
+### Étape 6.5a dans UCZDoom : les textes et la fin du jeu (23/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Une ligne | 43 tics, 15 après un appui | 32 tics, un appui n'accélère pas | 43 tics, un appui n'accélère pas | en fondu, `TextSpeed` 2 | en fondu, vitesse réglable | ses propres textes |
@@ -3793,11 +3793,11 @@ termine le jeu, au lieu d'écrire un message. `d64_checkmaps` suit les copies de
 
 **Écarts voulus** :
 - `d64_storyscreen 0` rend l'écran de texte d'UZDoom.
-- Si le cluster fini a un texte de sortie et que le suivant existe, UZDoom-64 montre ce texte de sortie. Kex montre alors le texte du suivant, même
+- Si le cluster fini a un texte de sortie et que le suivant existe, UCZDoom montre ce texte de sortie. Kex montre alors le texte du suivant, même
   vide. Aucun cas dans le jeu.
 - Les textes qu'un mod écrit pour une carte (`exittext` d'une carte, séquences de fin) restent à UZDoom.
 
-### Étape 6.5b dans UZDoom-64 : le défilé (24/12/2026)
+### Étape 6.5b dans UCZDoom : le défilé (24/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Personnages | 14 monstres et le joueur | idem | idem | idem (`D64CAST.TXT`) | plus de personnages (réglages) | défilé de Doom II |
@@ -3855,7 +3855,7 @@ morceaux, et les morceaux finissaient sur `PLAY W`, qui n'existe pas. États 10 
 - `d64_cast` montre le défilé sans finir le jeu. La touche « fin de partie » (`menu_endgame`) ramène au titre, en attendant le menu de l'étape 6.6a.
 - `d64_storyscreen 0` : texte d'UZDoom, puis l'écran-titre, sans défilé.
 
-### Étape 6.6a dans UZDoom-64 : les menus (24/12/2026)
+### Étape 6.6a dans UCZDoom : les menus (24/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Principal | 115, 70, sous « DOOM 64 » | New Game et Options, 115, 190 | 112, 150, lignes de 18 | 115, 162 | 115, 105, avec Save Game | 108, 138 |
@@ -3904,7 +3904,7 @@ Déjà fait (`d64_title.cpp`), pour que les menus se lisent ; le reste de l'écr
 - `d64_menus 0` rend les menus d'UZDoom. `d64_unlocklostlevels 1` débloque les Lost Levels sans finir le jeu ; `d64_cast` ne les débloque pas.
 - Un mod qui a son propre `MainMenu` le garde ; ses épisodes ne sont jamais bloqués.
 
-### Étape 6.6b dans UZDoom-64 : « Features » et la sauvegarde rapide (24/12/2026)
+### Étape 6.6b dans UCZDoom : « Features » et la sauvegarde rapide (24/12/2026)
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Menu | dans la pause, si débloqué | idem | dans la pause | — | — | — |
@@ -3960,7 +3960,7 @@ rendus) : (48, 112, 128) et 128.
 - une touche gauche ou droite tenue continue d'avancer, comme dans les autres menus d'UZDoom ;
 - `d64_quicksave 0` : questions d'UZDoom ; `quicksaverotation` garde la priorité. Les sauvegardes rapides sont dans la liste de l'écran de chargement d'UZDoom.
 
-### Étape 6.6c dans UZDoom-64 : les réglages (24/12/2026)
+### Étape 6.6c dans UCZDoom : les réglages (24/12/2026)
 Vérifiée dans Kex (tic `1401472c0`, dessin `140144d60`, souris `1401460f0`, échelle `140144b30`, largeur d'un texte `140195870`, fiches `14002b630` à `14002cfe0`, « Reset to Defaults » `140149430`,
 langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidéo de l'utilisateur (Display, Sound et Bindings, avec leur effet en jeu, 6 min 18), dans RE (`m_main.c`), Doom64EX
 (`m_menu.cc`), DZDoom, puis DOOM 64 CE et Unseen Evil.
@@ -3978,7 +3978,7 @@ langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidé
 - **souris** sur une réglette : bouton tenu n'importe où sur la ligne ou la barre (de x à 320, de y à y + 31) ; place = (pointeur − début − 4) / (longueur − 8), arrondie au pas (dernière valeur / pas,
   donc 212 pas pour le champ de vision) ; s'arrête dès que le pointeur sort ; son 17 une fois par tic, seulement si la valeur change.
 
-| Réglage de Kex | Bornes, pas, départ | Dans UZDoom-64 |
+| Réglage de Kex | Bornes, pas, départ | Dans UCZDoom |
 |---|---|---|
 | `r_brightness` | 0 à 2, 0,02, 1 | `d64_displaybrightness` |
 | `g_brightness` | 0 à 100, 1, 50 | `d64_brightness` |
@@ -4022,7 +4022,7 @@ langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidé
 - UZDoom tourne la vue dès que la souris bouge : l'accélération et le lissage sont répartis sur chaque mouvement, avec le même total par pas ;
 - image réduite (`screenblocks` sous 10) : entourée des briques `CASFL97` du WAD, sans cadre. Kex ne réduit pas l'image.
 
-### Étape 6.6d dans UZDoom-64 : les touches (24/12/2026)
+### Étape 6.6d dans UCZDoom : les touches (24/12/2026)
 Vérifiée dans Kex (dessin `140144d60` et `140144630`, tic `1401472c0`, touches `140148400`, souris `1401460f0`, « Reset Bindings » `14014d680`, noms des touches `14004ed20` et `14004edd0`, commandes
 `140138cf0` et `140180b20`, armes `14017fa90` et `1401806e0`), sur la vidéo de l'utilisateur (Bindings, une touche changée, « Reset Bindings »), dans RE (`m_main.c`, `p_user.c`), Doom64EX (`m_menu.cc`,
 `g_actions.cc`, `p_user.cc`), DZDoom (`doom64.ini`), puis DOOM 64 CE et Unseen Evil.
@@ -4077,7 +4077,7 @@ automatique dans `d64_keys.cpp` ; touches de départ dans `filter/doom64/engine/
 - un signe que la grande police n'a pas (« ) », « * », « $ ») est écrit dans la petite police d'UZDoom ;
 - la lettre du clavier est demandée à Windows ; ailleurs, le nom d'un clavier américain.
 
-### Étape 6.7a dans UZDoom-64 : le menu « Password » (24/12/2026)
+### Étape 6.7a dans UCZDoom : le menu « Password » (24/12/2026)
 Vérifiée dans Kex (fiche `14002b630`, un signe `140143dc0`, lecture `140152f00`, tic `1401472c0`, dessin `140144d60`, souris `1401460f0`, touches `140148400` et `1401470e0`), sur la vidéo de l'utilisateur
 (un mot de la N64 tapé à la souris, MAP11), dans RE (`m_password.c`, `p_mobj.c`), Doom64EX (`m_password.cc`, `m_menu.cc`), DZDoom (rien), puis DOOM 64 CE et Unseen Evil.
 
@@ -4130,7 +4130,7 @@ puis ouvrent « Development » (étape 6.7b).
 - `d64_unlockhecticdemo` est retenu, mais sans effet : UZDoom ne lit pas les démos de la N64 ;
 - pas de ligne « Password » en réseau.
 
-### Étape 6.7b dans UZDoom-64 : le menu caché « Development » (25/12/2026)
+### Étape 6.7b dans UCZDoom : le menu caché « Development » (25/12/2026)
 Fiche `140541b10`, remplie par `14002ec50` ; liste des cartes `14014e6c0`, valeurs `14014e790`, carte `14014ec70`. Lu dans l'exécutable, puis comparé à une vidéo de Kex faite par l'utilisateur
 (9 min 23 : chaque ligne et son effet). Les deux concordent.
 
@@ -4176,7 +4176,7 @@ Fiche `140541b10`, remplie par `14002ec50` ; liste des cartes `14014e6c0`, valeu
 - un joueur mort reste mort avec « Demigod Mode » ;
 - « Show FPS » est l'affichage d'UZDoom.
 
-### La console et les menus dans UZDoom-64 (bogue de l'utilisateur, 24/12/2026)
+### La console et les menus dans UCZDoom (bogue de l'utilisateur, 24/12/2026)
 Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. Lu dans Kex : file des événements `140059420`, console `140053530`, jeu et menus `14013abe0`.
 - Chaque événement est proposé à la console **d'abord**, puis au jeu, qui le donne au menu.
 - La touche est celle à la place du « ` » américain (code 0x60) : « ² » sur un clavier français. Elle ouvre la console, et **la même la ferme**. Échap, lui, ne la ferme pas.
@@ -4215,7 +4215,7 @@ Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. 
   (`FORM` / `ZDEM`).
 - Une démo ne reste synchronisée que si toute la simulation est identique à Kex au bit près
   (virgule fixe, hasard `rndtable`, BLOCKMAP d'origine, pas de mouvement, armes, specials, macros).
-  UZDoom-64 en est loin : étape optionnelle de fin de projet (journal, 08/12/2026).
+  UCZDoom en est loin : étape optionnelle de fin de projet (journal, 08/12/2026).
 
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 
@@ -4224,7 +4224,7 @@ Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. 
   réglée : voir « Plafonds »).
 - Musique : traitement des événements de boucle MIDI (`FF 7F`) et usage de DOOMSND.DLS — phase 7.
 - Effet exact de `p_fixlineskips` / `compat_collision` — phase 4.
-- Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UZDoom-64 ») ; grilles
+- Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UCZDoom ») ; grilles
   mélangées par la correction avant la phase 6. Reste ouvert, au choix de l'utilisateur : les
   sprites non coupés par les murs voisins.
 

@@ -441,19 +441,19 @@ enum ActorFlag9
 	MF9_NOAUTOOFFSKULLFLY		= 0x00000100,	// Don't automatically disable MF_SKULLFLY if velocity is 0.
 	MF9_COMPATSOULCOUNT			= 0x00000200,	// Lost Soul monster counting is governed by compat_nocountlost
 
-	// [UZDoom-64] DOOM 64 flags at the top of the word, away from the flags UZDoom adds from the bottom
-	MF9_D64TRIGTOUCH			= 0x00100000,	// [UZDoom-64] DOOM 64 trigger on touch (map option 0x40, Kex engine flag 0x40000): the pickup runs the line whose tag is the thing id
-	MF9_D64TRIGDEATH			= 0x00200000,	// [UZDoom-64] DOOM 64 trigger on death (map option 0x80, Kex engine flag 0x2000): A_D64OnDeathTrigger runs the line whose tag is the thing id
-	MF9_D64RENDERLASER			= 0x00400000,	// [UZDoom-64] DOOM 64 laser marker (Kex engine flag 0x10000000): drawn as its piece of the Unmaker's laser
-	MF9_D64NIGHTMARE			= 0x00800000,	// [UZDoom-64] DOOM 64 nightmare thing (Kex engine, map option 0x1000): its missiles fly twice as fast
-	MF9_D64BOT					= 0x01000000,	// [UZDoom-64] DOOM 64 marine bot (Kex engine): A_D64Look / A_D64Chase hunt the nearest living monster, not player 0
-	MF9_D64LATEBASH				= 0x02000000,	// [UZDoom-64] Internal: a charging skull hit something; the bash waits for the end of the tic (D64LATECALL)
-	MF9_D64LATEIMPACT			= 0x04000000,	// [UZDoom-64] Internal: a missile hit something; damage and explosion wait for the end of the tic (D64LATECALL)
-	MF9_D64SEETARGET			= 0x08000000,	// [UZDoom-64] Internal: the target was in sight at the last vision pass (D64LATECALL monsters)
-	MF9_D64LATEREMOVE			= 0x10000000,	// [UZDoom-64] Internal: removal waiting for the end of the tic (D64LATECALL)
-	MF9_D64LATEACTION			= 0x20000000,	// [UZDoom-64] Internal: action of the new state waiting for the end of the tic (D64LATECALL)
-	MF9_D64PHYSICS				= 0x40000000,	// [UZDoom-64] DOOM 64 gravity, thing collision and pickup reach (Kex engine)
-	MF9_D64LATECALL				= 0x80000000,	// [UZDoom-64] DOOM 64 state timing (Kex engine): one state change per tic, actions after all things moved
+	// [UCZDoom] DOOM 64 flags at the top of the word, away from the flags UZDoom adds from the bottom
+	MF9_D64TRIGTOUCH			= 0x00100000,	// [UCZDoom] DOOM 64 trigger on touch (map option 0x40, Kex engine flag 0x40000): the pickup runs the line whose tag is the thing id
+	MF9_D64TRIGDEATH			= 0x00200000,	// [UCZDoom] DOOM 64 trigger on death (map option 0x80, Kex engine flag 0x2000): A_D64OnDeathTrigger runs the line whose tag is the thing id
+	MF9_D64RENDERLASER			= 0x00400000,	// [UCZDoom] DOOM 64 laser marker (Kex engine flag 0x10000000): drawn as its piece of the Unmaker's laser
+	MF9_D64NIGHTMARE			= 0x00800000,	// [UCZDoom] DOOM 64 nightmare thing (Kex engine, map option 0x1000): its missiles fly twice as fast
+	MF9_D64BOT					= 0x01000000,	// [UCZDoom] DOOM 64 marine bot (Kex engine): A_D64Look / A_D64Chase hunt the nearest living monster, not player 0
+	MF9_D64LATEBASH				= 0x02000000,	// [UCZDoom] Internal: a charging skull hit something; the bash waits for the end of the tic (D64LATECALL)
+	MF9_D64LATEIMPACT			= 0x04000000,	// [UCZDoom] Internal: a missile hit something; damage and explosion wait for the end of the tic (D64LATECALL)
+	MF9_D64SEETARGET			= 0x08000000,	// [UCZDoom] Internal: the target was in sight at the last vision pass (D64LATECALL monsters)
+	MF9_D64LATEREMOVE			= 0x10000000,	// [UCZDoom] Internal: removal waiting for the end of the tic (D64LATECALL)
+	MF9_D64LATEACTION			= 0x20000000,	// [UCZDoom] Internal: action of the new state waiting for the end of the tic (D64LATECALL)
+	MF9_D64PHYSICS				= 0x40000000,	// [UCZDoom] DOOM 64 gravity, thing collision and pickup reach (Kex engine)
+	MF9_D64LATECALL				= 0x80000000,	// [UCZDoom] DOOM 64 state timing (Kex engine): one state change per tic, actions after all things moved
 };
 
 // --- mobj.renderflags ---

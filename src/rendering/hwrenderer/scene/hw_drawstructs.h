@@ -149,9 +149,9 @@ public:
 		HWF_NOSPLIT = 64,
 		HWF_TRANSLUCENT = 128,
 		HWF_NOSLICE = 256,
-		HWF_D64SWITCHPLATE = 512,	// [UZDoom-64] DOOM 64 switch plate: coloured like the things of the sector
-		HWF_D64MASKED = 1024,		// [UZDoom-64] DOOM 64 upper or lower section that keeps the holes of its texture
-		HWF_D64BLEND = 2048		// [UZDoom-64] DOOM 64 wall with holes blended without alpha test, as in the Kex engine
+		HWF_D64SWITCHPLATE = 512,	// [UCZDoom] DOOM 64 switch plate: coloured like the things of the sector
+		HWF_D64MASKED = 1024,		// [UCZDoom] DOOM 64 upper or lower section that keeps the holes of its texture
+		HWF_D64BLEND = 2048		// [UCZDoom] DOOM 64 wall with holes blended without alpha test, as in the Kex engine
 	};
 
 	enum
@@ -344,8 +344,8 @@ public:
 	bool ceiling;
 	uint8_t renderflags;
 	uint8_t hacktype;
-	uint8_t d64liquid;	// [UZDoom-64] layer of a DOOM 64 liquid floor: 0 none, 1 the floor, 2 the next texture (hw_flats.cpp)
-	bool d64blend;		// [UZDoom-64] DOOM 64 plane with holes blended without alpha test (set by AddFlat)
+	uint8_t d64liquid;	// [UCZDoom] layer of a DOOM 64 liquid floor: 0 none, 1 the floor, 2 the next texture (hw_flats.cpp)
+	bool d64blend;		// [UCZDoom] DOOM 64 plane with holes blended without alpha test (set by AddFlat)
 	int iboindex;
 	//int vboheight;
 
@@ -381,8 +381,8 @@ public:
 	uint8_t hw_styleflags;
 	bool fullbright;
 	bool polyoffset;
-	bool d64nightmare;		// [UZDoom-64] DOOM 64 nightmare thing: green silhouette, always blended
-	bool d64laser;			// [UZDoom-64] DOOM 64 laser marker: drawn as its piece of laser (d64laserv)
+	bool d64nightmare;		// [UCZDoom] DOOM 64 nightmare thing: green silhouette, always blended
+	bool d64laser;			// [UCZDoom] DOOM 64 laser marker: drawn as its piece of laser (d64laserv)
 	FVector3 d64laserv[4];
 	PalEntry ThingColor;	// thing's own color
 	FColormap Colormap;

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # inventory.py - inventory of what the DOOM 64 (Kex) maps use: thing types, line and sector
-# specials, macro actions, flags and textures. Used as a checklist while implementing UZDoom-64.
+# specials, macro actions, flags and textures. Used as a checklist while implementing UCZDoom.
 #
 # Usage: python -I inventory.py <DOOM64.WAD> [-o report.md] [--json data.json]
 # Reports are generated from the user's own game data: keep them out of the repository.

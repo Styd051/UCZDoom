@@ -1302,7 +1302,7 @@ static bool CanAttackHurt(AActor *victim, AActor *shooter)
 	return true;
 }
 
-// [UZDoom-64] For the impact of a DOOM 64 missile, which waits for the end of the tic (d64_mobj.cpp).
+// [UCZDoom] For the impact of a DOOM 64 missile, which waits for the end of the tic (d64_mobj.cpp).
 bool P_CanAttackHurt(AActor *victim, AActor *shooter)
 {
 	return CanAttackHurt(victim, shooter);
@@ -1329,7 +1329,7 @@ void P_DoMissileDamage(AActor* self, AActor* victim)
 	int damage;
 	if (!ripper && (self->flags9 & MF9_D64LATECALL) && self->DamageVal >= 0)
 	{
-		// [UZDoom-64] A DOOM 64 missile: (1 to 8) x its damage, drawn from the random numbers of
+		// [UCZDoom] A DOOM 64 missile: (1 to 8) x its damage, drawn from the random numbers of
 		// the Kex engine (missile impact 140162d00).
 		damage = ((D64_Random() & 7) + 1) * self->DamageVal;
 	}
@@ -1398,7 +1398,7 @@ bool PIT_CheckThing(FMultiBlockThingsIterator &it, FMultiBlockThingsIterator::Ch
 	if (fabs(thing->X() - cres.Position.X) >= blockdist || fabs(thing->Y() - cres.Position.Y) >= blockdist)
 		return true;
 
-	// [UZDoom-64] DOOM 64 things touch within an octagon, not a square (Kex engine 140164950,
+	// [UCZDoom] DOOM 64 things touch within an octagon, not a square (Kex engine 140164950,
 	// DOOM64-RE PIT_CheckThing): when the larger distance plus half the smaller one is shorter
 	// than the sum of the radii.
 	if (tm.thing->flags9 & MF9_D64PHYSICS)
@@ -1540,7 +1540,7 @@ bool PIT_CheckThing(FMultiBlockThingsIterator &it, FMultiBlockThingsIterator::Ch
 	// Check for skulls slamming into things
 	if (tm.thing->flags & MF_SKULLFLY)
 	{
-		// [UZDoom-64] A DOOM 64 skull is only stopped by solid things (Kex engine 140153430)
+		// [UCZDoom] A DOOM 64 skull is only stopped by solid things (Kex engine 140153430)
 		// and bashes at the end of the tic (D64_DeferSkullBash).
 		if (tm.thing->flags9 & MF9_D64LATECALL)
 		{
@@ -1706,7 +1706,7 @@ bool PIT_CheckThing(FMultiBlockThingsIterator &it, FMultiBlockThingsIterator::Ch
 			}
 		}
 
-		// [UZDoom-64] A DOOM 64 missile hurts what it hit at the end of the tic (d64_mobj.cpp).
+		// [UCZDoom] A DOOM 64 missile hurts what it hit at the end of the tic (d64_mobj.cpp).
 		if (!(tm.thing->flags9 & MF9_D64LATECALL) || tm.thing->player != nullptr)
 		{
 			P_DoMissileDamage(tm.thing, thing);
@@ -1760,7 +1760,7 @@ bool PIT_CheckThing(FMultiBlockThingsIterator &it, FMultiBlockThingsIterator::Ch
 		// [RH] The next condition is to compensate for the extra height
 		// that gets added by P_CheckPosition() so that you cannot pick
 		// up things that are above your true height.
-		// [UZDoom-64] Not for DOOM 64 pickers: P_TouchSpecialThing applies the Kex reach.
+		// [UCZDoom] Not for DOOM 64 pickers: P_TouchSpecialThing applies the Kex reach.
 		&& ((tm.thing->flags9 & MF9_D64PHYSICS) || thing->Z() < tm.thing->Top() - tm.thing->MaxStepHeight))
 	{ // Can be picked up by tmthing
 		P_TouchSpecialThing(thing, tm.thing);	// can remove thing
@@ -6694,7 +6694,7 @@ void P_DoCrunch(AActor *thing, FChangePosition *cpos)
 	if (!(thing && thing->CallGrind(true) && cpos)) return;
 	cpos->nofit = true;
 
-	// [UZDoom-64] DOOM 64 maps: the Kex engine's crushing (sector special 666, its blood).
+	// [UCZDoom] DOOM 64 maps: the Kex engine's crushing (sector special 666, its blood).
 	if (thing->Level->maptype == MAPTYPE_DOOM64)
 	{
 		D64_Crunch(thing, cpos->sector, cpos->crushchange);

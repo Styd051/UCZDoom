@@ -2934,7 +2934,7 @@ void Net_DoCommand(int cmd, TArrayView<uint8_t>& stream, int player)
 		break;
 
 	case DEM_MYFOV:
-		D64_SetFOV(&players[player], ReadFloat(stream));	// [UZDoom-64]
+		D64_SetFOV(&players[player], ReadFloat(stream));	// [UCZDoom]
 		break;
 
 	case DEM_RUNSCRIPT:

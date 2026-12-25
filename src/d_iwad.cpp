@@ -231,7 +231,7 @@ void FIWadManager::ParseIWadInfo(const char *fn, const char *data, int datasize,
 				}
 				else if (sc.Compare("RequiredFiles"))
 				{
-					// [UZDoom-64] Files of the same release that must sit next to the IWAD.
+					// [UCZDoom] Files of the same release that must sit next to the IWAD.
 					sc.MustGetStringName("=");
 					do
 					{
@@ -926,7 +926,7 @@ int FIWadManager::IdentifyVersion (std::vector<FileSys::ResourceName>&wadfiles, 
 
 	auto info = mIWadInfos[picks[pick].mInfoIndex];
 
-	// [UZDoom-64] Some releases need more than the IWAD (DOOM 64: Doom64.kpf and DOOMSND.DLS of the
+	// [UCZDoom] Some releases need more than the IWAD (DOOM 64: Doom64.kpf and DOOMSND.DLS of the
 	// Kex release). Like the original engine, refuse to start when one of them is missing.
 	if (info.RequiredFiles.Size() > 0)
 	{

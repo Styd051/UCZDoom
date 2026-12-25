@@ -1,4 +1,6 @@
-# Journal du projet UZDoom-64 (support natif de DOOM 64)
+# Journal du projet UCZDoom (support natif de DOOM 64)
+
+Le projet s'appelait UZDoom-64 jusqu'au 25/12/2026 (« Renommage », à la fin) : les étapes d'avant gardent ce nom.
 
 Ce journal suit le projet étape par étape. Chaque étape est un petit changement cohérent,
 compilé puis testé dans le moteur (lancement automatique, test de l'utilisateur, non-régression)
@@ -5732,3 +5734,35 @@ comme dans Kex. La commande `d64_cast` en profite aussi.
 Warp to finale.
 
 **Test de l'utilisateur : validé** (25/12/2026, « tout semble fonctionne correctement jusqu'a présent ») : tout le menu essayé en jeu, aucun bogue trouvé.
+
+---
+
+### Renommage — UZDoom-64 devient UCZDoom (25/12/2026)
+
+**Demande de l'utilisateur** : le moteur s'appelle désormais **UCZDoom**, « Ultimate Console ZDoom ». Plus tard, il doit aussi prendre en charge PSX Doom et PSX Final Doom, une fois DOOM 64 stable ; rien n'est
+codé pour eux. Choix : écriture « UCZDoom » ; son propre logo viendra plus tard, donc une bannière en texte seul et l'icône d'UZDoom en attendant.
+
+**Fait** :
+- Nom du programme (`src/version.h`), `uczdoom.exe`, `uczdoom.pk3`, propriétés du fichier, bannière du sélecteur, « À propos », `README.md`, fichiers de compilation de GitHub.
+- UCZDoom a ses propres dossiers (`My Games\UCZDoom`, `Saved Games\UCZDoom`) : il ne partage plus ses réglages avec l'UZDoom officiel. Au premier lancement, il part des réglages d'UZDoom, sans les modifier.
+- Les sauvegardes d'UZDoom et d'UZDoom-64 se chargent toujours ; les nouvelles sont marquées « UCZDOOM ».
+- Notes de version du sélecteur : elles restent celles d'« UZDoom », le moteur de base. Banque MIDI : `uzdoom.sf2` garde son nom, car un réglage repris peut le citer.
+- Mises à jour automatiques coupées aussi dans les fichiers de GitHub : elles auraient remplacé UCZDoom par UZDoom.
+- `[UZDoom-64]` devient `[UCZDoom]` dans environ 210 fichiers. Comparaison du code sans ses commentaires, avant et après : seuls les fichiers du nom, des réglages et des sauvegardes diffèrent.
+
+**Inchangé** : le mot « UZDoom » pour le moteur de base, les droits d'auteur, le numéro de version, les branches, le dossier de travail, et les paquets Linux et macOS, jamais essayés ici.
+
+**Tests** :
+- Compilation complète sans nouvel avertissement dans nos fichiers ; `modcheck` OK.
+- Fenêtre, sélecteur, « À propos », notes de version et propriétés du fichier : UCZDoom partout ; « UZDoom » seulement pour le moteur de base.
+- Premier lancement avec le vrai dossier de l'utilisateur : ses 2 989 réglages repris à l'identique, fichier d'UZDoom inchangé (empreinte et date) ; au second lancement, le nouveau fichier sert. Fichier d'essai retiré
+  ensuite. Pas essayé : un ordinateur sans aucun réglage d'UZDoom (ce chemin du code n'a pas changé).
+- Sauvegardes : la rapide et une manuelle d'UZDoom-64 se chargent et apparaissent dans la liste ; une nouvelle est marquée « UCZDOOM » ; celle d'un moteur inconnu est refusée et absente de la liste.
+- DOOM II en musique : banque `uzdoom.sf2` trouvée.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Strife, SVE, CE et Unseen Evil identiques au pixel aux captures d'avant (Strife, SVE et CE au second
+  essai) ; Doom, Doom II, Heretic, Hexen : bruit habituel ; sélecteur et noms des mods OK.
+- Les fichiers de GitHub et ceux de Linux sont adaptés, mais n'ont pas été essayés.
+
+**Pour l'utilisateur** : ses parties ont été copiées dans `Saved Games\UCZDoom`, les originaux restent. Le programme est maintenant `build\uczdoom.exe` ; les anciens `uzdoom.exe`, `.pdb` et `.pk3` de `build` ont été retirés.
+
+**Test de l'utilisateur : validé** (25/12/2026, « je vien de tester et tout fonctionne correctement »). Le dépôt GitHub est renommé aussi : https://github.com/Styd051/UCZDoom (l'ancienne adresse y renvoie).

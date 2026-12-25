@@ -3075,7 +3075,7 @@ struct PlayerInfo native play	// self is what internally is known as player_t
 
 	double GetDeltaViewHeight()
 	{
-		// [UZDoom-64] A quarter of the gap for DOOM 64 (same as the native version in d_player.h).
+		// [UCZDoom] A quarter of the gap for DOOM 64 (same as the native version in d_player.h).
 		return (mo.ViewHeight + crouchviewdelta - viewheight) / (mo.bD64PHYSICS ? 4 : 8);
 	}
 

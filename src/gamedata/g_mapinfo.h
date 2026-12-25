@@ -284,7 +284,7 @@ enum EMapType : int
 	MAPTYPE_HEXEN,
 	MAPTYPE_BUILD,
 	MAPTYPE_UDMF,	// This does not distinguish between namespaces.
-	MAPTYPE_DOOM64,	// [UZDoom-64] DOOM 64 binary format (DOOM64.WAD, Kex engine)
+	MAPTYPE_DOOM64,	// [UCZDoom] DOOM 64 binary format (DOOM64.WAD, Kex engine)
 };
 
 struct FExitText
@@ -310,7 +310,7 @@ struct FExitText
 };
 
 
-// [UZDoom-64] Map settings of the DOOM 64 Kex MAPINFO (also usable in UZDoom MAPINFO). Read here,
+// [UCZDoom] Map settings of the DOOM 64 Kex MAPINFO (also usable in UZDoom MAPINFO). Read here,
 // applied by the Doom 64 game code.
 struct FDoom64LevelSettings
 {
@@ -322,7 +322,7 @@ struct FDoom64LevelSettings
 	bool CompatCollision = true;	// original collision checks (Kex default)
 };
 
-// [UZDoom-64] Cluster settings of the DOOM 64 Kex MAPINFO.
+// [UCZDoom] Cluster settings of the DOOM 64 Kex MAPINFO.
 struct FDoom64ClusterSettings
 {
 	int PicX = 0, PicY = 0;			// position of the cluster picture
@@ -334,7 +334,7 @@ struct level_info_t
 {
 	int			levelnum;
 	int			id24_levelnum;
-	FDoom64LevelSettings d64;	// [UZDoom-64]
+	FDoom64LevelSettings d64;	// [UCZDoom]
 
 	FString		MapName;
 	FString		NextMap;
@@ -481,7 +481,7 @@ struct cluster_info_t
 	int			cdtrack;
 	FString		ClusterName;
 	unsigned int cdid;
-	FDoom64ClusterSettings d64;	// [UZDoom-64]
+	FDoom64ClusterSettings d64;	// [UCZDoom]
 
 	void Reset();
 

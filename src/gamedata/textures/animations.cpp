@@ -289,7 +289,7 @@ void FTextureAnimator::InitAnimated (void)
 
 //==========================================================================
 //
-// [UZDoom-64] DOOM 64 Kex ANIMDEFS
+// [UCZDoom] DOOM 64 Kex ANIMDEFS
 //
 //   animpic "NAME" { restartdelay = N  frames = N  speed = N  [rewind]  [cyclepalettes] }
 //
@@ -539,14 +539,14 @@ CCMD(d64_animations)
 void FTextureAnimator::InitAnimDefs ()
 {
 	const BITFIELD texflags = FTextureManager::TEXMAN_Overridable | FTextureManager::TEXMAN_TryAny;
-	KexAnimInfos.Clear();	// [UZDoom-64]
+	KexAnimInfos.Clear();	// [UCZDoom]
 	int lump, lastlump = 0;
 
 	while ((lump = fileSystem.FindLump ("ANIMDEFS", &lastlump)) != -1)
 	{
 		FScanner sc(lump);
 
-		// [UZDoom-64] An ANIMDEFS lump in the DOOM 64 Kex format (as in DOOM64.WAD) starts with
+		// [UCZDoom] An ANIMDEFS lump in the DOOM 64 Kex format (as in DOOM64.WAD) starts with
 		// "animpic", which is not a keyword of this format: it has its own parser.
 		if (sc.CheckString("animpic"))
 		{
@@ -1320,7 +1320,7 @@ static void AdvanceFrame(uint16_t &frame, uint8_t &AnimType, const FAnimDef &ani
 	}
 }
 
-// [UZDoom-64] depends on the game's tic rate
+// [UCZDoom] depends on the game's tic rate
 static double MsPerTic() { return 1'000.0 / TICRATE; }
 
 bool FTextureAnimator::InitStandaloneAnimation(FStandaloneAnimation &animInfo, FTextureID tex, uint32_t curTic)

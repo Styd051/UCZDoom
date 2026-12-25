@@ -27,7 +27,7 @@
 
 #include "gi.h"
 #include "i_net.h"
-#include "i_time.h"	// [UZDoom-64] GameTicRate
+#include "i_time.h"	// [UCZDoom] GameTicRate
 
 //
 // Global parameters/defines.
@@ -57,7 +57,7 @@ typedef enum
 // Tic rate of Doom, Heretic, Hexen and Strife.
 constexpr int DOOM_TICRATE = 35;
 
-// [UZDoom-64] DOOM 64 runs at 30 tics per second; the engine clock (GameTicRate) follows it.
+// [UCZDoom] DOOM 64 runs at 30 tics per second; the engine clock (GameTicRate) follows it.
 constexpr int DOOM64_TICRATE = 30;
 
 // State updates, number of tics / second of the game being played (not a constant any more): use it

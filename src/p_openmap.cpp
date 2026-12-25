@@ -44,7 +44,7 @@ inline bool P_IsBuildMap(MapData *map)
 
 //===========================================================================
 //
-// [UZDoom-64] IsEmbeddedWad
+// [UCZDoom] IsEmbeddedWad
 //
 // True if a lump holds a whole WAD file. In DOOM64.WAD every MAPxx lump is
 // such a WAD containing the map's lumps; mods may also store their maps flat,
@@ -63,7 +63,7 @@ static bool IsEmbeddedWad(int lump)
 
 //===========================================================================
 //
-// [UZDoom-64] GetDoom64MapIndex
+// [UCZDoom] GetDoom64MapIndex
 //
 // The lumps that follow BLOCKMAP in a DOOM 64 map.
 //
@@ -170,7 +170,7 @@ MapData *P_OpenMapData(const char * mapname, bool justcheck)
 		fmt.Format("maps/%s.map", mapname);
 		lump_map = fileSystem.CheckNumForFullName(fmt.GetChars());
 
-		// [UZDoom-64] A map lump holding a whole WAD (DOOM 64) is opened like maps/<name>.wad below.
+		// [UCZDoom] A map lump holding a whole WAD (DOOM 64) is opened like maps/<name>.wad below.
 		const bool embeddedwad = lump_name > lump_wad && lump_name > lump_map && lump_name != -1 && IsEmbeddedWad(lump_name);
 
 		if (lump_name > lump_wad && lump_name > lump_map && lump_name != -1 && !embeddedwad)
@@ -209,7 +209,7 @@ MapData *P_OpenMapData(const char * mapname, bool justcheck)
 					// names and for any valid level lump this always returns the short name.
 					const char * lumpname = fileSystem.GetFileFullName(lump_name + i);
 
-					// [UZDoom-64] A DOOM 64 map stored flat in a WAD, as Doom Builder 64 saves
+					// [UCZDoom] A DOOM 64 map stored flat in a WAD, as Doom Builder 64 saves
 					// them (the Kex engine reads a map this way when THINGS follows its marker):
 					// LEAFS, LIGHTS and MACROS follow BLOCKMAP, then maybe SCRIPTS, the editor's
 					// macro source, which the game does not use.
@@ -385,7 +385,7 @@ MapData *P_OpenMapData(const char * mapname, bool justcheck)
 				}
 			}
 
-			// [UZDoom-64] In DOOM 64, LEAFS, LIGHTS and MACROS follow BLOCKMAP.
+			// [UCZDoom] In DOOM 64, LEAFS, LIGHTS and MACROS follow BLOCKMAP.
 			if (i > 0 && (gameinfo.flags & GI_DOOM64))
 			{
 				const int d64index = GetDoom64MapIndex(lumpname);
@@ -452,7 +452,7 @@ bool P_CheckMapData(const char *mapname)
 
 //===========================================================================
 //
-// [UZDoom-64] d64_maps
+// [UCZDoom] d64_maps
 //
 // Opens MAP01-MAP99 and shows what each DOOM 64 map contains (record
 // counts from the DOOM 64 record sizes), without loading them.

@@ -328,7 +328,7 @@ jobs:
       run: |
         7z a package/licenses.zip ../docs/licenses/*
 
-        echo "name=${{ runner.os }}-$(uname -m)-UZDoom-$(git describe --tags --exclude x-*)" | tee -a "$GITHUB_OUTPUT"
+        echo "name=${{ runner.os }}-$(uname -m)-UCZDoom-$(git describe --tags --exclude x-*)" | tee -a "$GITHUB_OUTPUT"
 
         cmake --install . --prefix install_root
 
@@ -364,7 +364,7 @@ jobs:
         mv ../package/licenses.zip .
         7z a -sdel -r "../package/${NAME}.zip" *
 
-        if [ -f ../uzdoom.pdb ]; then
+        if [ -f ../uczdoom.pdb ]; then
           mv -f ../*.pdb .
           7z a -sdel -r "../package/${NAME}.pdb.zip" *
         fi
@@ -378,16 +378,16 @@ jobs:
       env:
         NAME: ${{ steps.package.outputs.name }}
       run: |
-        if [[ ! -d uzdoom.app ]] && [[ -d ${{ inputs.build_type }}/uzdoom.app ]]; then
-          mv ${{ inputs.build_type }}/uzdoom.app uzdoom.app
+        if [[ ! -d uczdoom.app ]] && [[ -d ${{ inputs.build_type }}/uczdoom.app ]]; then
+          mv ${{ inputs.build_type }}/uczdoom.app uczdoom.app
         fi
 
-        app=UZDoom.app
-        mv uzdoom.app ${app}
+        app=UCZDoom.app
+        mv uczdoom.app ${app}
         mv package/licenses.zip ${app}/Contents/Resources
 
-        if dsymutil ${app}/Contents/MacOS/uzdoom; then
-          mv ${app}/Contents/MacOS/uzdoom.dSYM ${app}/Contents/Resources/
+        if dsymutil ${app}/Contents/MacOS/uczdoom; then
+          mv ${app}/Contents/MacOS/uczdoom.dSYM ${app}/Contents/Resources/
         fi
 
         SIGN_ID="-"
@@ -407,7 +407,7 @@ jobs:
           echo "::warning ::Self-signing application"
         fi
 
-        binpath="./${app}/Contents/MacOS/uzdoom"
+        binpath="./${app}/Contents/MacOS/uczdoom"
         libpath="./${app}/Contents/Frameworks"
         rpath='@executable_path/../Frameworks'
         mkdir -p "${libpath}"
@@ -432,8 +432,8 @@ jobs:
         $(brew --prefix python)/bin/python3 -m venv venv
         source venv/bin/activate
         pip install dmgbuild
-        dmgbuild -s ../tools/dmgbuild-settings.py -D app=${app} "UZDoom" UZDoom.dmg
-        mv UZDoom.dmg package
+        dmgbuild -s ../tools/dmgbuild-settings.py -D app=${app} "UCZDoom" UCZDoom.dmg
+        mv UCZDoom.dmg package
 
         cd ..
 
@@ -448,7 +448,7 @@ jobs:
         TAG: ${{ inputs.environment == 'stable' && 'latest' || 'latest-pre' }}
         SDL_PREFIX: ${{ steps.sdl.outputs.prefix }}
       run: |
-        ldd uzdoom
+        ldd uczdoom
 
         arch=$(uname -m)
         mkdir AppDir
@@ -466,7 +466,7 @@ jobs:
         } | xargs printf 'deleting: %s\n'
 
         # https://github.com/linuxdeploy/linuxdeploy-plugin-appimage
-        export LDAI_UPDATE_INFORMATION="gh-releases-zsync|${OWNER}|${REPO}|${TAG}|Linux-UZDoom-*-${arch}.AppImage.zsync"
+        export LDAI_UPDATE_INFORMATION="gh-releases-zsync|${OWNER}|${REPO}|${TAG}|Linux-UCZDoom-*-${arch}.AppImage.zsync"
         export LDAI_RUNTIME_FILE=./appimage-runtime
 
         # our metainfo file is correct, but for some reason the checker crashes on it
@@ -484,7 +484,7 @@ jobs:
         chmod +x linuxdeploy
         ./linuxdeploy --output appimage \
           --appdir AppDir \
-          --executable="${pfx}/bin/uzdoom" \
+          --executable="${pfx}/bin/uczdoom" \
           --desktop-file="${pfx}/share/applications/org.zdoom.UZDoom.desktop" \
           --library "$(library libopenal.so.)" \
           --library "$SDL_PREFIX/lib/libSDL3.so.0" \

@@ -506,7 +506,7 @@ int WorldPaused(bool checkLag)
 	if (netgame || gamestate != GS_LEVEL)
 		return false;
 
-	return pauseext || menuactive == MENU_On || P_ConsolePauses();	// [UZDoom-64]
+	return pauseext || menuactive == MENU_On || P_ConsolePauses();	// [UCZDoom]
 }
 
 DEFINE_ACTION_FUNCTION_NATIVE(FLevelLocals, WorldPaused, WorldPaused)

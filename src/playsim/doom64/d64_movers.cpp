@@ -1,7 +1,7 @@
 /*
 ** d64_movers.cpp
 **
-** [UZDoom-64] DOOM 64 floors, ceilings, platforms and stairs.
+** [UCZDoom] DOOM 64 floors, ceilings, platforms and stairs.
 **
 ** Behaviour of the Kex engine (14017a910 and the functions it calls,
 ** 140154c40 for ceilings, 14015d040 for floors, 14015d450 for stairs,
@@ -15,7 +15,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

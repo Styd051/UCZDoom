@@ -85,7 +85,7 @@ void cht_DoCheat (player_t *player, int cheat)
 	const char *msg = "";
 	int i;
 
-	// [UZDoom-64] The menus of DOOM 64 tell what they do, and some of it is for the title screen too.
+	// [UCZDoom] The menus of DOOM 64 tell what they do, and some of it is for the title screen too.
 	if (cheat >= CHT_D64INVULNERABLE && cheat <= CHT_D64LOCKMONSTERS)
 	{
 		D64_DoFeature(player, cheat);

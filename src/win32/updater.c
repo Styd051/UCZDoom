@@ -252,7 +252,7 @@ int WINAPI wWinMain (HINSTANCE hInstance, HINSTANCE nothing, LPWSTR cmdline, int
 
 	path.str[path.len] = 0;
 
-	wstr_t exe_path = str_concat(path, wstr_lit(L"\\uzdoom.exe"));
+	wstr_t exe_path = str_concat(path, wstr_lit(L"\\uczdoom.exe"));
 	wstr_t update_path = str_concat(path, wstr_lit(L"\\update"));
 	wstr_t backup_path = str_concat(path, wstr_lit(L"\\update_backup"));
 

@@ -63,7 +63,7 @@ FSamplerManager::FSamplerManager()
 	glSamplerParameterf(mSamplers[CLAMP_XY_NOMIP], GL_TEXTURE_MAX_ANISOTROPY_EXT, 1.f);
 	glSamplerParameterf(mSamplers[CLAMP_CAMTEX], GL_TEXTURE_MAX_ANISOTROPY_EXT, 1.f);
 
-	// [UZDoom-64] Always filtered smoothly, without mipmap (DOOM 64 skies).
+	// [UCZDoom] Always filtered smoothly, without mipmap (DOOM 64 skies).
 	glSamplerParameteri(mSamplers[CLAMP_LINEAR_X], GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glSamplerParameteri(mSamplers[CLAMP_LINEAR_Y], GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	glSamplerParameteri(mSamplers[CLAMP_LINEAR_XY], GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);

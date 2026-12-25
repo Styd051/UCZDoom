@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # d64wad.py - minimal reader for the DOOM 64 (Kex) WAD and map format.
-# Part of the UZDoom-64 tools. Reads the user's own game data; nothing is copied into the repo.
+# Part of the UCZDoom tools. Reads the user's own game data; nothing is copied into the repo.
 #
 # Format reference: docs/doom64/specs.md
 

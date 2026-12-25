@@ -1,13 +1,13 @@
 /*
 ** doom64weapons.zs
 **
-** [UZDoom-64] DOOM 64 weapons: the fist, the chainsaw, the pistol, the
+** [UCZDoom] DOOM 64 weapons: the fist, the chainsaw, the pistol, the
 ** shotgun, the super shotgun, the chaingun, the rocket launcher, the plasma
 ** rifle, the BFG and the Unmaker.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

@@ -1,13 +1,13 @@
 /*
 ** doom64monsters2.zs
 **
-** [UZDoom-64] DOOM 64 monsters (2): the shotgun guy, the Nightmare Imp and its
+** [UCZDoom] DOOM 64 monsters (2): the shotgun guy, the Nightmare Imp and its
 ** fireball, the Spectre, the Cacodemon and its ball, the Lost Soul, the Pain
 ** Elemental.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

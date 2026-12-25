@@ -1,7 +1,7 @@
 /*
 ** d64_mobj.cpp
 **
-** [UZDoom-64] DOOM 64 things: state timing ("latecall", flag D64LATECALL) and
+** [UCZDoom] DOOM 64 things: state timing ("latecall", flag D64LATECALL) and
 ** stuck map things.
 **
 ** Behaviour of the Kex engine (game tic 14017f4c0, P_SetMobjState 140162af0,
@@ -37,7 +37,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

@@ -252,7 +252,7 @@ void P_RemoveDefereds (void)
 
 void level_info_t::Reset()
 {
-	d64 = {};	// [UZDoom-64]
+	d64 = {};	// [UCZDoom]
 	MapName = "";
 	MapBackground = "";
 	levelnum = 0;
@@ -473,7 +473,7 @@ void cluster_info_t::Reset()
 	cdtrack = 0;
 	ClusterName = "";
 	cdid = 0;
-	d64 = {};	// [UZDoom-64]
+	d64 = {};	// [UCZDoom]
 }
 
 
@@ -899,7 +899,7 @@ void FMapInfoParser::ParseCluster()
 			ParseLumpOrTextureName(clusterinfo->FinaleFlat);
 			clusterinfo->flags |= CLUSTER_FINALEPIC;
 		}
-		// [UZDoom-64] DOOM 64 Kex cluster settings.
+		// [UCZDoom] DOOM 64 Kex cluster settings.
 		else if (sc.Compare("pic_x"))
 		{
 			ParseAssign();
@@ -1044,7 +1044,7 @@ DEFINE_MAP_OPTION(levelnum, true)
 
 //==========================================================================
 //
-// [UZDoom-64] DOOM 64 Kex map settings (see FDoom64LevelSettings)
+// [UCZDoom] DOOM 64 Kex map settings (see FDoom64LevelSettings)
 //
 //==========================================================================
 
@@ -2566,7 +2566,7 @@ void FMapInfoParser::ParseMapInfo (int lump, level_info_t &gamedefaults, level_i
 {
 	sc.OpenLumpNum(lump);
 
-	// [UZDoom-64] The Kex engine reads the numbers of its MAPINFO in decimal, or in hexadecimal
+	// [UCZDoom] The Kex engine reads the numbers of its MAPINFO in decimal, or in hexadecimal
 	// after 0x (1401565c0): a leading 0 does not mean octal ("levelnum = 08" in mods).
 	if (gameinfo.flags & GI_DOOM64)
 	{
@@ -3016,7 +3016,7 @@ DEFINE_FIELD_X(EpisodeInfo, FEpisode, mNoSkill)
 
 //==========================================================================
 //
-// [UZDoom-64] d64_mapinfo [map]
+// [UCZDoom] d64_mapinfo [map]
 //
 // Shows the DOOM 64 settings read from MAPINFO, for one map or for all
 // maps and clusters.

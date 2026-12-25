@@ -85,8 +85,8 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 	vb.UploadData(&vertices[0], vertices.Size(), &indices[0], indices.Size());
 	state.SetVertexBuffer(&vb);
 	state.EnableFog(false);
-	state.SetD64Flash(0);	// [UZDoom-64] no DOOM 64 screen flash on 2D
-	state.SetD64Filter(false);	// [UZDoom-64] nor the 3-point filter of the DOOM 64 world
+	state.SetD64Flash(0);	// [UCZDoom] no DOOM 64 screen flash on 2D
+	state.SetD64Filter(false);	// [UCZDoom] nor the 3-point filter of the DOOM 64 world
 
 	for(auto &cmd : commands)
 	{
@@ -113,7 +113,7 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 		state.SetScreenFade(cmd.mScreenFade);
 
 		state.SetTextureMode(cmd.mDrawMode);
-		state.SetD64Filter(!!(cmd.mFlags & F2DDrawer::DTF_D64Filter));	// [UZDoom-64]
+		state.SetD64Filter(!!(cmd.mFlags & F2DDrawer::DTF_D64Filter));	// [UCZDoom]
 
 		int sciX, sciY, sciW, sciH;
 		if (cmd.mFlags & F2DDrawer::DTF_Scissor)
@@ -176,7 +176,7 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 
 			auto scaleflags = cmd.mFlags & F2DDrawer::DTF_Indexed ? CTF_Indexed : 0;
 			int clampmode = cmd.mFlags & F2DDrawer::DTF_Wrap ? CLAMP_NONE : (cache_hw_2dmip ? CLAMP_XY : CLAMP_XY_NOMIP);
-			if (cmd.mFlags & F2DDrawer::DTF_Linear) clampmode = CLAMP_LINEAR_XY;	// [UZDoom-64]
+			if (cmd.mFlags & F2DDrawer::DTF_Linear) clampmode = CLAMP_LINEAR_XY;	// [UCZDoom]
 			state.SetMaterial(cmd.mTexture, flags, scaleflags, clampmode, cmd.mTranslationId, -1, nullptr);
 			state.EnableTexture(true);
 
@@ -243,7 +243,7 @@ void Draw2D(F2DDrawer* drawer, FRenderState& state, int x, int y, int width, int
 
 	}
 	state.SetScissor(-1, -1, -1, -1);
-	state.SetD64Filter(false);	// [UZDoom-64]
+	state.SetD64Filter(false);	// [UCZDoom]
 
 	state.SetRenderStyle(STYLE_Translucent);
 	state.SetVertexBuffer(screen->mVertexData);

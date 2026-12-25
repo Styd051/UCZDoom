@@ -103,7 +103,7 @@ struct FIWADInfo
 	bool nokeyboardcheats = false;  // disable keyboard cheats
 	bool SkipBexStringsIfLanguage = false;
 	TArray<FString> Load;           // Wads to be loaded with this one.
-	TArray<FString> RequiredFiles;  // [UZDoom-64] Files that must be in the IWAD's folder (game data of the same release)
+	TArray<FString> RequiredFiles;  // [UCZDoom] Files that must be in the IWAD's folder (game data of the same release)
 	TArray<FString> Lumps;          // Lump names for identification
 	TArray<FString> DeleteLumps;    // Lumps which must be deleted from the directory.
 	int flags = 0;

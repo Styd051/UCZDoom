@@ -187,7 +187,7 @@ void FSavegameManager::ReadSaveStrings()
 						}
 						else
 						#endif
-						if ((engine.CompareNoCase(GAMESIG) != 0 && allowLoadIn.FindNoCase(GAMESIG) == allowLoadIn.Size()) || savever > SAVEVER)
+						if ((engine.CompareNoCase(GAMESIG) != 0 && allowLoadIn.FindNoCase(GAMESIG) == allowLoadIn.Size() && engine.CompareNoCase(PARENTSIG) != 0) || savever > SAVEVER)
 						{
 							// different engine or newer version:
 							// not our business. Leave it alone.

@@ -238,7 +238,7 @@ static const char *shaderBindings = R"(
 
 		vec4 uDetailParms;
 		vec4 uNpotEmulation;
-		vec4 uD64Flash;	// [UZDoom-64] DOOM 64 screen flash (was padding1)
+		vec4 uD64Flash;	// [UCZDoom] DOOM 64 screen flash (was padding1)
 		vec4 padding2, padding3;
 	};
 

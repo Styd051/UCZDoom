@@ -1,7 +1,7 @@
 /*
 ** d64_macros.cpp
 **
-** [UZDoom-64] DOOM 64 macros: the scripts of the DOOM 64 maps.
+** [UCZDoom] DOOM 64 macros: the scripts of the DOOM 64 maps.
 **
 ** A macro is a list of line specials (MACROS lump of a map) grouped in
 ** batches. A line whose special is 256 + n starts macro n; one macro runs at
@@ -17,7 +17,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

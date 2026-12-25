@@ -165,7 +165,7 @@ bool FGLRenderState::ApplyShader()
 	{
 		if (mFogEnabled == 3 || mFogEnabled == 4)
 		{
-			flavour.d64Fog = mFogEnabled - 2;	// [UZDoom-64] DOOM 64 fog, the Kex engine's or the N64's (SetD64Fog)
+			flavour.d64Fog = mFogEnabled - 2;	// [UCZDoom] DOOM 64 fog, the Kex engine's or the N64's (SetD64Fog)
 		}
 		else if (mFogEnabled == 2)
 		{
@@ -250,7 +250,7 @@ bool FGLRenderState::ApplyShader()
 	activeShader->cur->muTextureAddColor.Set(mStreamData.uTextureAddColor);
 	activeShader->cur->muTextureModulateColor.Set(mStreamData.uTextureModulateColor);
 	activeShader->cur->muTextureBlendColor.Set(mStreamData.uTextureBlendColor);
-	activeShader->cur->muD64Flash.Set(mStreamData.uD64Flash);	// [UZDoom-64]
+	activeShader->cur->muD64Flash.Set(mStreamData.uD64Flash);	// [UCZDoom]
 	activeShader->cur->muDetailParms.Set(&mStreamData.uDetailParms.X);
 #ifdef NPOT_EMULATION
 	activeShader->cur->muNpotEmulation.Set(&mStreamData.uNpotEmulation.X);

@@ -59,7 +59,7 @@ public:
 	bool HasBehavior = false;
 	bool isText = false;
 	bool InWad = false;
-	bool isDoom64 = false;	// [UZDoom-64] has the DOOM 64 lumps LEAFS, LIGHTS or MACROS
+	bool isDoom64 = false;	// [UCZDoom] has the DOOM 64 lumps LEAFS, LIGHTS or MACROS
 	int lumpnum = -1;
 
 	/*

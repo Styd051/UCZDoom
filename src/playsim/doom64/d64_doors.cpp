@@ -1,7 +1,7 @@
 /*
 ** d64_doors.cpp
 **
-** [UZDoom-64] DOOM 64 doors.
+** [UCZDoom] DOOM 64 doors.
 **
 ** Behaviour of the Kex engine (door functions at 14015a1d0 and 140159e60,
 ** see docs/doom64/kex/kex-notes.md), which is the same as DOOM64-RE
@@ -9,7 +9,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

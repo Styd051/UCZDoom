@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# gen_palette.py - generates a neutral PLAYPAL and COLORMAP for UZDoom-64.
+# gen_palette.py - generates a neutral PLAYPAL and COLORMAP for UCZDoom.
 #
 # The DOOM 64 (Kex) IWAD has no PLAYPAL/COLORMAP. UZDoom requires a PLAYPAL (not a COLORMAP, which
 # it computes from the palette when missing). Doom 64 graphics are indexed PNGs with their own
@@ -74,7 +74,7 @@ def colormap(pal):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Generate a neutral PLAYPAL and COLORMAP for UZDoom-64.")
+    p = argparse.ArgumentParser(description="Generate a neutral PLAYPAL and COLORMAP for UCZDoom.")
     p.add_argument("outdir", help="output directory")
     a = p.parse_args()
     os.makedirs(a.outdir, exist_ok=True)

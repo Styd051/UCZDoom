@@ -1690,7 +1690,7 @@ void P_PlayerThink (player_t *player)
 		VMCall(func, &param, 1, nullptr, 0);
 	}
 
-	D64_PlayerInSpecialSector(player);	// [UZDoom-64] scrolling floors push the player
+	D64_PlayerInSpecialSector(player);	// [UCZDoom] scrolling floors push the player
 
 	if (BobType == PSPB_2D)
 		P_BobWeapon(player);

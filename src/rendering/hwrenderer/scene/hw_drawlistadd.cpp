@@ -42,7 +42,7 @@ void HWDrawInfo::AddWall(HWWall *wall)
 	}
 	else
 	{
-		// [UZDoom-64] a DOOM 64 upper or lower section that keeps its holes is masked too (hw_walls.cpp)
+		// [UCZDoom] a DOOM 64 upper or lower section that keeps its holes is masked too (hw_walls.cpp)
 		bool masked = (HWWall::passflag[wall->type] == 1 && !(wall->flags & HWWall::HWF_D64MASKED)) ? false : (wall->texture && wall->texture->isMasked());
 		int list;
 
@@ -101,7 +101,7 @@ void HWDrawInfo::AddMirrorSurface(HWWall *w)
 void HWDrawInfo::AddFlat(HWFlat *flat, bool fog)
 {
 	int list;
-	bool d64blend = false;	// [UZDoom-64]
+	bool d64blend = false;	// [UCZDoom]
 
 	if (flat->renderstyle != STYLE_Translucent || flat->alpha < 1.f - FLT_EPSILON || fog || flat->texture == nullptr)
 	{
@@ -125,10 +125,10 @@ void HWDrawInfo::AddFlat(HWFlat *flat, bool fog)
 	}
 	else //if (flat->hacktype != SSRF_FLOODHACK) // The flood hack may later need different treatment but with the current setup can go into the existing render list.
 	{
-		// [UZDoom-64] The Kex engine draws the floors and ceilings of DOOM 64 maps with their transparency (grates).
+		// [UCZDoom] The Kex engine draws the floors and ceilings of DOOM 64 maps with their transparency (grates).
 		bool masked = flat->texture->isMasked() && ((flat->renderflags&SSRF_RENDER3DPLANES) || flat->stack || Level->maptype == MAPTYPE_DOOM64);
 		list = masked ? GLDL_MASKEDFLATS : GLDL_PLAINFLATS;
-		// [UZDoom-64] Without alpha test (Kex engine 1400530d0), the holes of a DOOM 64 grate blend their
+		// [UCZDoom] Without alpha test (Kex engine 1400530d0), the holes of a DOOM 64 grate blend their
 		// edges: it is sorted with the translucent things.
 		if (masked && d64_maskblend && Level->maptype == MAPTYPE_DOOM64 && !flat->stack && !(flat->renderflags&SSRF_RENDER3DPLANES))
 		{

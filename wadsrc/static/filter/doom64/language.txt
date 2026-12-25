@@ -1,4 +1,4 @@
-// [UZDoom-64] Images of the labels of the in-game display (textures.txt) for each language that has
+// [UCZDoom] Images of the labels of the in-game display (textures.txt) for each language that has
 // some in DOOM64.WAD. The other languages show the English ones, as in the Kex engine.
 //
 // D64FEATURES_*: places of the texts and of the values of the menu "Features", from the texts.

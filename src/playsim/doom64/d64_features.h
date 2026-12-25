@@ -1,11 +1,11 @@
 /*
 ** d64_features.h
 **
-** [UZDoom-64] The cheats of DOOM 64: the menus "Features" and "Development".
+** [UCZDoom] The cheats of DOOM 64: the menus "Features" and "Development".
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

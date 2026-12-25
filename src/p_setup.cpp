@@ -109,7 +109,7 @@ static void AddToList(uint8_t *hitlist, FTextureID texid, int bitmask)
 	};
 
 	addAnimations(texid);
-	TexAnim.MarkDoom64AnimationFrames(texid, hitlist, (uint8_t)bitmask);	// [UZDoom-64] counted in game tics
+	TexAnim.MarkDoom64AnimationFrames(texid, hitlist, (uint8_t)bitmask);	// [UCZDoom] counted in game tics
 
 	auto switchdef = TexAnim.FindSwitch(texid);
 	if (switchdef)
@@ -428,7 +428,7 @@ void P_SetupLevel(FLevelLocals *Level, int position, bool newGame)
 {
 	unsigned int i;
 
-	// [UZDoom-64] The random numbers of the DOOM 64 Kex engine start again with each map
+	// [UCZDoom] The random numbers of the DOOM 64 Kex engine start again with each map
 	// (P_SetupLevel 140178df0); a saved game sets them back afterwards.
 	D64_ClearRandom();
 

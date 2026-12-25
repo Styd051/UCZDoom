@@ -637,7 +637,7 @@ void S_ParseSndInfo (bool redefine)
 
 	if (gameinfo.flags & GI_DOOM64)
 	{
-		D64_SetSoundLoops();	// [UZDoom-64] loop points of the Kex engine's looping sounds
+		D64_SetSoundLoops();	// [UCZDoom] loop points of the Kex engine's looping sounds
 	}
 }
 

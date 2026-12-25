@@ -43,7 +43,7 @@ EXTERN_CVAR(Bool, sv_unlimited_pickup)
 static int StaticLastMessageTic;
 static FString StaticLastMessage;
 
-// [UZDoom-64] printflags: added to the print level, for the messages of DOOM 64 (PRINT_D64ARTIFACT).
+// [UCZDoom] printflags: added to the print level, for the messages of DOOM 64 (PRINT_D64ARTIFACT).
 void PrintPickupMessage(bool localview, const FString &str, int printflags)
 {
 	// [MK] merge identical messages on same tic unless disabled in gameinfo

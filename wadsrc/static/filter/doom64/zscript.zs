@@ -1,8 +1,8 @@
 version "5.0.0"
 
-// [UZDoom-64] The DOOM 64 classes, compiled only in DOOM 64 mode.
+// [UCZDoom] The DOOM 64 classes, compiled only in DOOM 64 mode.
 //
-// This file is in the doom64 filter of uzdoom.pk3: the engine only loads it for
+// This file is in the doom64 filter of uczdoom.pk3: the engine only loads it for
 // the DOOM 64 (Kex) IWAD, after the main zscript.txt (filtered files come last),
 // as a second engine script. Their sprites and sounds only exist in DOOM64.WAD,
 // and a mod made for another game may use the same class names (Doom 64: Unseen

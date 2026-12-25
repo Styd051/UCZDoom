@@ -271,7 +271,7 @@ jobs:
         config: &common_config
           - name: Windows
             os: windows-latest
-            build_opts: &msvc_opts -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DUSE_UPDATER=ON
+            build_opts: &msvc_opts -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DUSE_UPDATER=OFF
             build_opts_extra: ""
             deps_cmdline: &msvc_deps >-
               winget install --accept-source-agreements --exact --id=Ccache.Ccache &&
@@ -391,7 +391,7 @@ jobs:
 
           - name: Windows Clang-CL
             os: windows-latest
-            build_opts: -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DUSE_UPDATER=ON
+            build_opts: -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DUSE_UPDATER=OFF
             build_opts_extra:
             deps_cmdline: *msvc_deps
             extra_files: *msvc_x86_files
@@ -454,7 +454,7 @@ jobs:
 
           - name: Windows Clang
             os: windows-latest
-            build_opts: -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang # -DUSE_UPDATER=ON
+            build_opts: -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang # -DUSE_UPDATER=OFF
             build_opts_extra: -DVPX_INCLUDE_DIR=libraries/libvpx -DVPX_LIBRARIES=build/libvpx/libvpx.a
             deps_cmdline: *msvc_deps
             msys2_deps: *msys2_deps

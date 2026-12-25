@@ -280,7 +280,7 @@ FGameConfigFile::FGameConfigFile ()
 		// Add environment variable documentation.
 		"\n#### Environment Variable Information ####"
 		"\n#"
-		"\n# . references the current directory that UZDoom is launched from within"
+		"\n# . references the current directory that " GAMENAME " is launched from within"
 		"\n# your terminal or console."
 		"\n#"
 		"\n# $DOOMWADDIR references a system environment variable of the same name"

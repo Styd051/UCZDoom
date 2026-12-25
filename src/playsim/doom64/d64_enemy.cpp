@@ -1,7 +1,7 @@
 /*
 ** d64_enemy.cpp
 **
-** [UZDoom-64] Actions of DOOM 64 things: explosions, monster AI and hitscan
+** [UCZDoom] Actions of DOOM 64 things: explosions, monster AI and hitscan
 ** attacks (the last two are described further down).
 **
 ** Behaviour of the Kex engine (radius attack 140161360, barrel 14015c900,
@@ -30,7 +30,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

@@ -177,7 +177,7 @@ const int Tex_Blend_Hardlight = 4;
 #if (DEF_TEXTURE_FLAGS & 0x80) && __VERSION__ >= 130
 //===========================================================================
 //
-// [UZDoom-64] The 3-point filter of the N64, as the DOOM 64 Kex engine
+// [UCZDoom] The 3-point filter of the N64, as the DOOM 64 Kex engine
 // emulates it on the world (TEXF_D64Filter 0x80 once shifted). Algorithm of
 // progs/doomSceneMain.shader with USE_FILTERING of the Kex engine
 // (Doom64.kpf), Copyright (C) 2015-2019 Samuel Villarreal, GNU GPL
@@ -225,9 +225,9 @@ vec4 d64Filter3Point(vec2 st)
 vec4 getTexel(vec2 st)
 {
 #if (DEF_TEXTURE_FLAGS & 0x80) && __VERSION__ >= 130
-	vec4 texel = d64Filter3Point(st);	// [UZDoom-64]
+	vec4 texel = d64Filter3Point(st);	// [UCZDoom]
 #elif (DEF_TEXTURE_FLAGS & 0x30)
-	// [UZDoom-64] Mirrored repeat of the DOOM 64 Kex engine (TEXF_MirrorS 0x10, TEXF_MirrorT 0x20
+	// [UCZDoom] Mirrored repeat of the DOOM 64 Kex engine (TEXF_MirrorS 0x10, TEXF_MirrorT 0x20
 	// once shifted): every other repeat is flipped. Formula of progs/doomSceneMain.shader of the
 	// Kex engine (Doom64.kpf), Copyright (C) 2015-2019 Samuel Villarreal, GNU GPL version 2 or later.
 	vec2 flip = vec2(0.0);
@@ -243,7 +243,7 @@ vec4 getTexel(vec2 st)
 #endif
 
 #if (DEF_TEXTURE_FLAGS & 0x40)
-	// [UZDoom-64] Green silhouette of the DOOM 64 nightmare things (TEXF_D64Nightmare 0x40 once
+	// [UCZDoom] Green silhouette of the DOOM 64 nightmare things (TEXF_D64Nightmare 0x40 once
 	// shifted), the palette 16 of the Kex engine (1401825d0): value raised to 0.816, hue 0.35556 at
 	// saturation 1, that value as the opacity.
 	float d64v = pow(max(max(texel.r, texel.g), texel.b), 0.816);
@@ -596,7 +596,7 @@ void main()
 		//
 		#if (DEF_FOG_D64 == 1)
 		{
-			// [UZDoom-64] The fog of the DOOM 64 Kex engine (progs/doomSceneMain.shader of Doom64.kpf,
+			// [UCZDoom] The fog of the DOOM 64 Kex engine (progs/doomSceneMain.shader of Doom64.kpf,
 			// Copyright (C) 2015-2019 Samuel Villarreal, GNU GPL version 2 or later): smoothstep on the
 			// planar depth over its far plane, 3808, from uFogDensity to min(10 uFogDensity, 1).
 			fogdist = pixelpos.w;
@@ -604,7 +604,7 @@ void main()
 		}
 		#elif (DEF_FOG_D64 == 2)
 		{
-			// [UZDoom-64] The DOOM 64 fog with the curve of the N64 (option d64_n64fog): the hardware
+			// [UCZDoom] The DOOM 64 fog with the curve of the N64 (option d64_n64fog): the hardware
 			// fog that DOOM64-RE sets from FogNear to 1000 (r_main.c), on the depth that its projection
 			// (near 8, far 3808) gives in -1..1; uFogDensity is the sky's fog factor (FogNear).
 			fogdist = pixelpos.w;
@@ -634,7 +634,7 @@ void main()
 		{
 			frag = getLightColor(material, fogdist, fogfactor);
 
-			// [UZDoom-64] The DOOM 64 screen flash, added after the colour and before the fog like in the
+			// [UCZDoom] The DOOM 64 screen flash, added after the colour and before the fog like in the
 			// scene shader of the Kex engine (doomSceneMain.shader: final.rgb += out_flash.rgb); zero
 			// for everything else.
 			frag.rgb += uD64Flash.rgb;

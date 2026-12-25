@@ -31,7 +31,7 @@ extern double TimeScale;
 
 void I_InitTime();
 
-// [UZDoom-64] Changes the number of game tics per second (DOOM 64 runs at 30), keeping the tic
+// [UCZDoom] Changes the number of game tics per second (DOOM 64 runs at 30), keeping the tic
 // counter continuous.
 void I_SetGameTicRate(int rate);
 

@@ -125,7 +125,7 @@ version "5.0.0"
 #include "zscript/actors/doom/weaponbfg.zs"
 #include "zscript/actors/doom/dehacked.zs"
 
-// [UZDoom-64] Shared by every game; the DOOM 64 classes are in filter/doom64/zscript.zs.
+// [UCZDoom] Shared by every game; the DOOM 64 classes are in filter/doom64/zscript.zs.
 #include "zscript/actors/doom64/doom64shared.zs"
 
 #include "zscript/actors/doom/id24/id24gore.zs"

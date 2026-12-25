@@ -162,7 +162,7 @@ int GetSpacing(const DListMenuDescriptor &desc)
 
 bool M_SetSpecialMenu(FName& menu, int param)
 {
-	if (!D64_SpecialMenu(menu)) return false;	// [UZDoom-64]
+	if (!D64_SpecialMenu(menu)) return false;	// [UCZDoom]
 
 	// some menus need some special treatment
 	switch (menu.GetIndex())
@@ -210,7 +210,7 @@ bool M_SetSpecialMenu(FName& menu, int param)
 		}
 
 		M_StartupEpisodeMenu(&NewGameStartupInfo);	// needs player class name from class menu (later)
-		D64_LockEpisodes();	// [UZDoom-64]
+		D64_LockEpisodes();	// [UCZDoom]
 		break;
 
 	case NAME_SkillMenu:
@@ -429,7 +429,7 @@ CCMD (menu_quit)
 
 	M_StartControlPanel (true);
 
-	if (D64_KexMenus())	// [UZDoom-64]
+	if (D64_KexMenus())	// [UCZDoom]
 	{
 		M_SetMenu(NAME_QuitMenu);
 		return;
@@ -488,7 +488,7 @@ void ActivateEndGameMenu()
 		{
 			if (demorecording)
 				G_CheckDemoStatus();
-			if (gameinfo.flags & GI_DOOM64) gameaction = ga_titleloop;	// [UZDoom-64] its transition cannot run from a menu
+			if (gameinfo.flags & GI_DOOM64) gameaction = ga_titleloop;	// [UCZDoom] its transition cannot run from a menu
 			else D_StartTitle();
 		}
 	});
@@ -498,13 +498,13 @@ void ActivateEndGameMenu()
 
 CCMD (menu_endgame)
 {	// F7
-	if (!usergame && !(gamestate == GS_CUTSCENE && (gameinfo.flags & GI_DOOM64)))	// [UZDoom-64] the cast, from d64_cast
+	if (!usergame && !(gamestate == GS_CUTSCENE && (gameinfo.flags & GI_DOOM64)))	// [UCZDoom] the cast, from d64_cast
 	{
 		S_Sound (CHAN_VOICE, CHANF_UI|(haptics_do_menus?CHANF_RUMBLE:CHANF_NORUMBLE), "menu/invalid", snd_menuvolume, ATTN_NONE);
 		return;
 	}
 
-	if (D64_KexMenus() && !netgame)	// [UZDoom-64]
+	if (D64_KexMenus() && !netgame)	// [UCZDoom]
 	{
 		M_StartControlPanel(true);
 		M_SetMenu(NAME_EndGameMenu);
@@ -525,7 +525,7 @@ CCMD (menu_endgame)
 
 CCMD (quicksave)
 {	// F6
-	if (D64_QuickSave()) return;	// [UZDoom-64]
+	if (D64_QuickSave()) return;	// [UCZDoom]
 
 	if (!usergame || (players[consoleplayer].health <= 0 && !multiplayer))
 	{
@@ -582,7 +582,7 @@ CCMD (quicksave)
 
 CCMD (quickload)
 {	// F9
-	if (D64_QuickLoad()) return;	// [UZDoom-64]
+	if (D64_QuickLoad()) return;	// [UCZDoom]
 
 	if (netgame)
 	{
@@ -1541,7 +1541,7 @@ CCMD (menu_game)
 CCMD (menu_options)
 {
 	M_StartControlPanel (true);
-	M_SetMenu(D64_KexMenus() ? FName("Doom64OptionsMenu") : FName(NAME_OptionsMenu), -1);	// [UZDoom-64]
+	M_SetMenu(D64_KexMenus() ? FName("Doom64OptionsMenu") : FName(NAME_OptionsMenu), -1);	// [UCZDoom]
 }
 
 CCMD (menu_player)

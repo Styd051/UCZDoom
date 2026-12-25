@@ -56,9 +56,9 @@ enum
 						//		and LINEDEFS are also Hexen-style.
 	ML_CONVERSATION,	// Strife dialog (only for TEXTMAP format)
 	ML_LIGHTMAP,		// ZDRay generated lightmap
-	ML_LEAFS,			// [UZDoom-64] DOOM 64: subsector outlines (vertices and segs)
-	ML_LIGHTS,			// [UZDoom-64] DOOM 64: sector colours
-	ML_MACROS,			// [UZDoom-64] DOOM 64: line special macros
+	ML_LEAFS,			// [UCZDoom] DOOM 64: subsector outlines (vertices and segs)
+	ML_LIGHTS,			// [UCZDoom] DOOM 64: sector colours
+	ML_MACROS,			// [UCZDoom] DOOM 64: line special macros
 	ML_MAX,
 
 	// [RH] These are compressed (and extended) nodes. They combine the data from
@@ -178,9 +178,9 @@ enum ELineFlags : uint32_t
 	ML2_RESERVEDLINEFLAG		= 0x00000002,	// MBF21
 	ML2_PASSUSE					= 0x00000004,	// BOOM PassUse flag preserved for all special line types
 	ML2_STATIC_SPECIAL			= 0x00000008,	// Line originally had a static map-init special that was cleared on load
-	// [UZDoom-64] DOOM 64 flags at the top of the word, away from the flags UZDoom adds from the bottom
-	ML2_MIDTEX_WORLDALIGN		= 0x20000000,	// [UZDoom-64] middle texture aligned to world height 0 (DOOM 64 DONTPEGTOP without DONTPEGBOTTOM)
-	ML2_NOMISSINGTEXFILL		= 0x40000000,	// [UZDoom-64] a missing upper or lower texture leaves the wall open (DOOM 64 BLANK), without the renderer's fill hacks
+	// [UCZDoom] DOOM 64 flags at the top of the word, away from the flags UZDoom adds from the bottom
+	ML2_MIDTEX_WORLDALIGN		= 0x20000000,	// [UCZDoom] middle texture aligned to world height 0 (DOOM 64 DONTPEGTOP without DONTPEGBOTTOM)
+	ML2_NOMISSINGTEXFILL		= 0x40000000,	// [UCZDoom] a missing upper or lower texture leaves the wall open (DOOM 64 BLANK), without the renderer's fill hacks
 };
 
 
@@ -431,9 +431,9 @@ enum EMapThingFlags
 	MTF_CONSOLETHING	= 0x800000, // Console spawned (i.e summon)
 	MTF_NONSPAWNTHING	= (MTF_MAPTHING|MTF_CONSOLETHING), // [inkoalawetrust]: Rachael didn't want a dedicated MTF_SPAWNTHING flag taking up the field, so check if the other 2 flags aren't true instead.
 
-	MTF_D64TRIGTOUCH	= 0x20000000,	// [UZDoom-64] DOOM 64 option 0x40 (Kex engine): D64TRIGTOUCH
-	MTF_D64TRIGDEATH	= 0x40000000,	// [UZDoom-64] DOOM 64 option 0x80 (Kex engine): D64TRIGDEATH
-	MTF_D64NIGHTMARE	= 0x80000000,	// [UZDoom-64] DOOM 64 option 0x1000 (Kex engine): twice the health, D64NIGHTMARE
+	MTF_D64TRIGTOUCH	= 0x20000000,	// [UCZDoom] DOOM 64 option 0x40 (Kex engine): D64TRIGTOUCH
+	MTF_D64TRIGDEATH	= 0x40000000,	// [UCZDoom] DOOM 64 option 0x80 (Kex engine): D64TRIGDEATH
+	MTF_D64NIGHTMARE	= 0x80000000,	// [UCZDoom] DOOM 64 option 0x1000 (Kex engine): twice the health, D64NIGHTMARE
 
 	// BOOM and DOOM compatible versions of some of the above
 
@@ -457,7 +457,7 @@ struct FPlayerStart
 {
 	DVector3 pos;
 	int16_t angle, type;
-	int tid = 0;	// [UZDoom-64] thing id of the start, given to the player in DOOM 64 maps
+	int tid = 0;	// [UCZDoom] thing id of the start, given to the player in DOOM 64 maps
 
 	FPlayerStart() = default;
 	FPlayerStart(const FMapThing *mthing, int pnum)

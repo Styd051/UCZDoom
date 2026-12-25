@@ -98,7 +98,7 @@ static bool P_StartButton (side_t *side, int Where, FSwitchDef *Switch, const DV
 
 bool P_CheckSwitchRange(AActor *user, line_t *line, int sideno, const DVector3 *optpos)
 {
-	// [UZDoom-64] A DOOM 64 switch plate can only be used from near its height.
+	// [UCZDoom] A DOOM 64 switch plate can only be used from near its height.
 	if (D64_IsDoom64Line(line))
 	{
 		return D64_CheckUseHeight(user, line);
@@ -253,7 +253,7 @@ bool P_ChangeSwitchTexture (side_t *side, int useAgain, uint8_t special, bool *q
 	FSoundID sound;
 	FSwitchDef *Switch;
 
-	// [UZDoom-64] On a DOOM 64 line, the line flags choose the switch texture.
+	// [UCZDoom] On a DOOM 64 line, the line flags choose the switch texture.
 	if (D64_IsDoom64Line(side->linedef))
 	{
 		if (quest != NULL)

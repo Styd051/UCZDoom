@@ -1,11 +1,11 @@
 /*
 ** doom64_settings.zs
 **
-** [UZDoom-64] The menus of DOOM 64 that change settings.
+** [UCZDoom] The menus of DOOM 64 that change settings.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

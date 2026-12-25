@@ -302,6 +302,11 @@ FString M_GetConfigPath(bool for_reading)
 		else return oldpath;	// if we cannot move, just use the config where it was. It won't be written back, though and never be used again if a new one gets saved.
 	}
 
+	// [UCZDoom] The first time, start with the settings of the engine this one comes from. They are only read.
+	FString parentpath = GetKnownFolder(CSIDL_APPDATA, FOLDERID_Documents, true);
+	parentpath += "/My Games/" PARENTNAME "/" PARENTNAMELOWERCASE ".ini";
+	if (FileExists(parentpath)) return parentpath;
+
 	// Fall back to the global template if nothing was found.
 	// If we are reading the config file, check if it exists. If not, fallback to base version.
 	if (for_reading)

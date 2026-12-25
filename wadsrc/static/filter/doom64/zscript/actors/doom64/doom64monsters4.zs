@@ -1,12 +1,12 @@
 /*
 ** doom64monsters4.zs
 **
-** [UZDoom-64] DOOM 64 monsters (4): the bosses. The Cyberdemon, the Cyberdemon
+** [UCZDoom] DOOM 64 monsters (4): the bosses. The Cyberdemon, the Cyberdemon
 ** of the title map, the Mother Demon, their missiles, smokes and explosions.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

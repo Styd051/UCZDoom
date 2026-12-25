@@ -1,11 +1,11 @@
 /*
 ** d64_random.h
 **
-** [UZDoom-64] The random numbers of the DOOM 64 Kex engine.
+** [UCZDoom] The random numbers of the DOOM 64 Kex engine.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

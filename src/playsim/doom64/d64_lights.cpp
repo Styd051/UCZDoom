@@ -1,7 +1,7 @@
 /*
 ** d64_lights.cpp
 **
-** [UZDoom-64] DOOM 64 sector lights.
+** [UCZDoom] DOOM 64 sector lights.
 **
 ** Each DOOM 64 sector has a light, added to the texels of its surfaces and
 ** things before their colour; the light specials of the sectors make it
@@ -16,7 +16,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

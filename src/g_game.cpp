@@ -246,7 +246,7 @@ CVAR (Bool, demo_compress, true,    CVAR_ARCHIVE|CVAR_GLOBALCONFIG);
 
 CUSTOM_CVAR (Bool,  cl_run,     false, CVAR_GLOBALCONFIG|CVAR_ARCHIVE) // Always run?
 {
-	D64_NameAutorun(self);	// [UZDoom-64]
+	D64_NameAutorun(self);	// [UCZDoom]
 }
 CVAR (Bool,  freelook,   true,  CVAR_GLOBALCONFIG|CVAR_ARCHIVE); // Always mlook?
 CVAR (Bool,  lookstrafe, false, CVAR_GLOBALCONFIG|CVAR_ARCHIVE); // Always strafe with mouse?
@@ -326,7 +326,7 @@ int             lookspeed[2] = {450, 512};
 
 int             turnheld; // for accelerative turning
 
-// [UZDoom-64] DOOM 64 keyboard turning (Kex engine 1401801e0 and 1401806e0, same table as DOOM64-RE
+// [UCZDoom] DOOM 64 keyboard turning (Kex engine 1401801e0 and 1401806e0, same table as DOOM64-RE
 // and Doom64EX): the turn grows in ten steps while the key stays held, walking or running. In
 // 1/65536 of a full turn: the table value times 4 (Kex shifts it by 17 bits, then doubles it).
 static const int d64angleturn[2][10] =
@@ -784,7 +784,7 @@ void G_BuildTiccmd (usercmd_t *cmd)
 	}
 	else if (gameinfo.flags & GI_DOOM64)
 	{
-		// [UZDoom-64] DOOM 64: first step on the first tic, last one from the tenth
+		// [UCZDoom] DOOM 64: first step on the first tic, last one from the tenth
 		const int step = min(turnheld, 9);
 		turnheld += TicDup;
 		const int turn = d64angleturn[speed][step];
@@ -971,7 +971,7 @@ void G_AddViewPitch (int look, bool mouse)
 		return;
 	}
 	look = LookAdjust(look);
-	if (D64_AutomapLook(0, look)) return;	// [UZDoom-64] moves the view of the DOOM 64 automap
+	if (D64_AutomapLook(0, look)) return;	// [UCZDoom] moves the view of the DOOM 64 automap
 	if (!primaryLevel->IsFreelookAllowed())
 	{
 		LocalViewPitch = 0;
@@ -1014,7 +1014,7 @@ void G_AddViewAngle (int yaw, bool mouse)
 
 	}
 	yaw = LookAdjust(yaw);
-	if (D64_AutomapLook(yaw, 0)) return;	// [UZDoom-64] moves the view of the DOOM 64 automap
+	if (D64_AutomapLook(yaw, 0)) return;	// [UCZDoom] moves the view of the DOOM 64 automap
 	LocalViewAngle -= yaw;
 	if (yaw != 0)
 	{
@@ -1114,7 +1114,7 @@ bool G_Responder (event_t *ev)
 
 	if (gamestate == GS_INTRO || gamestate == GS_CUTSCENE)
 	{
-		// [UZDoom-64] The cast of DOOM 64 never ends: its menu, and this key, lead back to the title.
+		// [UCZDoom] The cast of DOOM 64 never ends: its menu, and this key, lead back to the title.
 		if (gamestate == GS_CUTSCENE && (gameinfo.flags & GI_DOOM64) && ev->type == EV_KeyDown && !D64_ScreenBlocksMenu())
 		{
 			const char *cmd = Bindings.GetBind(ev->data1);
@@ -1365,7 +1365,7 @@ void G_Ticker ()
 		case ga_titleloop:
 			D_StartTitle();
 			break;
-		case ga_d64cast:	// [UZDoom-64]
+		case ga_d64cast:	// [UCZDoom]
 			gameaction = ga_nothing;
 			D64_ShowCast();
 			break;
@@ -1537,7 +1537,7 @@ void FLevelLocals::PlayerReborn (int player)
 			CallVM<void>(func, actor);
 		}
 		p->ReadyWeapon = p->PendingWeapon;
-		D64_GivePassword(p);	// [UZDoom-64]
+		D64_GivePassword(p);	// [UCZDoom]
 	}
 
 	//Added by MC: Init bot structure.
@@ -2110,7 +2110,7 @@ void G_DoLoadGame ()
 		demoplayback = false;
 	}
 	hidecon = gameaction == ga_loadgamehidecon;
-	const bool died = gameaction == ga_autoloadgame && gamestate == GS_LEVEL;	// [UZDoom-64]
+	const bool died = gameaction == ga_autoloadgame && gamestate == GS_LEVEL;	// [UCZDoom]
 	gameaction = ga_nothing;
 
 	std::unique_ptr<FResourceFile> resfile(FResourceFile::OpenResourceFile(savename.GetChars(), true));
@@ -2159,9 +2159,9 @@ void G_DoLoadGame ()
 	{
 		gzdoom_compat_ok = CheckGZDoomSaveCompat(engine, software);
 	}
-	if ((engine.CompareNoCase(GAMESIG) != 0 && allowLoadIn.FindNoCase(GAMESIG) == allowLoadIn.Size()) && !gzdoom_compat_ok)
+	if ((engine.CompareNoCase(GAMESIG) != 0 && allowLoadIn.FindNoCase(GAMESIG) == allowLoadIn.Size() && engine.CompareNoCase(PARENTSIG) != 0) && !gzdoom_compat_ok)
 	#else
-	if (engine.CompareNoCase(GAMESIG) != 0 && allowLoadIn.FindNoCase(GAMESIG) == allowLoadIn.Size())
+	if (engine.CompareNoCase(GAMESIG) != 0 && allowLoadIn.FindNoCase(GAMESIG) == allowLoadIn.Size() && engine.CompareNoCase(PARENTSIG) != 0)
 	#endif
 	{
 		// Make a special case for the message printed for old savegames that don't
@@ -2230,7 +2230,7 @@ void G_DoLoadGame ()
 	}
 
 
-	D64_LeaveScreen(died);	// [UZDoom-64] DOOM 64 transition: the melt after a death, else the fade
+	D64_LeaveScreen(died);	// [UCZDoom] DOOM 64 transition: the melt after a death, else the fade
 
 	// Read intermission data for hubs
 	G_SerializeHub(arc);
@@ -2274,8 +2274,8 @@ void G_DoLoadGame ()
 
 	STAT_Serialize(arc);
 	FRandom::StaticReadRNGState(arc);
-	D64_SerializeRandom(arc);	// [UZDoom-64] DOOM 64 random numbers (Kex engine)
-	D64_SerializeFeatures(arc);	// [UZDoom-64] and locked monsters
+	D64_SerializeRandom(arc);	// [UCZDoom] DOOM 64 random numbers (Kex engine)
+	D64_SerializeFeatures(arc);	// [UCZDoom] and locked monsters
 	P_ReadACSDefereds(arc);
 	P_ReadACSVars(arc);
 
@@ -2570,8 +2570,8 @@ void G_DoSaveGame (bool okForQuicksave, bool forceQuicksave, FString filename, c
 
 	STAT_Serialize(savegameglobals);
 	FRandom::StaticWriteRNGState(savegameglobals);
-	D64_SerializeRandom(savegameglobals);	// [UZDoom-64] DOOM 64 random numbers (Kex engine)
-	D64_SerializeFeatures(savegameglobals);	// [UZDoom-64] and locked monsters
+	D64_SerializeRandom(savegameglobals);	// [UCZDoom] DOOM 64 random numbers (Kex engine)
+	D64_SerializeFeatures(savegameglobals);	// [UCZDoom] and locked monsters
 	P_WriteACSDefereds(savegameglobals);
 	P_WriteACSVars(savegameglobals);
 	G_WriteVisited(savegameglobals);
@@ -2614,7 +2614,7 @@ void G_DoSaveGame (bool okForQuicksave, bool forceQuicksave, FString filename, c
 		savegameManager.NotifyNewSave(filename, description, okForQuicksave, forceQuicksave);
 		BackupSaveName = filename;
 
-		if (D64_SayQuickSaved(filename)) {}	// [UZDoom-64] DOOM 64 has its own message
+		if (D64_SayQuickSaved(filename)) {}	// [UCZDoom] DOOM 64 has its own message
 		else if (longsavemessages) Printf("%s (%s)\n", GStrings.GetString("GGSAVED"), filename.GetChars());
 		else Printf("%s\n", GStrings.GetString("GGSAVED"));
 	}

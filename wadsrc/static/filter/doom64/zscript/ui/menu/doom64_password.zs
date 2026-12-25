@@ -1,11 +1,11 @@
 /*
 ** doom64_password.zs
 **
-** [UZDoom-64] The menu "Password" of DOOM 64.
+** [UCZDoom] The menu "Password" of DOOM 64.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

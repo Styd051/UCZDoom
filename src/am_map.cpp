@@ -132,7 +132,7 @@ CUSTOM_CVAR(Int, am_showalllines, -1, CVAR_NOINITCALL) // This is a cheat so don
 }
 
 EXTERN_CVAR(Bool, sv_cheats)
-EXTERN_CVAR(Bool, d64_filtering)	// [UZDoom-64]
+EXTERN_CVAR(Bool, d64_filtering)	// [UCZDoom]
 CUSTOM_CVARD(Int, am_cheat, 0, 0, "Reveals map following IDDT usage levels. Values >=4 don't reveal hidden lines ")
 {
 	// No automap cheat in net games when cheats are disabled!
@@ -142,7 +142,7 @@ CUSTOM_CVARD(Int, am_cheat, 0, 0, "Reveals map following IDDT usage levels. Valu
 	}
 }
 
-// [UZDoom-64] The menu "Features" of DOOM 64 shows everything too (d64_features.cpp).
+// [UCZDoom] The menu "Features" of DOOM 64 shows everything too (d64_features.cpp).
 static int AM_Cheat()
 {
 	return am_cheat == 0 && (players[consoleplayer].cheats & CF_D64ALLMAP) ? 2 : *am_cheat;
@@ -152,7 +152,7 @@ CVAR(Int, am_rotate, 0, CVAR_ARCHIVE);
 
 static bool AM_IsRotating()
 {
-	return am_rotate == 1 || (am_rotate == 2 && viewactive) || D64_KexAutomap(primaryLevel);	// [UZDoom-64] always in the Kex engine
+	return am_rotate == 1 || (am_rotate == 2 && viewactive) || D64_KexAutomap(primaryLevel);	// [UCZDoom] always in the Kex engine
 }
 
 CUSTOM_CVAR(Int, am_overlay, 0, CVAR_ARCHIVE)
@@ -232,7 +232,7 @@ CCMD(am_toggletexture)
 {
 	if (automapactive && !viewactive && D64_KexAutomap(primaryLevel))
 	{
-		// [UZDoom-64] the two views of the DOOM 64 automap
+		// [UCZDoom] the two views of the DOOM 64 automap
 		if (!D64_NextAutomapView()) D64_OpenAutomap();
 		return;
 	}
@@ -971,7 +971,7 @@ class DAutomap :public DAutomapBase
 {
 	DECLARE_CLASS(DAutomap, DAutomapBase)
 
-	static inline constexpr int F_PANINC = 140 / DOOM_TICRATE; // how much the automap moves window per tic in frame-buffer coordinates moves 140 pixels at 320x200 in 1 second ([UZDoom-64] real time, independent of the game tic rate)
+	static inline constexpr int F_PANINC = 140 / DOOM_TICRATE; // how much the automap moves window per tic in frame-buffer coordinates moves 140 pixels at 320x200 in 1 second ([UCZDoom] real time, independent of the game tic rate)
 
 	//FLevelLocals *Level;
 	// scale on entry
@@ -1100,7 +1100,7 @@ class DAutomap :public DAutomapBase
 	void drawAuthorMarkers();
 	void drawCrosshair(const AMColor &color);
 
-	// [UZDoom-64] the automap of the Kex engine (d64_automap.cpp)
+	// [UCZDoom] the automap of the Kex engine (d64_automap.cpp)
 	double getDoom64Height() const;
 	void setDoom64Height(double height);
 	FVector2 mapToScreen(double x, double y);
@@ -1278,7 +1278,7 @@ void DAutomap::calcMinMaxMtoF()
 
 	if (D64_KexAutomap(Level))
 	{
-		// [UZDoom-64] the heights of the Kex engine
+		// [UCZDoom] the heights of the Kex engine
 		min_scale_mtof = twod->GetHeight() / (2 * D64_AM_HALFVIEW * D64_AM_MAXHEIGHT);
 		max_scale_mtof = twod->GetHeight() / (2 * D64_AM_HALFVIEW * D64_AM_MINHEIGHT);
 	}
@@ -1457,7 +1457,7 @@ void DAutomap::LevelInit ()
 
 	if (D64_KexAutomap(Level))
 	{
-		// [UZDoom-64] Each map starts with the automap closed (also after the death of the player,
+		// [UCZDoom] Each map starts with the automap closed (also after the death of the player,
 		// who leaves it open) and with the same zoom.
 		if (automapactive) AM_Stop();
 		D64_ResetAutomap();
@@ -1469,7 +1469,7 @@ void DAutomap::LevelInit ()
 
 //=============================================================================
 //
-// [UZDoom-64] The zoom of the Kex engine: the height the map is seen from
+// [UCZDoom] The zoom of the Kex engine: the height the map is seen from
 //
 //=============================================================================
 
@@ -1601,7 +1601,7 @@ void DAutomap::changeWindowScale (double delta)
 
 	if (D64_KexAutomap(Level) && am_zoomdir == 0)
 	{
-		// [UZDoom-64] by equal steps
+		// [UCZDoom] by equal steps
 		const double step = D64_AM_ZOOM * GameTicRate * min(delta, 0.1);
 		if (buttonMap.ButtonDown(Button_AM_ZoomIn)) setDoom64Height(getDoom64Height() - step);
 		else if (buttonMap.ButtonDown(Button_AM_ZoomOut)) setDoom64Height(getDoom64Height() + step);
@@ -1653,7 +1653,7 @@ void DAutomap::doFollowPlayer ()
 
 	if (D64_KexAutomap(Level) && cam != nullptr)
 	{
-		// [UZDoom-64] the player, or the place the view was moved to
+		// [UCZDoom] the player, or the place the view was moved to
 		const DVector2 center = D64_AutomapCenter(Level, cam->InterpolatedAngles(r_viewpoint.TicFrac).Yaw, getDoom64Height());
 		m_x = center.X - m_w / 2;
 		m_y = center.Y - m_h / 2;
@@ -1701,7 +1701,7 @@ void DAutomap::Ticker ()
 		return;
 
 	amclock++;
-	if (D64_KexAutomap(Level)) D64_TickAutomap(Level);	// [UZDoom-64]
+	if (D64_KexAutomap(Level)) D64_TickAutomap(Level);	// [UCZDoom]
 }
 
 //=============================================================================
@@ -1896,7 +1896,7 @@ void DAutomap::drawMline (mline_t *ml, const AMColor &color)
 		double y2 = f_y + fl.b.y;
 		if (D64_KexAutomap(Level))
 		{
-			// [UZDoom-64] not rounded to whole pixels: the map turns smoothly
+			// [UCZDoom] not rounded to whole pixels: the map turns smoothly
 			const FVector2 a = mapToScreen(ml->a.x, ml->a.y), b = mapToScreen(ml->b.x, ml->b.y);
 			x1 = a.X;
 			y1 = a.Y;
@@ -2249,7 +2249,7 @@ void DAutomap::drawSubsectors()
 
 			if (Level->maptype == MAPTYPE_DOOM64)
 			{
-				// [UZDoom-64] a texture covers 64 units whatever its size, and has the colour of the floor
+				// [UCZDoom] a texture covers 64 units whatever its size, and has the colour of the floor
 				auto doom64tex = TexMan.GetGameTexture(maptex);
 				if (doom64tex != nullptr && doom64tex->isValid())
 				{
@@ -3487,7 +3487,7 @@ void DAutomap::drawCrosshair (const AMColor &color)
 
 //=============================================================================
 //
-// [UZDoom-64] The automap of the Kex engine (rules in d64_automap.cpp)
+// [UCZDoom] The automap of the Kex engine (rules in d64_automap.cpp)
 //
 //=============================================================================
 
@@ -3685,7 +3685,7 @@ void DAutomap::Drawer (int bottom)
 		f_w = twod->GetWidth ();
 		f_h = bottom;
 
-		if (D64_KexAutomap(Level)) ClearRect(twod, 0, 0, f_w, f_h, -1, 0xff000000);	// [UZDoom-64]
+		if (D64_KexAutomap(Level)) ClearRect(twod, 0, 0, f_w, f_h, -1, 0xff000000);	// [UCZDoom]
 		else clearFB(AMColors[AMColors.Background]);
 	}
 	else
@@ -3699,7 +3699,7 @@ void DAutomap::Drawer (int bottom)
 
 	if (D64_KexAutomap(Level))
 	{
-		// [UZDoom-64] the automap of the Kex engine
+		// [UCZDoom] the automap of the Kex engine
 		if (!D64_AutomapShowsLines()) drawDoom64Floors();
 		if (am_showgrid) drawGrid(AMColors.GridColor);
 		if (D64_AutomapShowsLines()) drawDoom64Walls(allmap);
@@ -3714,7 +3714,7 @@ void DAutomap::Drawer (int bottom)
 	if ((am_textured && !viewactive) || (AMColors.isValid(AMColors.SectorFillColor) && AMColors.fillAlpha > 0.0))
 		drawSubsectors();
 	if (am_textured && !viewactive && Level->maptype == MAPTYPE_DOOM64)
-		D64_DrawDisplayBrightness(twod, &players[consoleplayer]);	// [UZDoom-64] as bright as the floors of the 3D view
+		D64_DrawDisplayBrightness(twod, &players[consoleplayer]);	// [UCZDoom] as bright as the floors of the 3D view
 
 	if (am_showgrid)
 		drawGrid(AMColors.GridColor);
@@ -3777,7 +3777,7 @@ void DAutomap::Serialize(FSerializer &arc)
 
 	if (D64_KexAutomap(Level))
 	{
-		// [UZDoom-64] The zoom as a height, for any size of the window. Older games do not have it.
+		// [UCZDoom] The zoom as a height, for any size of the window. Older games do not have it.
 		double height = arc.isReading() ? D64_AM_HEIGHT : getDoom64Height();
 		arc("doom64height", height);
 		if (arc.isReading()) setDoom64Height(height);
@@ -3873,7 +3873,7 @@ void AM_ToggleMap()
 	if (!primaryLevel || !primaryLevel->automap)
 		return;
 
-	// [UZDoom-64] The automap of the Kex engine only listens to a living player.
+	// [UCZDoom] The automap of the Kex engine only listens to a living player.
 	const bool doom64 = D64_KexAutomap(primaryLevel);
 	if (doom64 && players[consoleplayer].playerstate != PST_LIVE)
 		return;
@@ -3899,7 +3899,7 @@ void AM_ToggleMap()
 		{
 			viewactive = false;
 		}
-		else if (!doom64 || viewactive || !D64_NextAutomapView())	// [UZDoom-64] the floors, then the lines
+		else if (!doom64 || viewactive || !D64_NextAutomapView())	// [UCZDoom] the floors, then the lines
 		{
 			AM_Stop();
 		}

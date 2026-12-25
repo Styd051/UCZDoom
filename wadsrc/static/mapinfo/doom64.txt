@@ -1,4 +1,4 @@
-// MAPINFO for DOOM 64 (UZDoom-64)
+// MAPINFO for DOOM 64 (UCZDoom)
 //
 // Engine settings only. The maps and clusters are defined by the Kex MAPINFO lump of DOOM64.WAD,
 // which is read as is.

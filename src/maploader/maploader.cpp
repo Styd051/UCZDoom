@@ -2970,7 +2970,7 @@ void MapLoader::LoadLevel(MapData *map, const char *lumpname, int position)
 	}
 	else if (map->isDoom64)
 	{
-		Level->maptype = MAPTYPE_DOOM64;	// [UZDoom-64]
+		Level->maptype = MAPTYPE_DOOM64;	// [UCZDoom]
 	}
 	FName checksum = CheckCompatibility(map);
 	if (Level->ib_compatflags & BCOMPATF_REBUILDNODES)
@@ -3004,7 +3004,7 @@ void MapLoader::LoadLevel(MapData *map, const char *lumpname, int position)
 
 	if (map->isDoom64)
 	{
-		LoadDoom64Map(map);	// [UZDoom-64] DOOM 64 binary map format (doom64.cpp)
+		LoadDoom64Map(map);	// [UCZDoom] DOOM 64 binary map format (doom64.cpp)
 	}
 	else if (!map->isText)
 	{
@@ -3223,7 +3223,7 @@ void MapLoader::LoadLevel(MapData *map, const char *lumpname, int position)
 
 	// set up world state
 	SpawnSpecials();
-	if (map->isDoom64) D64_SpawnSectorSpecials(Level);	// [UZDoom-64] light specials, once the things are spawned (Kex engine)
+	if (map->isDoom64) D64_SpawnSectorSpecials(Level);	// [UCZDoom] light specials, once the things are spawned (Kex engine)
 
 	// disable reflective planes on sloped sectors.
 	for (auto &sec : Level->sectors)

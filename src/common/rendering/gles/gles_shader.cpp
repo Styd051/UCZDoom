@@ -289,7 +289,7 @@ bool FShader::Load(const char * name, const char * vert_prog_lump_, const char *
 		uniform vec4 uTextureModulateColor;
 		uniform vec4 uTextureAddColor;
 		uniform vec4 uFogColor;
-		uniform vec4 uD64Flash;	// [UZDoom-64] DOOM 64 screen flash
+		uniform vec4 uD64Flash;	// [UCZDoom] DOOM 64 screen flash
 		uniform float uDesaturationFactor;
 		uniform float uInterpolationFactor;
 
@@ -606,7 +606,7 @@ bool FShader::Load(const char * name, const char * vert_prog_lump_, const char *
 	shaderData->muTextureAddColor.Init(shaderData->hShader, "uTextureAddColor");
 	shaderData->muTextureModulateColor.Init(shaderData->hShader, "uTextureModulateColor");
 	shaderData->muTextureBlendColor.Init(shaderData->hShader, "uTextureBlendColor");
-	shaderData->muD64Flash.Init(shaderData->hShader, "uD64Flash");	// [UZDoom-64]
+	shaderData->muD64Flash.Init(shaderData->hShader, "uD64Flash");	// [UCZDoom]
 	shaderData->muTimer.Init(shaderData->hShader, "timer");
 #ifdef NPOT_EMULATION
 	shaderData->muNpotEmulation.Init(shaderData->hShader, "uNpotEmulation");
@@ -688,7 +688,7 @@ bool FShader::Bind(ShaderFlavourData& flavour)
 		variantConfig.AppendFormat("#define DEF_FOG_ENABLED %d\n", flavour.fogEnabled);
 		variantConfig.AppendFormat("#define DEF_FOG_RADIAL %d\n", flavour.fogEquationRadial);
 		variantConfig.AppendFormat("#define DEF_FOG_COLOURED %d\n", flavour.colouredFog);
-		variantConfig.AppendFormat("#define DEF_FOG_D64 %d\n", flavour.d64Fog);	// [UZDoom-64]
+		variantConfig.AppendFormat("#define DEF_FOG_D64 %d\n", flavour.d64Fog);	// [UCZDoom]
 		variantConfig.AppendFormat("#define DEF_USE_U_LIGHT_LEVEL %d\n", flavour.useULightLevel);
 
 		variantConfig.AppendFormat("#define DEF_DO_DESATURATE %d\n", flavour.doDesaturate);

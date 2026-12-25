@@ -1478,7 +1478,7 @@ float DPSprite::GetYAdjust(bool fullscreen)
 		auto fYAd = weapon->FloatVar(NAME_YAdjust);
 		if (fYAd != 0)
 		{
-			// [UZDoom-64] A DOOM 64 display that takes no room from the view leaves the weapon there too.
+			// [UCZDoom] A DOOM 64 display that takes no room from the view leaves the weapon there too.
 			if (fullscreen || ((gameinfo.flags & GI_DOOM64) && StatusBar->GetTopOfStatusbar() >= twod->GetHeight()))
 			{
 				return (float)fYAd;

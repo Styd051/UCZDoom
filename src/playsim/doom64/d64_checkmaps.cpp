@@ -1,8 +1,8 @@
 /*
 ** d64_checkmaps.cpp
 **
-** [UZDoom-64] d64_checkmaps: reads every DOOM 64 map of the loaded files,
-** without loading them, and lists what their data use that UZDoom-64 does
+** [UCZDoom] d64_checkmaps: reads every DOOM 64 map of the loaded files,
+** without loading them, and lists what their data use that UCZDoom does
 ** not yet do as the Kex engine, what the Kex engine itself does not know,
 ** and where each map exits.
 **
@@ -16,7 +16,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **
@@ -96,7 +96,7 @@ static unsigned D64_ReadWord(const uint8_t *p) { return p[0] | (p[1] << 8); }
 
 enum
 {
-	D64CHECK_TODO,		// the Kex engine does it, UZDoom-64 does not yet
+	D64CHECK_TODO,		// the Kex engine does it, UCZDoom does not yet
 	D64CHECK_KEX,		// the Kex engine does not know it either: done as there
 	D64CHECK_NOTE,		// to know (exits, keys)
 	D64CHECK_KINDS

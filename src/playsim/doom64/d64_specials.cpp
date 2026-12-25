@@ -1,7 +1,7 @@
 /*
 ** d64_specials.cpp
 **
-** [UZDoom-64] DOOM 64 line specials.
+** [UCZDoom] DOOM 64 line specials.
 **
 ** A DOOM 64 line keeps its special word (number, key, activation) as the
 ** UZDoom special Doom64_Special; UZDoom activates it with its own code
@@ -13,7 +13,7 @@
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

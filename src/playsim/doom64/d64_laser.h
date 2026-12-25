@@ -1,11 +1,11 @@
 /*
 ** d64_laser.h
 **
-** [UZDoom-64] The laser of the DOOM 64 Unmaker (Kex engine).
+** [UCZDoom] The laser of the DOOM 64 Unmaker (Kex engine).
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

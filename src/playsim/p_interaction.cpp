@@ -84,7 +84,7 @@ void P_TouchSpecialThing (AActor *special, AActor *toucher)
 
 	// The pickup is at or above the toucher's feet OR
 	// The pickup is below the toucher.
-	// [UZDoom-64] DOOM 64 reach (Kex engine 14015de30, DOOM64-RE, Doom64EX): from 8 units below the
+	// [UCZDoom] DOOM 64 reach (Kex engine 14015de30, DOOM64-RE, Doom64EX): from 8 units below the
 	// toucher's feet up to its height.
 	const double below = (toucher->flags9 & MF9_D64PHYSICS) ? -8. : min(-32., -special->Height);
 	if (delta > toucher->Height || delta < below)
@@ -658,7 +658,7 @@ void AActor::Die (AActor *source, AActor *inflictor, int dmgflags, FName MeansOf
 			VMCall(func, &param, 1, nullptr, 0);
 		}
 
-		if (Level->isCamera(this) && automapactive && !D64_KexAutomap(Level))	// [UZDoom-64] the automap of the Kex engine stays open
+		if (Level->isCamera(this) && automapactive && !D64_KexAutomap(Level))	// [UCZDoom] the automap of the Kex engine stays open
 		{
 			// don't die in auto map, switch view prior to dying
 			AM_Stop ();
@@ -769,7 +769,7 @@ void AActor::Die (AActor *source, AActor *inflictor, int dmgflags, FName MeansOf
 
 		if (flags9 & MF9_D64PHYSICS)
 		{
-			// [UZDoom-64] Kex engine P_KillMobj (14015ea20): one draw from its random numbers at each
+			// [UCZDoom] Kex engine P_KillMobj (14015ea20): one draw from its random numbers at each
 			// death, the player's too, and 0 or 1 tic less (not 0 to 3), at least 1.
 			const int r = D64_Random();
 			if (tics > 0)
@@ -889,7 +889,7 @@ static int ReactToDamage(AActor *target, AActor *inflictor, AActor *source, int 
 			return false;
 	}
 
-	// [UZDoom-64] Kex engine P_DamageMobj (14015ec10): a DOOM 64 thing that survives a hit draws its
+	// [UCZDoom] Kex engine P_DamageMobj (14015ec10): a DOOM 64 thing that survives a hit draws its
 	// pain roll from the Kex engine's random numbers each time, whether it may flinch or not; an
 	// invulnerable player is not hit.
 	int d64painroll = -1;
@@ -928,7 +928,7 @@ static int ReactToDamage(AActor *target, AActor *inflictor, AActor *source, int 
 	}
 
 	if (wakeup && target->player == nullptr) target->reactiontime = 0;			// we're awake now...
-	// [UZDoom-64] Kex engine P_DamageMobj (14015ec10), as DOOM64-RE: a DOOM 64 thing with the map
+	// [UCZDoom] Kex engine P_DamageMobj (14015ec10), as DOOM64-RE: a DOOM 64 thing with the map
 	// option 0x200 (MTF_NOINFIGHTING) never turns to whoever hurt it, not even a player, and a thing
 	// hurt by its own target chases it again only once its threshold is back to 0.
 	const bool d64retaliate = (target->flags9 & MF9_D64LATECALL) != 0;
@@ -1018,7 +1018,7 @@ static bool TriggerPainChance(AActor *target, FName mod, bool forcedPain, bool z
 		}
 	}
 
-	// [UZDoom-64] roll: the pain roll already drawn for a DOOM 64 thing (ReactToDamage).
+	// [UCZDoom] roll: the pain roll already drawn for a DOOM 64 thing (ReactToDamage).
 	if (forcedPain || ((roll >= 0 ? roll : pr_damagemobj()) < painchance))
 	{
 		if (mod == NAME_Electric)
@@ -1119,7 +1119,7 @@ static int DamageMobj (AActor *target, AActor *inflictor, AActor *source, int da
 	bool plrDontThrust = false;
 	const int rawdamage = damage;
 	const bool telefragDamage = (rawdamage >= TELEFRAG_DAMAGE);
-	bool d64saved = false;	// [UZDoom-64]
+	bool d64saved = false;	// [UCZDoom]
 
 	if (damage < 0) damage = 0;
 
@@ -1451,7 +1451,7 @@ static int DamageMobj (AActor *target, AActor *inflictor, AActor *source, int da
 			int buddha = hasBuddha(player);
 			if (flags & DMG_FORCED) buddha = 0;
 			if (telefragDamage && buddha == 1) buddha = 0;
-			// [UZDoom-64] "Demigod Mode" of DOOM 64 (Kex engine 14015ec10): 10, whatever the damage.
+			// [UCZDoom] "Demigod Mode" of DOOM 64 (Kex engine 14015ec10): 10, whatever the damage.
 			d64saved = (player->cheats & CF_D64DEMIGOD) && player->playerstate != PST_DEAD && !(flags & DMG_FORCED);
 			if (d64saved)
 			{
@@ -1469,7 +1469,7 @@ static int DamageMobj (AActor *target, AActor *inflictor, AActor *source, int da
 		}
 		player->LastDamageType = mod;
 		player->attacker = source;
-		// [UZDoom-64] Twice the damage in DOOM 64 (Kex engine 14015ec10): it is the red flash.
+		// [UCZDoom] Twice the damage in DOOM 64 (Kex engine 14015ec10): it is the red flash.
 		player->damagecount += (target->flags9 & MF9_D64PHYSICS) ? damage * 2 : damage;	// add damage after armor / invuln
 		if (player->damagecount > 100)
 		{
@@ -1503,7 +1503,7 @@ static int DamageMobj (AActor *target, AActor *inflictor, AActor *source, int da
 	//
 	target->DamageTypeReceived = mod;
 
-	// [UZDoom-64] A player saved by "Demigod Mode" feels no pain, and no random number is drawn for it.
+	// [UCZDoom] A player saved by "Demigod Mode" feels no pain, and no random number is drawn for it.
 	if (d64saved)
 	{
 		target->Level->localEventManager->WorldThingDamaged(target, inflictor, source, damage, mod, flags, angle);

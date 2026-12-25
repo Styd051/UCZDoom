@@ -490,7 +490,7 @@ void HWDrawInfo::CreateScene(bool drawpsprites)
 	if (Level->maptype == MAPTYPE_DOOM64 && !Viewpoint.bDoOob && a1 < ANGLE_180)
 	{
 		mClipper->SafeAddClipRangeDoom64(vp.Angles.Yaw.BAMs(), a1,
-			DAngle::fromDeg(D64_ViewAngle(Viewpoint.FieldOfView.Degrees(), r_viewwindow.WidescreenRatio)).BAMs());	// [UZDoom-64]
+			DAngle::fromDeg(D64_ViewAngle(Viewpoint.FieldOfView.Degrees(), r_viewwindow.WidescreenRatio)).BAMs());	// [UCZDoom]
 	}
 	else mClipper->SafeAddClipRangeRealAngles(vp.Angles.Yaw.BAMs() + a1, vp.Angles.Yaw.BAMs() - a1);
 	Viewpoint.FrustAngle = a1;
@@ -1055,7 +1055,7 @@ void HWDrawInfo::DrawScene(int drawmode)
 	auto& RenderState = *screen->RenderState();
 
 	RenderState.SetDepthMask(true);
-	if (drawmode != DM_PORTAL) D64_DrawSky(this, RenderState);	// [UZDoom-64] the DOOM 64 sky, behind the whole view as in the Kex engine
+	if (drawmode != DM_PORTAL) D64_DrawSky(this, RenderState);	// [UCZDoom] the DOOM 64 sky, behind the whole view as in the Kex engine
 	if (!gl_no_skyclear) portalState.RenderFirstSkyPortal(recursion, this, RenderState);
 
 	RenderScene(RenderState);

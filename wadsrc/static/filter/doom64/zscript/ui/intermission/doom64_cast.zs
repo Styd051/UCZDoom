@@ -1,11 +1,11 @@
 /*
 ** doom64_cast.zs
 **
-** [UZDoom-64] The cast of DOOM 64, after its last text.
+** [UCZDoom] The cast of DOOM 64, after its last text.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

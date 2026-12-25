@@ -34,7 +34,7 @@ extern thread_local bool isWorkerThread;
 
 //==========================================================================
 //
-// [UZDoom-64] Whether a line of a DOOM 64 map hides what lies behind it, as
+// [UCZDoom] Whether a line of a DOOM 64 map hides what lies behind it, as
 // in the Kex engine (R_AddLine 140181e30; Doom64EX R_AddClipLine):
 // - never with DRAWMASKED (0x200) or DONTOCCLUDE (0x400);
 // - a one-sided line (no back sector) always otherwise;
@@ -73,7 +73,7 @@ bool hw_CheckClip(side_t * sidedef, sector_t * frontsector, sector_t * backsecto
 {
 	line_t *linedef = sidedef->linedef;
 
-	// [UZDoom-64] the rule of the Kex engine on a DOOM 64 map
+	// [UCZDoom] the rule of the Kex engine on a DOOM 64 map
 	if (frontsector->Level->maptype == MAPTYPE_DOOM64) return D64_CheckClip(linedef, frontsector, backsector);
 	double bs_floorheight1;
 	double bs_floorheight2;

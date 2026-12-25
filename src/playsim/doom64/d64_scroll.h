@@ -1,11 +1,11 @@
 /*
 ** d64_scroll.h
 **
-** [UZDoom-64] DOOM 64 scrolling walls, floors and ceilings.
+** [UCZDoom] DOOM 64 scrolling walls, floors and ceilings.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

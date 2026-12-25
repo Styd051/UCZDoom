@@ -128,7 +128,7 @@ class FTextureAnimator
 	FSwitchDef* ParseSwitchDef(FScanner& sc, bool ignoreBad);
 	void AddSwitchPair(FSwitchDef* def1, FSwitchDef* def2);
 	void ParseAnimatedDoor(FScanner& sc);
-	void ParseKexAnimDefs(FScanner& sc);	// [UZDoom-64] DOOM 64 Kex ANIMDEFS format
+	void ParseKexAnimDefs(FScanner& sc);	// [UCZDoom] DOOM 64 Kex ANIMDEFS format
 
 public:
 
@@ -148,7 +148,7 @@ public:
 	FDoorAnimation* FindAnimatedDoor(FTextureID picnum);
 	void UpdateAnimations(uint64_t mstime);
 
-	// [UZDoom-64] The DOOM 64 Kex animations count game tics (animations.cpp).
+	// [UCZDoom] The DOOM 64 Kex animations count game tics (animations.cpp).
 	void ResetDoom64Animations();					// a map is loaded
 	void TickDoom64Animations(int leveltime);		// each game tic, before the level time goes up
 	void MarkDoom64AnimationFrames(FTextureID texture, uint8_t *hitlist, uint8_t bitmask) const;	// precaching

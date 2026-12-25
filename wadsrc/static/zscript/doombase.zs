@@ -107,7 +107,7 @@ extend struct TexMan
 	}
 }
 
-// [UZDoom-64] The menus "Features" and "Development" of DOOM 64 (d64_features.cpp).
+// [UCZDoom] The menus "Features" and "Development" of DOOM 64 (d64_features.cpp).
 struct Doom64Features
 {
 	enum ECheat
@@ -132,7 +132,7 @@ struct Doom64Features
 	native static ui void ShowCast();
 }
 
-// [UZDoom-64] The menus of DOOM 64 (d64_menus.cpp).
+// [UCZDoom] The menus of DOOM 64 (d64_menus.cpp).
 struct Doom64Menus
 {
 	native static ui bool IsKeyHeld(int mkey);		// Menu.MKEY_*
@@ -140,7 +140,7 @@ struct Doom64Menus
 	native static ui void ResetBindings();
 }
 
-// [UZDoom-64] The menu "Password" of DOOM 64 (d64_password.cpp).
+// [UCZDoom] The menu "Password" of DOOM 64 (d64_password.cpp).
 struct Doom64Password
 {
 	const LENGTH = 16;
@@ -165,8 +165,8 @@ struct Doom64Password
 extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);
-	native static void D64DrawBackground(TextureID tex, int light = 255);	// [UZDoom-64] as high as the screen, centered, smoothed
-	native static void D64DrawSprite(TextureID tex, Vector2 pos, bool flip = false, int light = 255, double alpha = 1, Vector2 scale = (1, 1));	// [UZDoom-64] on a screen of 320x240, with the 3-point filter
+	native static void D64DrawBackground(TextureID tex, int light = 255);	// [UCZDoom] as high as the screen, centered, smoothed
+	native static void D64DrawSprite(TextureID tex, Vector2 pos, bool flip = false, int light = 255, double alpha = 1, Vector2 scale = (1, 1));	// [UCZDoom] on a screen of 320x240, with the 3-point filter
 	// This is a leftover of the abandoned Inventory.DrawPowerup method.
 	deprecated("2.5", "Use StatusBar.DrawTexture() instead") static ui void DrawHUDTexture(TextureID tex, double x, double y)
 	{
@@ -719,8 +719,8 @@ struct LevelLocals native
 	native void SecretExitLevel(int position);
 	native void ChangeLevel(string levelname, int position = 0, int flags = 0, int skill = -1);
 
-	native clearscope String D64AutomapTitle() const;	// [UZDoom-64] title of the DOOM 64 automap, empty with UZDoom's
-	native clearscope static String D64EncodePassword(PlayerInfo player, int map);	// [UZDoom-64] DOOM 64 password to enter a map, empty if it has none
+	native clearscope String D64AutomapTitle() const;	// [UCZDoom] title of the DOOM 64 automap, empty with UZDoom's
+	native clearscope static String D64EncodePassword(PlayerInfo player, int map);	// [UCZDoom] DOOM 64 password to enter a map, empty if it has none
 
 	native String GetClusterName();
 	native String GetEpisodeName();

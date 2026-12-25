@@ -239,7 +239,7 @@ void Theme::initilize(Mode mode, bool contrast)
 		sc.Close();
 	};
 
-	// from uzdoom.pk3
+	// from uczdoom.pk3
 	load(LoadWidgetData(file, true));
 
 	// from mods

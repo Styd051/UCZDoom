@@ -341,7 +341,7 @@ public:
 
 	void LoadLevel(MapData *map, const char *lumpname, int position);
 
-	// [UZDoom-64] DOOM 64 binary map format (doom64.cpp)
+	// [UCZDoom] DOOM 64 binary map format (doom64.cpp)
 	void LoadDoom64Map(MapData *map);
 	void LoadDoom64Vertexes(MapData *map);
 	void LoadDoom64Sectors(MapData *map);

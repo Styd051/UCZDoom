@@ -1,12 +1,12 @@
 /*
 ** d64_sky.cpp
 **
-** [UZDoom-64] The sky of a DOOM 64 map: which flat is the sky, the ticks of
+** [UCZDoom] The sky of a DOOM 64 map: which flat is the sky, the ticks of
 ** its effects and special 254.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

@@ -168,7 +168,7 @@ uint8_t FSamplerManager::Bind(int texunit, int num, int lastval)
 			glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 1.0);
 		break;
 
-	// [UZDoom-64] Always filtered smoothly, without mipmap (DOOM 64 skies).
+	// [UCZDoom] Always filtered smoothly, without mipmap (DOOM 64 skies).
 	case CLAMP_LINEAR:
 	case CLAMP_LINEAR_X:
 	case CLAMP_LINEAR_Y:

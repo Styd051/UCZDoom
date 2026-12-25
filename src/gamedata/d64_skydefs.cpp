@@ -1,11 +1,11 @@
 /*
 ** d64_skydefs.cpp
 **
-** [UZDoom-64] DOOM 64 sky definitions (SKYDEFS lump).
+** [UCZDoom] DOOM 64 sky definitions (SKYDEFS lump).
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

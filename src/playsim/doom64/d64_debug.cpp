@@ -1,11 +1,11 @@
 /*
 ** d64_debug.cpp
 **
-** [UZDoom-64] Console commands to inspect DOOM 64 levels.
+** [UCZDoom] Console commands to inspect DOOM 64 levels.
 **
 **---------------------------------------------------------------------------
 **
-** Copyright 2026 UZDoom-64 Contributors
+** Copyright 2026 UCZDoom Contributors
 **
 ** SPDX-License-Identifier: GPL-3.0-or-later
 **

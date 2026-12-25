@@ -120,8 +120,8 @@ typedef enum
 	CF_NOFOVINTERP		= 1 << 16,		// [B] Disable FOV interpolation when instantly zooming
 	CF_SCALEDNOLERP		= 1 << 17,		// [MR] flag for applying angles changes in the ticrate without interpolating the frame
 	CF_NOVIEWPOSINTERP	= 1 << 18,		// Disable view position interpolation.
-	CF_D64ALLMAP		= 1 << 19,		// [UZDoom-64] The automap shows everything (d64_features.cpp).
-	CF_D64DEMIGOD		= 1 << 20,		// [UZDoom-64] Hurt as usual, but back to 10 of health instead of dead.
+	CF_D64ALLMAP		= 1 << 19,		// [UCZDoom] The automap shows everything (d64_features.cpp).
+	CF_D64DEMIGOD		= 1 << 20,		// [UCZDoom] Hurt as usual, but back to 10 of health instead of dead.
 	CF_EXTREMELYDEAD	= 1 << 22,		// [RH] Reliably let the status bar know about extreme deaths.
 	CF_BUDDHA2			= 1 << 24,		// [MC] Absolute buddha. No voodoo can kill it either.
 	CF_GODMODE2			= 1 << 25,		// [MC] Absolute godmode. No voodoo can kill it either.
@@ -460,7 +460,7 @@ public:
 
 	double GetDeltaViewHeight() const
 	{
-		// [UZDoom-64] After a step up, the DOOM 64 view comes back by a quarter of the gap, not an
+		// [UCZDoom] After a step up, the DOOM 64 view comes back by a quarter of the gap, not an
 		// eighth (Kex engine 14017ff70, DOOM64-RE, Doom64EX).
 		const double parts = (mo->flags9 & MF9_D64PHYSICS) ? 4 : 8;
 		return (mo->FloatVar(NAME_ViewHeight) + crouchviewdelta - viewheight) / parts;

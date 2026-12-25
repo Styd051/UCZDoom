@@ -1,4 +1,4 @@
-// [UZDoom-64] Parts of the images of DOOM64.WAD, cut when the game starts.
+// [UCZDoom] Parts of the images of DOOM64.WAD, cut when the game starts.
 
 // In-game display (zscript/ui/statusbar/doom64_sbar.zs): "Health" and "Armor", then the keys.
 // STATUS has them in English, the other images in the other languages of the Kex engine.

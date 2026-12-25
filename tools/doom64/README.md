@@ -1,4 +1,4 @@
-# Outils Doom 64 (UZDoom-64)
+# Outils Doom 64 (UCZDoom)
 
 Scripts Python (bibliothèque standard uniquement) utilisés pour préparer le support de DOOM 64.
 Ils lisent les données de l'utilisateur sans rien copier dans le dépôt : **ne pas commiter les

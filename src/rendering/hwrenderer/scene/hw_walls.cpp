@@ -43,7 +43,7 @@
 #include "d64_copies.h"
 #include "d64_defs.h"
 
-// [UZDoom-64] DOOM 64 maps: the grids (walls and planes with holes) blend their edges as in the Kex
+// [UCZDoom] DOOM 64 maps: the grids (walls and planes with holes) blend their edges as in the Kex
 // engine, which draws its scene without alpha test (1400530d0, called by 140189cc0).
 CVAR(Bool, d64_maskblend, true, CVAR_ARCHIVE)
 
@@ -209,7 +209,7 @@ CVAR(Bool, hw_npottest, false, 0)
 
 //==========================================================================
 //
-// [UZDoom-64] Whether the line of a seg is a DOOM 64 line with one of these
+// [UCZDoom] Whether the line of a seg is a DOOM 64 line with one of these
 // flags, such as the mirror ones (HMIRROR, VMIRROR).
 //
 //==========================================================================
@@ -223,7 +223,7 @@ static bool D64_LineHasFlag(HWWallDispatcher *di, const seg_t *seg, uint32_t fla
 
 //==========================================================================
 //
-// [UZDoom-64] Whether the upper and lower sections of a seg keep the holes
+// [UCZDoom] Whether the upper and lower sections of a seg keep the holes
 // of their texture. The Kex engine (1401854a0) draws them opaque, the holes
 // taking the colour of their palette entry (black in DOOM64.WAD), unless the
 // line has DRAWMASKED or the middle texture of the side is BLANK, that middle
@@ -281,14 +281,14 @@ void HWWall::RenderTexturedWall(HWWallDispatcher*di, FRenderState &state, int rf
 	if (!(flags & HWWall::HWF_D64SWITCHPLATE) && seg != nullptr && seg->linedef != nullptr &&
 		unsigned(seg->linedef->Index()) < di->Level->Doom64LineFlags.Size())
 	{
-		// [UZDoom-64] DOOM 64 mirrored repeat. The Kex engine applies it to the walls only,
+		// [UCZDoom] DOOM 64 mirrored repeat. The Kex engine applies it to the walls only,
 		// never to the switch plates.
 		const uint32_t d64flags = di->Level->Doom64LineFlags[seg->linedef->Index()];
 		state.SetTextureMirror(!!(d64flags & D64_ML_HMIRROR), !!(d64flags & D64_ML_VMIRROR));
 	}
 	if (flags & HWWall::HWF_D64SWITCHPLATE)
 	{
-		// [UZDoom-64] A DOOM 64 switch plate has the colour of the things of the sector, like a sprite.
+		// [UCZDoom] A DOOM 64 switch plate has the colour of the things of the sector, like a sprite.
 		state.SetObjectColor(frontsector->SpecialColors[sector_t::sprites]);
 		state.SetAddColor(frontsector->AdditiveColors[sector_t::sprites] | 0xff000000);
 	}
@@ -393,7 +393,7 @@ void HWWall::RenderTranslucentWall(HWWallDispatcher*di, FRenderState &state)
 	state.SetRenderStyle(RenderStyle);
 	if (texture)
 	{
-		// [UZDoom-64] HWF_D64BLEND: a DOOM 64 wall with holes, blended without alpha test (PutWall).
+		// [UCZDoom] HWF_D64BLEND: a DOOM 64 wall with holes, blended without alpha test (PutWall).
 		if (!texture->GetTranslucency() && !(flags & HWWall::HWF_D64BLEND)) state.AlphaFunc(Alpha_GEqual, gl_mask_threshold);
 		else state.AlphaFunc(Alpha_GEqual, 0.f);
 		RenderTexturedWall(di, state, HWWall::RWF_TEXTURED | HWWall::RWF_NOSPLIT);
@@ -614,7 +614,7 @@ const char HWWall::passflag[] = {
 //==========================================================================
 void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 {
-	// [UZDoom-64] A DOOM 64 upper or lower section may keep the transparency of its texture, as a masked
+	// [UCZDoom] A DOOM 64 upper or lower section may keep the transparency of its texture, as a masked
 	// middle does: its holes are drawn with the masked walls, and a translucent texture is blended, as the
 	// Kex engine blends it. DoTexture restores the flags afterwards; the render style is restored below.
 	const ERenderStyle savedstyle = RenderStyle;
@@ -631,7 +631,7 @@ void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 	{
 		translucent = true;
 	}
-	// [UZDoom-64] The Kex engine draws its scene without alpha test (1400530d0): the holes of a
+	// [UCZDoom] The Kex engine draws its scene without alpha test (1400530d0): the holes of a
 	// grid, whose transparent texels are black, blend their edges with what lies behind (softened
 	// by the 3-point filter). A DOOM 64 masked middle or section with holes is therefore blended
 	// without alpha test and sorted with the translucent things.
@@ -701,7 +701,7 @@ void HWWall::PutWall(HWWallDispatcher *di, bool translucent)
 
 
 	di->AddWall(this);
-	RenderStyle = savedstyle;	// [UZDoom-64]
+	RenderStyle = savedstyle;	// [UCZDoom]
 
 	lightlist = nullptr;
 	// make sure that following parts of the same linedef do not get this one's vertex and lighting info.
@@ -1317,7 +1317,7 @@ bool HWWall::SetWallCoordinates(seg_t * seg, FTexCoordInfo *tci, float textureto
 //
 // Do some tweaks with the texture coordinates to reduce visual glitches
 //
-// [UZDoom-64] mirrory: the texture is in vertical mirror (DOOM 64). Every
+// [UCZDoom] mirrory: the texture is in vertical mirror (DOOM 64). Every
 // other repeat is flipped, so only an even number of repeats can be taken
 // off: an odd one would flip the texture. The Kex engine always moves its
 // coordinates by an even number (docs/doom64/kex/kex-notes.md).
@@ -1376,7 +1376,7 @@ void HWWall::CheckTexturePosition(FTexCoordInfo *tci, bool mirrory)
 		}
 	}
 
-	// [UZDoom-64] The shader folds a mirrored coordinate back into one repeat: the texture never wraps.
+	// [UCZDoom] The shader folds a mirrored coordinate back into one repeat: the texture never wraps.
 	if (mirrory) flags |= HWF_CLAMPY;
 
 	// Check if this is marked as a skybox and if so, do the same for x.
@@ -1451,7 +1451,7 @@ void HWWall::DoTexture(HWWallDispatcher *di, int _type,seg_t * seg, int peg,
 
 	float floatceilingref = ceilingrefheight + tci.RowOffset(seg->sidedef->GetTextureYOffset(texpos));
 	if (peg) floatceilingref += tci.mRenderHeight - flh - v_offset;
-	// [UZDoom-64] DOOM 64 vertical mirror: one more texture height for these sections, so that
+	// [UCZDoom] DOOM 64 vertical mirror: one more texture height for these sections, so that
 	// the flipped repeats fall where the Kex engine puts them (docs/doom64/kex/kex-notes.md).
 	const bool mirrory = D64_LineHasFlag(di, seg, D64_ML_VMIRROR);
 	if (peg && mirrory) floatceilingref += tci.mRenderHeight;
@@ -1521,12 +1521,12 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 		if ((seg->linedef->flags & ML_DONTPEGBOTTOM) >0)
 		{
 			texturebottom = max(realfront->GetPlaneTexZ(sector_t::floor), realback->GetPlaneTexZ(sector_t::floor) + zalign) + rowoffset;
-			if (D64_LineHasFlag(di, seg, D64_ML_VMIRROR)) texturebottom += tci.mRenderHeight;	// [UZDoom-64] as in DoTexture
+			if (D64_LineHasFlag(di, seg, D64_ML_VMIRROR)) texturebottom += tci.mRenderHeight;	// [UCZDoom] as in DoTexture
 			texturetop = texturebottom + tci.mRenderHeight;
 		}
 		else if (seg->linedef->flags2 & ML2_MIDTEX_WORLDALIGN)
 		{
-			// [UZDoom-64] aligned to height 0 (DOOM 64)
+			// [UCZDoom] aligned to height 0 (DOOM 64)
 			texturetop = rowoffset;
 			texturebottom = texturetop - tci.mRenderHeight;
 		}
@@ -1649,7 +1649,7 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 	if (texture)
 	{
 		// First adjust the texture offset so that the left edge of the linedef is inside the range [0..1].
-		// [UZDoom-64] In horizontal mirror (DOOM 64) every other repeat is flipped: keep the offset inside
+		// [UCZDoom] In horizontal mirror (DOOM 64) every other repeat is flipped: keep the offset inside
 		// two repeats, as an odd number taken off would flip the texture (see CheckTexturePosition).
 		const bool mirrorx = D64_LineHasFlag(di, seg, D64_ML_HMIRROR);
 		float texwidth = tci.TextureAdjustWidth();
@@ -1674,7 +1674,7 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 		float textureoffset = tci.TextureOffset(t_ofs);
 		int righttex = int(textureoffset) + seg->sidedef->TexelLength;
 
-		if (mirrorx ||	// [UZDoom-64] the shader folds a mirrored coordinate back into one repeat
+		if (mirrorx ||	// [UCZDoom] the shader folds a mirrored coordinate back into one repeat
 			(textureoffset == 0 && righttex <= tci.mRenderWidth) ||
 			(textureoffset >= 0 && righttex == tci.mRenderWidth))
 		{
@@ -2401,7 +2401,7 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 				float skew =
 					skewflag == side_t::skew_front_ceiling ? fch2 - fch1 :
 					skewflag == side_t::skew_front_floor ? ffh2 - ffh1 : 0.;
-				// [UZDoom-64] ML2_MIDTEX_WORLDALIGN: the texture is aligned to height 0 (DOOM 64).
+				// [UCZDoom] ML2_MIDTEX_WORLDALIGN: the texture is aligned to height 0 (DOOM 64).
 				const bool worldalign = (seg->linedef->flags2 & ML2_MIDTEX_WORLDALIGN) && !(seg->linedef->flags & ML_DONTPEGBOTTOM);
 				DoTexture(di, RENDERWALL_M1S, seg, (seg->linedef->flags & ML_DONTPEGBOTTOM) > 0,
 					worldalign ? 0.f : crefz, frefz,	// must come from the original!
@@ -2499,7 +2499,7 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 						crefz, realback->GetPlaneTexZ(sector_t::ceiling),
 						fch1, fch2, bch1a, bch2a, 0, skew);
 				}
-				else if (!(seg->sidedef->Flags & WALLF_POLYOBJ) && !(seg->linedef->flags2 & ML2_NOMISSINGTEXFILL))	// [UZDoom-64]
+				else if (!(seg->sidedef->Flags & WALLF_POLYOBJ) && !(seg->linedef->flags2 & ML2_NOMISSINGTEXFILL))	// [UCZDoom]
 				{
 					if ((frontsector->ceilingplane.isSlope() || backsector->ceilingplane.isSlope()) &&
 						frontsector->GetTexture(sector_t::ceiling) != skyflatnum &&
@@ -2644,7 +2644,7 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 					frefz - realback->GetPlaneTexZ(sector_t::ceiling) :
 					frefz - crefz, skew);
 			}
-			else if (!(seg->sidedef->Flags & WALLF_POLYOBJ) && !(seg->linedef->flags2 & ML2_NOMISSINGTEXFILL))	// [UZDoom-64]
+			else if (!(seg->sidedef->Flags & WALLF_POLYOBJ) && !(seg->linedef->flags2 & ML2_NOMISSINGTEXFILL))	// [UCZDoom]
 			{
 				if ((frontsector->floorplane.isSlope() || backsector->floorplane.isSlope()) &&
 					frontsector->GetTexture(sector_t::floor) != skyflatnum &&
@@ -2673,7 +2673,7 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 		}
 	}
 
-	// [UZDoom-64] DOOM 64 switches are plates drawn in front of the wall.
+	// [UCZDoom] DOOM 64 switches are plates drawn in front of the wall.
 	if (seg->linedef->Index() < (int)di->Level->Doom64LineFlags.Size())
 	{
 		DoDoom64SwitchPlate(di, seg, frontsector, backsector);
@@ -2682,7 +2682,7 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 
 //==========================================================================
 //
-// [UZDoom-64] DOOM 64 switch plate
+// [UCZDoom] DOOM 64 switch plate
 //
 // A DOOM 64 switch is not a wall section but a 32x32 plate in front of the
 // wall, centred on the middle of the line. Two line flags place it on the

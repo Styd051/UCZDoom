@@ -196,7 +196,7 @@ FString ReleasePage::_ParseReleaseNotes(rapidxml::xml_node<char> * release, Vers
 	FString result;
 	result.AppendFormat(
 		"# %s version %s, released %s",
-		*versioninfo >= FIRST_UZDOOM? GAMENAME: "GZDoom",
+		*versioninfo >= FIRST_UZDOOM? PARENTNAME: "GZDoom",
 		version
 			? version->value()
 			: GStrings.GetString("NOTES_UNKNOWN"), // "Unknown"

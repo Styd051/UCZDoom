@@ -16,12 +16,12 @@ body:
   - type: input
     id: version
     attributes:
-      label: UZDoom Version
+      label: UCZDoom Version
       description: |
         What version are you using?
-        Run `uzdoom --version` or check in the console in game.
-        Make sure to update to the latest [release](https://github.com/UZDoom/UZDoom/releases) version and test again before continuing.
-      placeholder: "UZDoom 4.0.0, git version, branch name, etc."
+        Run `uczdoom --version` or check in the console in game.
+        Make sure to update to the latest [release](https://github.com/Styd051/UCZDoom/releases) version and test again before continuing.
+      placeholder: "UCZDoom 5.1.0, git version, branch name, etc."
     validations:
       required: true
   - type: dropdown
@@ -96,7 +96,7 @@ body:
     attributes:
       label: Configuration
       description: |
-        Share the config file(s) you've been using to run the program (`uzdoom.ini`).
+        Share the config file(s) you've been using to run the program (`uczdoom.ini`).
         Please avoid pasting the full config, _use attachments or links_ in a [Gist](https://gist.github.com/).
       placeholder: "Example: cl_autorun=true"
       render: ini # syntax highlighting
