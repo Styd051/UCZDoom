@@ -25,3 +25,8 @@ bool D64_FindStory(FLevelLocals *Level, const char *nextlevel);
 
 // Adds the text found by D64_FindStory, if any, to the screens that will be shown.
 void D64_AppendStory(DObject *runner, bool fromscreen);
+
+// The cast without the end of the game, on the next tic: the transition cannot run from a menu or from the
+// console. With 'fade', the screen fades out even in a level, instead of melting.
+void D64_AskCast(bool fade);
+void D64_ShowCast();	// game action ga_d64cast

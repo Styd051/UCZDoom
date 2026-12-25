@@ -805,6 +805,29 @@ void FThinkerList::OnLoad()
 
 //==========================================================================
 //
+// D64_IsStopped
+//
+// [UZDoom-64] True if "Freeze Playloop" of DOOM 64 stops this thinker: only the
+// players go on, with what they carry.
+//
+//==========================================================================
+
+static bool D64_IsStopped(DThinker *node)
+{
+	if (node->Level == nullptr || !(node->Level->isFrozen() & FLevelLocals::FROZEN_D64)) return false;
+	if (!node->IsKindOf(RUNTIME_CLASS(AActor))) return true;
+
+	const AActor *mo = static_cast<AActor *>(node);
+	if (mo->IsKindOf(NAME_Inventory))
+	{
+		const AActor *owner = static_cast<AActor *>(node)->PointerVar<AActor>(NAME_Owner);
+		if (owner != nullptr) mo = owner;
+	}
+	return mo->player == nullptr;
+}
+
+//==========================================================================
+//
 //
 //
 //==========================================================================
@@ -841,7 +864,7 @@ int FThinkerList::TickThinkers(FThinkerList *dest, int& counter)
 		if (!(node->ObjectFlags & OF_EuthanizeMe))
 		{ // Only tick thinkers not scheduled for destruction
 			++counter;
-			node->CallTick();
+			if (!D64_IsStopped(node)) node->CallTick();	// [UZDoom-64]
 			node->ObjectFlags &= ~OF_JustSpawned;
 		}
 		node = NextToThink;
@@ -890,7 +913,7 @@ int FThinkerList::ProfileThinkers(FThinkerList *dest, int& counter, TMap<FName, 
 			auto &prof = profiles[node->GetClass()->TypeName];
 			prof.numcalls++;
 			prof.timer.Clock();
-			node->CallTick();
+			if (!D64_IsStopped(node)) node->CallTick();	// [UZDoom-64]
 			prof.timer.Unclock();
 			node->ObjectFlags &= ~OF_JustSpawned;
 		}

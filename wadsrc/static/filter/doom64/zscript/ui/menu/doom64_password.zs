@@ -194,6 +194,7 @@ class Doom64PasswordMenu : Doom64ListMenu
 
 		case Doom64Password.TYPED_All:
 			PlayWith("menu/secret");
+			mNext = 'Doom64DevelopmentMenu';
 			Leave(LEAVE_Back);
 			break;
 		}

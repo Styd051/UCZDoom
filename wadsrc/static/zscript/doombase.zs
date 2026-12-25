@@ -107,7 +107,7 @@ extend struct TexMan
 	}
 }
 
-// [UZDoom-64] The menu "Features" of DOOM 64 (d64_features.cpp).
+// [UZDoom-64] The menus "Features" and "Development" of DOOM 64 (d64_features.cpp).
 struct Doom64Features
 {
 	enum ECheat
@@ -117,13 +117,19 @@ struct Doom64Features
 		CHEAT_Keys,
 		CHEAT_Weapons,
 		CHEAT_Map,
+		CHEAT_Demigod,
+		CHEAT_NoClip,
+		CHEAT_Freeze,
+		CHEAT_LockMonsters,
 	}
 
 	native static ui void Cheat(ECheat which);
-	native static ui void FindLevels();
+	native static clearscope bool AreMonstersLocked();
+	native static ui void FindLevels(bool development = false);		// with the title map, and a fade
 	native static ui bool MoveLevel(int step);
 	native static ui String, String GetLevel();		// label of the line, name of the level
 	native static ui void Warp();
+	native static ui void ShowCast();
 }
 
 // [UZDoom-64] The menus of DOOM 64 (d64_menus.cpp).

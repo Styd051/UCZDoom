@@ -5686,3 +5686,49 @@ Dans Kex, la console s'ouvre aussi dans les menus. Chez nous, la touche n'y fais
 **À tester en jeu par l'utilisateur** : « ² » dans le menu du titre, la pause, Options et « Password » ; une commande tapée, puis « ² » pour refermer ; `map` depuis la pause.
 
 **Test de l'utilisateur : validé** (24/12/2026, « tout semble fonctionne jusqu'a présent ») : la console s'ouvre dans les menus de DOOM 64.
+
+## Étape 6.7b — Le menu caché « Development » (25/12/2026)
+
+**But** : les deux mots secrets qui débloquent tout ouvrent, dans Kex, un menu caché de triches et d'essais. Depuis la 6.7a, ils ramenaient à « Options ».
+
+**Vidéo de l'utilisateur** (Kex, 9 min 23, hors du dépôt), regardée en entier : `K41S 3R?W 4S?H 3R3?` tapé en jeu, puis chaque ligne du menu et son effet. Elle confirme tout ce qui était lu dans l'exécutable :
+- Demigod : tonneau à bout portant, santé 10 ;
+- Freeze Playloop (3 min 02 à 3 min 39) : un interrupteur utilisé, la porte ne bouge qu'après ; trousse et cartouches ramassées quand même ;
+- Lock Monsters (3 min 57 à 4 min 31) : un Demon figé gueule ouverte, pendant qu'une porte s'ouvre ;
+- Change Map et Warp to finale : fondu au noir, pas la « fonte » rouge ;
+- taille du menu : 1,106, colonne des valeurs 153, comme le calcul.
+
+**Vérifié** dans les six sources (tableau dans `kex/kex-notes.md`, « Étape 6.7b »). Choix de l'utilisateur (24/12/2026) : « Comme Kex, adapté », donc sans les lignes qui parlent du moteur Kex. « Enable Hectic
+Demo » et « Test Demos » attendent les démos de la N64.
+
+**Fait** :
+- Le menu, 12 lignes, ouvert par les deux mots secrets ; « Return » et Échap ramènent à « Options ».
+- Demigod : la santé revient à 10 au lieu de la mort, sans douleur.
+- Freeze Playloop : règle de Kex. Le `freeze` d'UZDoom laisse bouger les portes et les lumières ; il n'a pas changé.
+- Lock Monsters : gardé d'une carte à l'autre et dans les sauvegardes.
+- Change Map : MAP33 comprise, départ par un fondu ; Warp to finale : fondu puis défilé, qui débloque les Lost Levels.
+- En plus : la place du pointeur est gardée quand on revient au menu d'avant.
+
+**Trouvé en filmant** : après « Warp to finale », la partie réapparaissait une image, puis la transition d'UZDoom commençait. Le défilé passe maintenant par une action de jeu (`ga_d64cast`) : l'écran reste noir,
+comme dans Kex. La commande `d64_cast` en profite aussi.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Menu comparé à la vidéo, à la même taille : lignes, valeurs et flèche à 1 pixel près, titre à 2 pixels près. Vulkan, OpenGL et GLES ; 4:3, 16:9 et 21:9 ; cinq langues.
+- Jeu figé, relevé tic par tic : 0 porte, 0 lumière, 0 défilement, 0 objet sur 117 ne change ; le joueur avance, tire, est blessé, et le temps passe. Une porte ouverte pendant ce temps ne bouge qu'après.
+- Monstres figés : 0 monstre sur 24 ne change, alors que les portes, les lumières et 38 autres objets continuent. Un Demon tué ne tombe qu'une fois les monstres libérés.
+- Demigod : 90 puis 10 000 de dégâts, santé 10 à chaque fois, sans animation de douleur ni tirage de hasard ; 9 de dégâts à 10 de santé : 1.
+- Noclip : mur traversé, trousse non ramassée ; éteint : ramassée.
+- Triches gardées à la carte suivante, effacées par « Change Map » et après une mort ; monstres figés gardés d'une carte à l'autre et dans une sauvegarde, jeu figé non.
+- 40 cartes dans « Change Map », 39 dans « Features », 60 avec DOOM64RR ; départ vers MAP03, MAP11 et MAP33.
+- Fondus filmés vers une carte et vers le défilé, en jeu et depuis le titre : environ 25 tics, puis l'écran suivant tout de suite.
+- Vrais messages de clavier et de souris : les deux mots secrets, flèches, lettres, Entrée, survol, clic, molette, « Return ».
+- Au titre, pendant le défilé, joueur mort, `d64_menus 0` : aucune erreur.
+- Doom II : `buddha`, `noclip`, `freeze`, `god` et `kill` d'UZDoom comme avant.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Strife, Unseen Evil et CE identiques au pixel ; SVE et Doom II identiques une fois sur deux ;
+  Doom, Heretic, Hexen : bruit habituel ; sélecteur et noms des mods OK.
+
+**À tester en jeu par l'utilisateur** : Options, « Password », puis `K41S 3R?W 4S?H 3R3?` ; chaque ligne du menu, et surtout Freeze Playloop avec une porte, Lock Monsters, Demigod avec un tonneau ; Change Map et
+Warp to finale.
+
+**Test de l'utilisateur : validé** (25/12/2026, « tout semble fonctionne correctement jusqu'a présent ») : tout le menu essayé en jeu, aucun bogue trouvé.

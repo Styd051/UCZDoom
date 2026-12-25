@@ -92,6 +92,32 @@ ListMenu "Doom64FeaturesMenu"
 	TextItem "$M_MAP_EVERYTHING", "m", "Doom64Map"
 }
 
+// The hidden menu, which only two secret words open (doom64_password.zs). Its texts are only in English in the Kex engine
+// too, but for one. It also has there: "Stat RHI", "Stat Engine", "Stat R_Main", "Show Virtual VRAM" and "Show Console Log",
+// about the engine itself; "Enable Hectic Demo" and "Test Demos", for the demos of the N64, which are not read yet.
+ListMenu "Doom64DevelopmentMenu"
+{
+	Class "Doom64DevelopmentMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	StaticTextCentered 160, 20, "$M_DEVELOPMENT"
+	Font "SmallFont"
+	LineSpacing 10
+	Position 64, 64
+	TextItem "God Mode", "g", "Doom64Invulnerable"
+	TextItem "Demigod Mode", "d", "Doom64Demigod"
+	TextItem "Noclip Mode", "n", "Doom64NoClip"
+	TextItem "Freeze Playloop", "f", "Doom64Freeze"
+	TextItem "Lock Monsters", "l", "Doom64LockMonsters"
+	TextItem "$M_SHOW_FPS", "s", "Doom64ShowFps"
+	TextItem "Give Weapons", "g", "Doom64Weapons"
+	TextItem "Change Map", "c", "Doom64Warp"
+	TextItem "Warp to finale", "w", "Doom64Finale"
+	TextItem "Enable Features", "e", "Doom64UnlockFeatures"
+	TextItem "Enable Lost Levels", "e", "Doom64UnlockLostLevels"
+	TextItem "Return", "r", "Doom64Back"
+}
+
 // The settings. "All options", which the Kex engine does not have, opens those of UZDoom; "Controller" and "Video"
 // are its own menus too.
 

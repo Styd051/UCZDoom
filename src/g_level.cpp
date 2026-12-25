@@ -508,7 +508,8 @@ void G_NewInit ()
 
 void G_DoNewGame (void)
 {
-	D64_LeaveScreen(gamestate == GS_LEVEL && !D64_PasswordStarts());	// [UZDoom-64] DOOM 64 transition, while the players still exist
+	const bool d64fade = D64_TakeWarpFade();	// [UZDoom-64]
+	D64_LeaveScreen(gamestate == GS_LEVEL && !D64_PasswordStarts() && !d64fade);	// [UZDoom-64] DOOM 64 transition, while the players still exist
 	G_NewInit ();
 	playeringame[consoleplayer] = 1;
 	if (d_skill != -1)

@@ -1119,6 +1119,7 @@ static int DamageMobj (AActor *target, AActor *inflictor, AActor *source, int da
 	bool plrDontThrust = false;
 	const int rawdamage = damage;
 	const bool telefragDamage = (rawdamage >= TELEFRAG_DAMAGE);
+	bool d64saved = false;	// [UZDoom-64]
 
 	if (damage < 0) damage = 0;
 
@@ -1450,7 +1451,13 @@ static int DamageMobj (AActor *target, AActor *inflictor, AActor *source, int da
 			int buddha = hasBuddha(player);
 			if (flags & DMG_FORCED) buddha = 0;
 			if (telefragDamage && buddha == 1) buddha = 0;
-			if (buddha)
+			// [UZDoom-64] "Demigod Mode" of DOOM 64 (Kex engine 14015ec10): 10, whatever the damage.
+			d64saved = (player->cheats & CF_D64DEMIGOD) && player->playerstate != PST_DEAD && !(flags & DMG_FORCED);
+			if (d64saved)
+			{
+				player->mo->health = target->health = player->health = 10;
+			}
+			else if (buddha)
 			{
 				// If this is a voodoo doll we need to handle the real player as well.
 				player->mo->health = target->health = player->health = 1;
@@ -1495,6 +1502,14 @@ static int DamageMobj (AActor *target, AActor *inflictor, AActor *source, int da
 	// the damage has been dealt; now deal with the consequences
 	//
 	target->DamageTypeReceived = mod;
+
+	// [UZDoom-64] A player saved by "Demigod Mode" feels no pain, and no random number is drawn for it.
+	if (d64saved)
+	{
+		target->Level->localEventManager->WorldThingDamaged(target, inflictor, source, damage, mod, flags, angle);
+		needevent = false;
+		return -1;
+	}
 
 	// If the damaging player has the power of drain, give the player 50% of the damage
 	// done in health.

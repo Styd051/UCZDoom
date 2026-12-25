@@ -760,8 +760,12 @@ void D64_SerializeLevel(FSerializer &arc, FLevelLocals *Level)
 		("d64liquidscroll", Level->Doom64LiquidScroll)
 		("d64keyskulls", Level->Doom64KeySkulls);
 
-	// The sky effects start again when a game is loaded, as in the Kex engine.
-	if (arc.isReading()) D64_ResetSky(Level);
+	// The sky effects start again when a game is loaded, as in the Kex engine, and nothing is frozen any more.
+	if (arc.isReading())
+	{
+		D64_ResetSky(Level);
+		Level->frozenstate &= ~FLevelLocals::FROZEN_D64;
+	}
 
 	// The BLANK textures of the sides follow their saved texture list entries (the UZDoom
 	// textures themselves are saved with the sides).

@@ -4130,6 +4130,52 @@ puis ouvrent « Development » (étape 6.7b).
 - `d64_unlockhecticdemo` est retenu, mais sans effet : UZDoom ne lit pas les démos de la N64 ;
 - pas de ligne « Password » en réseau.
 
+### Étape 6.7b dans UZDoom-64 : le menu caché « Development » (25/12/2026)
+Fiche `140541b10`, remplie par `14002ec50` ; liste des cartes `14014e6c0`, valeurs `14014e790`, carte `14014ec70`. Lu dans l'exécutable, puis comparé à une vidéo de Kex faite par l'utilisateur
+(9 min 23 : chaque ligne et son effet). Les deux concordent.
+
+**Ouverture** : seulement par les deux mots secrets qui débloquent tout (`140143dc0`), son 72. Le menu prend la place de « Password » : « Return » et Échap ramènent à « Options ».
+
+**Dessin** : titre `$m_development` en y 20 ; petite police blanche depuis (64, 64), une ligne tous les 10, petite flèche à (− 16, − 2). Tous les textes sont en anglais, sauf `$m_show_fps`.
+- Taille (`140144b30`) : base 0,7727, colonne 112. Le plus long texte, « Enable Hectic Demo », fait 144 : (112 − 16) / 144 = 0,667 ; échelle 0,7727 + 1 − 0,667 = **1,106** ; colonne
+  ((1,106 − 0,7727) × 1,106 + 1) × 112 = **153**. Mesuré dans la vidéo : 4,07 pixels par unité au lieu de 4,5, soit 1,106 ; colonne 153.
+- Dans la petite police, un texte n'est pas compté avec 6 pixels de plus, contrairement à la grande.
+- Valeurs « : On » et « : Off », nom de la carte après « : ». « Freeze Playloop » n'a pas de valeur.
+- La souris choisit une ligne sur la largeur qu'aurait son texte dans la **grande** police.
+- 19 lignes : « ▲ More… » 20 plus haut que la première ligne visible, « ▼ More… » sous la dernière.
+
+| Ligne | Ce qu'elle fait |
+|---|---|
+| God Mode | commande `god` : bit 2 des triches, comme « Invulnerable » |
+| Demigod Mode | `demigod`, bit 4 (`14017fbd0`). Dans `P_DamageMobj` (`14015ec10`) : dégâts, poussée et écran rouge comme d'habitude ; si la santé tombe sous 1, elle revient à **10**, sans douleur ni tirage de hasard, quels que soient les dégâts. Un joueur **déjà mort** se remet à bouger avec 0 de santé (`1401806e0` ne joue plus la mort) |
+| Noclip Mode | `noclip`, bit 1 (`14017fb30`) : drapeau `0x1000` du joueur. Ni murs, ni objets, donc rien n'est ramassé ; aucune ligne déclenchée ; pas de poussée par les dégâts |
+| Freeze Playloop | `freezeplayloop` (`14017eac0`) : « Game logic frozen » dans la console seulement. Le tic (`14017f4c0`) saute les thinkers (portes, lumières, fondus), la vue et le mouvement des objets, leurs actions, `P_UpdateSpecials` (défilements, eau, animations) et les macros. Continuent : le joueur avec son arme et ses bonus, les sols qui blessent, les messages, la carte automatique, le ciel, le temps. Remis à zéro au départ d'une carte et au chargement (`14017eb30`) |
+| Lock Monsters | `14075b219` : dans la même boucle, un objet qui compte dans les victimes (drapeau `0x400000` : tous les monstres et les trois robots) ne bouge plus et ses images ne changent plus, même pour mourir. Le reste continue. Jamais remis à zéro ; écrit dans la sauvegarde (`140171f30`, `1401741a0`) |
+| Stat RHI, Stat Engine, Stat R_Main | mesures du moteur |
+| Show FPS | `con_showFPS` : « fps: 60 » en haut à droite |
+| Show Virtual VRAM, Show Console Log | pages de textures ; console toujours visible |
+| Give Weapons | `giveweapons`, comme « Weapons » |
+| Change Map | gauche, droite, sans boucler, son 19 ; **MAP33 comprise** (« Title ») ; la même place que dans « Features ». Entrée : son 1, armes de départ, triches effacées, **fondu** (écran 11), pas la fonte |
+| Warp to finale | son 1, fondu, puis le défilé tout de suite (action 5), sans texte |
+| Enable Features, Enable Lost Levels, Enable Hectic Demo | les trois réglages |
+| Test Demos | la première démo |
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Menu « Development » | oui, 19 lignes | non | non | non | non | non |
+| Monstres figés | oui, sauvegardé | ajout de GEC, dans « Features » : même règle (`p_base.c`) | dans « Features » : même règle (`p_tick.cc`) | — | — | — |
+| Jeu figé | tout sauf le joueur | — | — | `freeze` de GZDoom : objets et animations, mais pas les portes ni les lumières | UZDoom, idem | UZDoom, idem |
+| Traverser les murs | oui | ligne ajoutée par GEC, sans effet trouvé | dans « Features » | `noclip` de GZDoom | UZDoom | UZDoom |
+| Ne pas mourir | santé 10 | — | santé 10, en développement seulement (`p_inter.cc`) | `buddha` : santé 1 | UZDoom : 1 | UZDoom : 1 |
+
+**Fait** : `Doom64DevelopmentMenu` (`doom64_development.zs`), actions dans `d64_features.cpp`, `CF_D64DEMIGOD` (`p_interaction.cpp`), `FROZEN_D64` (`p_tick.cpp`, `dthinker.cpp`), `D64_MonstersLocked`
+(`AActor::isFrozen`), `d64_cast fade`.
+
+**Écarts voulus** :
+- douze lignes : sans les cinq qui parlent du moteur Kex (choix de l'utilisateur), ni « Enable Hectic Demo » et « Test Demos », puisque les démos de la N64 ne sont pas lues ;
+- un joueur mort reste mort avec « Demigod Mode » ;
+- « Show FPS » est l'affichage d'UZDoom.
+
 ### La console et les menus dans UZDoom-64 (bogue de l'utilisateur, 24/12/2026)
 Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. Lu dans Kex : file des événements `140059420`, console `140053530`, jeu et menus `14013abe0`.
 - Chaque événement est proposé à la console **d'abord**, puis au jeu, qui le donne au menu.

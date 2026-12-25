@@ -400,6 +400,10 @@ public:
 		return it.Next();
 	}
 
+	// [UZDoom-64] Bit of frozenstate: everything stops but the players, even what a frozen game of UZDoom
+	// lets move ("Freeze Playloop" of DOOM 64, d64_features.cpp).
+	static constexpr int FROZEN_D64 = 4;
+
 	int isFrozen()
 	{
 		return frozenstate;

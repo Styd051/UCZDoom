@@ -82,12 +82,14 @@
 #include "vm.h"
 #include "wi_stuff.h"
 #include "d64_automap.h"
+#include "d64_features.h"
 #include "d64_keys.h"
 #include "d64_menus.h"
 #include "d64_password.h"
 #include "d64_wipe.h"
 #include "d64_random.h"
 #include "d64_statscreen.h"
+#include "d64_story.h"
 
 // MACROS ------------------------------------------------------------------
 
@@ -1363,6 +1365,10 @@ void G_Ticker ()
 		case ga_titleloop:
 			D_StartTitle();
 			break;
+		case ga_d64cast:	// [UZDoom-64]
+			gameaction = ga_nothing;
+			D64_ShowCast();
+			break;
 		case ga_intro:
 			gamestate = GS_INTRO;
 			gameaction = ga_nothing;
@@ -2269,6 +2275,7 @@ void G_DoLoadGame ()
 	STAT_Serialize(arc);
 	FRandom::StaticReadRNGState(arc);
 	D64_SerializeRandom(arc);	// [UZDoom-64] DOOM 64 random numbers (Kex engine)
+	D64_SerializeFeatures(arc);	// [UZDoom-64] and locked monsters
 	P_ReadACSDefereds(arc);
 	P_ReadACSVars(arc);
 
@@ -2564,6 +2571,7 @@ void G_DoSaveGame (bool okForQuicksave, bool forceQuicksave, FString filename, c
 	STAT_Serialize(savegameglobals);
 	FRandom::StaticWriteRNGState(savegameglobals);
 	D64_SerializeRandom(savegameglobals);	// [UZDoom-64] DOOM 64 random numbers (Kex engine)
+	D64_SerializeFeatures(savegameglobals);	// [UZDoom-64] and locked monsters
 	P_WriteACSDefereds(savegameglobals);
 	P_WriteACSVars(savegameglobals);
 	G_WriteVisited(savegameglobals);

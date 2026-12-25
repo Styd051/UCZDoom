@@ -190,11 +190,15 @@ inline DVector3 AActor::Vec3Angle(double length, DAngle angle, double dz, bool a
 	}
 }
 
+extern bool D64_MonstersLocked;	// [UZDoom-64] d64_features.cpp
+
 inline bool AActor::isFrozen() const
 {
 	if (freezetics > 0)
 		return true;
-	if (!(flags5 & MF5_NOTIMEFREEZE))
+	if (D64_MonstersLocked && (flags & MF_COUNTKILL) && player == nullptr)	// [UZDoom-64]
+		return true;
+	if (!(flags5 & MF5_NOTIMEFREEZE) || (Level->isFrozen() & FLevelLocals::FROZEN_D64))	// [UZDoom-64]
 	{
 		auto state = Level->isFrozen();
 		if (state)

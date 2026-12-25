@@ -1,7 +1,7 @@
 /*
 ** d64_features.cpp
 **
-** [UZDoom-64] The cheats of DOOM 64: the menu "Features".
+** [UZDoom-64] The cheats of DOOM 64: the menus "Features" and "Development".
 **
 **---------------------------------------------------------------------------
 **
@@ -24,8 +24,25 @@
 ** - Weapons: all of them, and 200 bullets, 50 shells, 300 cells and 50 rockets,
 **   even if the player had more. The last new weapon comes up.
 **
-** The look of the menu is in zscript/ui/menu/doom64_menus.zs, its lines in
-** menudef.txt. The cheats go through the network commands, as those of UZDoom, so
+** "Development" is a hidden menu of the Kex engine, that only two secret words open
+** (menu 14002ec50, values 14014e790, levels 14014e6c0 and 14014ec70, commands
+** 14017fb30, 14017fbd0 and 14017eac0, tic 14017f4c0, damage 14015ec10), checked on a
+** video too ("Étape 6.7b"). It has the invulnerability and the weapons of "Features",
+** and:
+** - demigod: the player is hurt as usual, but his health goes back to 10 when he
+**   should die, without a cry (p_interaction.cpp, as Doom64EX does for its authors);
+** - no clipping: that of UZDoom;
+** - frozen game: only the players go on, with their weapons, their powers and what
+**   hurts them; the messages, the automap and the sky too. Neither doors nor lights
+**   move, unlike when UZDoom freezes a game (dthinker.cpp, p_tick.cpp). It ends with
+**   the level, and is not in saved games;
+** - locked monsters: what counts as a kill does not move any more, not even to die
+**   (AActor::isFrozen; the same rule in Doom64EX, and in what the GEC team added to
+**   DOOM64-RE). It stays until it is switched off, and in saved games;
+** - levels: MAP33 as well. The screen fades out, where "Features" melts it.
+**
+** The look of the menus is in zscript/ui/menu/doom64_menus.zs and
+** doom64_development.zs, their lines in menudef.txt. The cheats go through the network commands, as those of UZDoom, so
 ** that they work in a paused game and in a recorded one.
 **
 */
@@ -34,15 +51,20 @@
 
 #include "actor.h"
 #include "c_cvars.h"
+#include "d64_menus.h"
 #include "d64_password.h"
+#include "d64_story.h"
 #include "d_net.h"
 #include "d_player.h"
 #include "d_protocol.h"
 #include "doomstat.h"
 #include "g_level.h"
 #include "g_levellocals.h"
+#include "gi.h"
 #include "menu.h"
 #include "p_setup.h"
+#include "printf.h"
+#include "serializer.h"
 #include "vm.h"
 
 //==========================================================================
@@ -58,7 +80,9 @@ enum
 	CLASS_LOST = 3,
 };
 
-static int WarpMap = 1, NumWarpMaps;		// the choice is remembered
+static int WarpMap = 1, NumWarpMaps;		// the choice is remembered, the same for both menus
+static bool InDevelopment;					// which one is open
+static bool WarpFade;
 
 static level_info_t *WarpLevel(int map)
 {
@@ -72,14 +96,14 @@ static void FindWarpMaps()
 		level_info_t *info = WarpLevel(NumWarpMaps + 1);
 		if (info == nullptr || !P_CheckMapData(info->MapName.GetChars())) break;
 	}
-	if (WarpMap == TITLE_MAP || WarpMap > NumWarpMaps) WarpMap = 1;
+	if ((WarpMap == TITLE_MAP && !InDevelopment) || WarpMap > NumWarpMaps) WarpMap = 1;
 }
 
 // Chooses the previous (-1) or the next (1) level. False at both ends.
 static bool MoveWarpMap(int step)
 {
 	int map = WarpMap + step;
-	if (map == TITLE_MAP) map += step;
+	if (map == TITLE_MAP && !InDevelopment) map += step;
 	if (step == 0 || map < 1 || map > NumWarpMaps) return false;
 	WarpMap = map;
 	return true;
@@ -88,6 +112,8 @@ static bool MoveWarpMap(int step)
 DEFINE_ACTION_FUNCTION(_Doom64Features, FindLevels)
 {
 	PARAM_PROLOGUE;
+	PARAM_BOOL(development);
+	InDevelopment = development;
 	FindWarpMaps();
 	return 0;
 }
@@ -118,7 +144,25 @@ DEFINE_ACTION_FUNCTION(_Doom64Features, Warp)
 	const FString map = info->MapName;
 	D64_ForgetPassword();
 	M_ClearMenus();
+	WarpFade = InDevelopment;
 	G_DeferedInitNew(map.GetChars());
+	return 0;
+}
+
+bool D64_TakeWarpFade()
+{
+	const bool fade = WarpFade;
+	WarpFade = false;
+	return fade;
+}
+
+// To see the cast unlocks the Lost Levels (14013f130).
+DEFINE_ACTION_FUNCTION(_Doom64Features, ShowCast)
+{
+	PARAM_PROLOGUE;
+	D64_UnlockLostLevels();
+	M_ClearMenus();
+	if (!netgame) D64_AskCast(true);
 	return 0;
 }
 
@@ -128,7 +172,13 @@ DEFINE_ACTION_FUNCTION(_Doom64Features, Warp)
 //
 //==========================================================================
 
-static const int D64Cheats[] = { CHT_D64INVULNERABLE, CHT_D64HEALTH, CHT_D64KEYS, CHT_D64WEAPONS, CHT_D64MAP };
+bool D64_MonstersLocked;
+
+static const int D64Cheats[] =
+{
+	CHT_D64INVULNERABLE, CHT_D64HEALTH, CHT_D64KEYS, CHT_D64WEAPONS, CHT_D64MAP,
+	CHT_D64DEMIGOD, CHT_D64NOCLIP, CHT_D64FREEZE, CHT_D64LOCKMONSTERS,
+};
 
 DEFINE_ACTION_FUNCTION(_Doom64Features, Cheat)
 {
@@ -138,6 +188,12 @@ DEFINE_ACTION_FUNCTION(_Doom64Features, Cheat)
 	Net_WriteInt8(DEM_GENERICCHEAT);
 	Net_WriteInt8(D64Cheats[which]);
 	return 0;
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Features, AreMonstersLocked)
+{
+	PARAM_PROLOGUE;
+	ACTION_RETURN_BOOL(D64_MonstersLocked);
 }
 
 static bool Give(AActor *mo, const char *name, int amount = 0)
@@ -190,10 +246,20 @@ static void SetGodMode(player_t *player, bool on)
 	if (on) player->cheats |= CF_GODMODE2;
 }
 
+static void FreezeGame()
+{
+	const bool on = !(primaryLevel->isFrozen() & FLevelLocals::FROZEN_D64);
+	for (auto Level : AllLevels())
+	{
+		Level->frozenstate = on ? Level->frozenstate | FLevelLocals::FROZEN_D64 : Level->frozenstate & ~FLevelLocals::FROZEN_D64;
+	}
+	Printf(PRINT_NONOTIFY, TEXTCOLOR_YELLOW "Game logic %s\n", on ? "frozen" : "unfrozen");
+}
+
 void D64_DoFeature(player_t *player, int cheat)
 {
 	AActor *mo = player->mo;
-	const bool alive = player->playerstate == PST_LIVE && player->health > 0;
+	const bool alive = mo != nullptr && player->playerstate == PST_LIVE && player->health > 0;
 	const int bonuscount = player->bonuscount;
 
 	switch (cheat)
@@ -207,7 +273,7 @@ void D64_DoFeature(player_t *player, int cheat)
 		break;
 
 	case CHT_D64KEYS:
-		GiveKeys(mo);
+		if (mo != nullptr) GiveKeys(mo);
 		break;
 
 	case CHT_D64WEAPONS:
@@ -217,8 +283,31 @@ void D64_DoFeature(player_t *player, int cheat)
 	case CHT_D64MAP:
 		player->cheats ^= CF_D64ALLMAP;
 		break;
+
+	case CHT_D64DEMIGOD:
+		player->cheats ^= CF_D64DEMIGOD;
+		break;
+
+	case CHT_D64NOCLIP:
+		player->cheats = player->cheats & CF_NOCLIP ? player->cheats & ~(CF_NOCLIP | CF_NOCLIP2) : player->cheats | CF_NOCLIP;
+		break;
+
+	case CHT_D64FREEZE:
+		FreezeGame();
+		break;
+
+	case CHT_D64LOCKMONSTERS:
+		D64_MonstersLocked = !D64_MonstersLocked;
+		break;
 	}
 	player->bonuscount = bonuscount;	// the screen does not flash as when something is picked up
+}
+
+void D64_SerializeFeatures(FSerializer &arc)
+{
+	if (!(gameinfo.flags & GI_DOOM64)) return;
+	if (arc.isReading()) D64_MonstersLocked = false;	// a game saved by an older version
+	arc("d64monsterslocked", D64_MonstersLocked);
 }
 
 //==========================================================================

@@ -31,7 +31,7 @@
 **   the pointer is chosen, or else the nearest one that is still visible.
 ** "Features" is another kind of list, in the small font, with values. The menus of
 ** settings are in doom64_settings.zs, that of the keys in doom64_bindings.zs, that
-** of the passwords in doom64_password.zs.
+** of the passwords in doom64_password.zs, that of the tests in doom64_development.zs.
 **
 ** What the menus hold is in filter/doom64/menudef.txt, which one is opened in
 ** d64_menus.cpp. d64_menus 0 gives those of UZDoom instead.
@@ -60,6 +60,7 @@ class Doom64ListMenu : ListMenu
 	protected int mFirst;			// first visible one
 	protected int mAlpha;
 	protected ELeave mLeave;		// fading out
+	protected Name mNext;			// menu that comes instead of the one before, when leaving for it
 	protected bool mPointed;		// the place of the mouse is known
 	protected int mMouseX, mMouseY;
 
@@ -379,8 +380,16 @@ class Doom64ListMenu : ListMenu
 
 		bool back = mLeave == LEAVE_Back;
 		mLeave = LEAVE_No;
-		if (back) Close();
-		else mDesc.mItems[mRows[mChosen]].Activate();
+		if (!back)
+		{
+			mDesc.mItems[mRows[mChosen]].Activate();
+			return;
+		}
+		Name next = mNext;
+		let parent = Doom64ListMenu(mParentMenu);
+		if (parent != null && mPointed) parent.PutMouse(mMouseX, mMouseY);
+		Close();
+		if (next != 'None') Menu.SetMenu(next);
 	}
 
 	override void OnReturn()
@@ -502,12 +511,17 @@ class Doom64FeaturesMenu : Doom64ListMenu
 {
 	const VALUES_X = 144;
 
-	protected bool mGiven[Doom64Features.CHEAT_Map + 1];
+	protected bool mGiven[Doom64Features.CHEAT_LockMonsters + 1];
 
 	override void Init(Menu parent, ListMenuDescriptor desc)
 	{
 		Super.Init(parent, desc);
-		Doom64Features.FindLevels();
+		Doom64Features.FindLevels(IsDevelopment());
+	}
+
+	protected virtual bool IsDevelopment()
+	{
+		return false;
 	}
 
 	override int LineHeight()
@@ -527,7 +541,11 @@ class Doom64FeaturesMenu : Doom64ListMenu
 
 	protected static int FindCheat(Name order)
 	{
-		static const Name orders[] = { 'Doom64Invulnerable', 'Doom64Health', 'Doom64Keys', 'Doom64Weapons', 'Doom64Map' };
+		static const Name orders[] =
+		{
+			'Doom64Invulnerable', 'Doom64Health', 'Doom64Keys', 'Doom64Weapons', 'Doom64Map',
+			'Doom64Demigod', 'Doom64NoClip', 'Doom64Freeze', 'Doom64LockMonsters'
+		};
 		for (int i = 0; i < orders.Size(); i++)
 		{
 			if (orders[i] == order) return i;
@@ -535,7 +553,7 @@ class Doom64FeaturesMenu : Doom64ListMenu
 		return -1;
 	}
 
-	protected int ValuesX()
+	protected virtual int ValuesX()
 	{
 		int width = 0;
 		for (int i = 0; i < mRows.Size(); i++)
@@ -581,6 +599,17 @@ class Doom64FeaturesMenu : Doom64ListMenu
 		else Super.Choose();
 	}
 
+	// What a line shows: its text and its value.
+	protected virtual String, String LineTexts(int line)
+	{
+		if (LineOrder(line) == 'Doom64Warp')
+		{
+			let [text, level] = Doom64Features.GetLevel();
+			return StringTable.Localize(text), level;
+		}
+		return LineText(line), LineValue(line);
+	}
+
 	protected String LineValue(int line)
 	{
 		int cheats = players[consoleplayer].cheats, cheat = FindCheat(LineOrder(line));
@@ -600,19 +629,16 @@ class Doom64FeaturesMenu : Doom64ListMenu
 
 	override void DrawLines(double scale, int red)
 	{
-		int x = GetLeft(), y = GetTop(), values = x + ValuesX();
-		for (int i = 0; i < mRows.Size(); i++)
+		int x = GetLeft(), y = GetTop(), values = x + ValuesX(), hidden = FirstHidden();
+		if (mFirst > 0) DrawLine(StringTable.Localize("$M_MORE_UP"), x, y - Super.LineHeight(), scale, Font.CR_UNTRANSLATED);
+		for (int i = mFirst; i < (hidden != -1 ? hidden : mRows.Size()); i++)
 		{
-			String text = LineText(i), value = LineValue(i);
-			if (LineOrder(i) == 'Doom64Warp')
-			{
-				[text, value] = Doom64Features.GetLevel();
-				text = StringTable.Localize(text);
-			}
+			let [text, value] = LineTexts(i);
 			DrawLine(text, x, y, scale, Font.CR_UNTRANSLATED, LineFont(text));
 			DrawLine(value, values, y, scale, Font.CR_UNTRANSLATED, LineFont(value));
 			if (i == mChosen) DrawPicture("D64ARROW", x - 16, y - 2, scale);
 			y += LineHeight();
 		}
+		if (hidden != -1) DrawLine(StringTable.Localize("$M_MORE_DOWN"), x, y, scale, Font.CR_UNTRANSLATED);
 	}
 }

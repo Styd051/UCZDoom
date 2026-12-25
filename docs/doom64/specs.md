@@ -822,6 +822,9 @@ feu 17).
   Menu « Password » [code machine, vidéo] (étape 6.7a, `doom64_password.zs`, dans Options) : grille de 32 signes depuis (84, 60), 16 places en y 160 ; clavier, souris, manette. Le mot est lu au 16ᵉ signe :
   la partie commence, ou « Invalid Password ». Le mot de la dernière carte finie y reste jusqu'à une nouvelle partie. Trois mots secrets débloquent la 4ᵉ démo (`d64_unlockhecticdemo`, sans effet pour
   l'instant), ou tout. Un mot vers MAP01 débloque « Features », un mot vers une Lost Level les Lost Levels. Détail : `kex/kex-notes.md`, « Étape 6.7a ».
+  Menu caché « Development » [code machine, vidéo] (étape 6.7b, `doom64_development.zs`), ouvert par les deux mots secrets qui débloquent tout : God, Demigod (santé 10 au lieu de la mort), Noclip,
+  « Freeze Playloop » (tout s'arrête sauf le joueur), « Lock Monsters » (sauvegardé), images par seconde, armes, choix de la carte (MAP33 comprise, par un fondu), défilé, « Features » et Lost Levels.
+  Détail : `kex/kex-notes.md`, « Étape 6.7b ».
 - **Affichage en jeu** [Ghidra] [données], étape 6.2a, écran virtuel de 320 × 240 : nombres rouges (255, 0, 0, 160) en grande
   police, centrés, y 215 : santé x 49, munitions x 160 (arme demandée, sinon arme en main ; rien sans munitions), armure
   x 271. Libellés gris (104, alpha 180) centrés au-dessus, y 203 : `STATUS` (anglais), `STFR`, `STDE`, `STIT`, `STES`. Clés de 9 × 10,

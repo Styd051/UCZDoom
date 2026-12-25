@@ -85,6 +85,13 @@ void cht_DoCheat (player_t *player, int cheat)
 	const char *msg = "";
 	int i;
 
+	// [UZDoom-64] The menus of DOOM 64 tell what they do, and some of it is for the title screen too.
+	if (cheat >= CHT_D64INVULNERABLE && cheat <= CHT_D64LOCKMONSTERS)
+	{
+		D64_DoFeature(player, cheat);
+		return;
+	}
+
 	// No cheating when not having a pawn attached.
 	if (player->mo == nullptr)
 	{
@@ -523,14 +530,6 @@ void cht_DoCheat (player_t *player, int cheat)
 		{
 			msg = GStrings.GetString("TXT_FREEZEOFF");
 		}
-		break;
-
-	case CHT_D64INVULNERABLE:	// [UZDoom-64] the menu tells it
-	case CHT_D64HEALTH:
-	case CHT_D64KEYS:
-	case CHT_D64WEAPONS:
-	case CHT_D64MAP:
-		D64_DoFeature(player, cheat);
 		break;
 	}
 

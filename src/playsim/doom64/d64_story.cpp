@@ -33,6 +33,7 @@
 #include "c_dispatch.h"
 #include "d64_menus.h"
 #include "d64_wipe.h"
+#include "d_event.h"
 #include "d_main.h"
 #include "dobject.h"
 #include "doomstat.h"
@@ -157,11 +158,30 @@ DEFINE_ACTION_FUNCTION(_Screen, D64DrawSprite)
 
 //==========================================================================
 //
-// d64_cast
+// d64_cast [fade]
 //
-// Shows the cast without finishing the game.
+// Shows the cast without finishing the game. With 'fade', as "Warp to finale"
+// (Kex engine 14014e460), the screen fades out instead of melting.
 //
 //==========================================================================
+
+static bool CastFades;
+
+void D64_AskCast(bool fade)
+{
+	CastFades = fade;
+	gameaction = ga_d64cast;
+}
+
+void D64_ShowCast()
+{
+	C_HideConsole();
+	D64_LeaveScreen(gamestate == GS_LEVEL && !CastFades, true);
+	if (automapactive) AM_Stop();
+	S_StopAllChannels();
+	DeleteScreenJob();
+	StartCutscene("Doom64CastScreen.Show", 0, [](bool) { D_StartTitle(); });
+}
 
 CCMD(d64_cast)
 {
@@ -170,11 +190,5 @@ CCMD(d64_cast)
 		Printf("The cast of DOOM 64 cannot be shown now.\n");
 		return;
 	}
-
-	C_HideConsole();
-	D64_LeaveScreen(gamestate == GS_LEVEL, true);
-	if (automapactive) AM_Stop();
-	S_StopAllChannels();
-	DeleteScreenJob();
-	StartCutscene("Doom64CastScreen.Show", 0, [](bool) { D_StartTitle(); });
+	D64_AskCast(argv.argc() > 1 && stricmp(argv[1], "fade") == 0);
 }

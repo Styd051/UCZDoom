@@ -1,7 +1,7 @@
 /*
 ** d64_features.h
 **
-** [UZDoom-64] The cheats of DOOM 64: the menu "Features".
+** [UZDoom-64] The cheats of DOOM 64: the menus "Features" and "Development".
 **
 **---------------------------------------------------------------------------
 **
@@ -15,8 +15,16 @@
 
 #pragma once
 
+class FSerializer;
 class player_t;
 struct FLevelLocals;
+
+// What counts as a kill does not move ("Lock Monsters").
+extern bool D64_MonstersLocked;
+void D64_SerializeFeatures(FSerializer &arc);
+
+// True, once, if the new game was asked by "Change Map": the screen fades out instead of melting.
+bool D64_TakeWarpFade();
 
 // Runs one of the cheats CHT_D64* (d_protocol.h).
 void D64_DoFeature(player_t *player, int cheat);

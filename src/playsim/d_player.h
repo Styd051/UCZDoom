@@ -121,6 +121,7 @@ typedef enum
 	CF_SCALEDNOLERP		= 1 << 17,		// [MR] flag for applying angles changes in the ticrate without interpolating the frame
 	CF_NOVIEWPOSINTERP	= 1 << 18,		// Disable view position interpolation.
 	CF_D64ALLMAP		= 1 << 19,		// [UZDoom-64] The automap shows everything (d64_features.cpp).
+	CF_D64DEMIGOD		= 1 << 20,		// [UZDoom-64] Hurt as usual, but back to 10 of health instead of dead.
 	CF_EXTREMELYDEAD	= 1 << 22,		// [RH] Reliably let the status bar know about extreme deaths.
 	CF_BUDDHA2			= 1 << 24,		// [MC] Absolute buddha. No voodoo can kill it either.
 	CF_GODMODE2			= 1 << 25,		// [MC] Absolute godmode. No voodoo can kill it either.

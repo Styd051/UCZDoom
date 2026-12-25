@@ -228,6 +228,10 @@ enum ECheatCommand
 	CHT_D64KEYS,
 	CHT_D64WEAPONS,
 	CHT_D64MAP,
+	CHT_D64DEMIGOD,		// and of "Development"
+	CHT_D64NOCLIP,
+	CHT_D64FREEZE,
+	CHT_D64LOCKMONSTERS,
 };
 
 void StartChunk (int id, TArrayView<uint8_t>& stream);
