@@ -775,6 +775,9 @@ feu 17).
   nom en y 208, (255, 0, 0) ; sprite en (160, 180), filtre 3 points, lumière + 2 par tic jusqu'à 250. Douze images de marche, attaque (missile et mêlée en
   alternance), et ainsi de suite. Touches de rotation et flèches : un huitième de tour ; autre touche de jeu : mort, puis le suivant. Le menu l'arrête.
   Commande `d64_cast`. Détail et sons : `kex/kex-notes.md`, « Étape 6.5b ».
+- **Démarrage et titre** [code machine, vidéo] (étape 6.8a, `doom64_startup.zs`, `d64_title.cpp`) : deux avertissements de 150 tics qu'aucune touche ne passe ; MAP33, toujours en « I Own Doom! », sans
+  affichage ; fonte ; titre avec « Start » seul en (130, 180) et la musique MUSTITLE. Après 900 tics sans autre menu : fondu, puis MAP33 de nouveau (dans Kex, les démos). Pendant MAP33, une touche (sauf Ctrl
+  et Alt) ou un bouton mène au titre. `d64_titlemap 0` : pas de MAP33 ; `cl_nointros 1` ou `-nointro` : le titre tout de suite. Détail : `kex/kex-notes.md`, « Étape 6.8a ».
 - **Menus** [code machine, vidéos] (étape 6.6a, `doom64_menus.zs`, `menudef.txt`, `d64_menus.cpp`) : titre en y 20, lignes tous les 20, (192, 0, 0), crâne de
   8 images (4 tics chacune) en (− 37, − 9), jeu assombri de moitié, fondu de 13 + 13 tics entre deux menus, « More… » au-delà de y 180. Principal (115, 70), campagne
   (100, 80), difficulté (102, 80), pause (112, 80), Oui / Non (144, 96). La pause coupe la musique. Lost Levels débloqués par la fin du jeu

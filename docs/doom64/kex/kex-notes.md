@@ -3510,8 +3510,8 @@ sont celles des fiches de l'exécutable.
 
 ### Titre
 - Démarrage : `gfx/legals.png` puis `gfx/PhotosensitivityWarning.png`, 150 tics chacune ; MAP33 ; les démos 1 à 3
-  (4 si débloquée) ; le titre `gfx/Doom64_HiRes.png`, avec la musique 23 et le menu, 900 tics ; puis de nouveau les
-  démos.
+  (4 si débloquée) ; le titre `gfx/Doom64_HiRes.png`, avec la musique 23 et « Start » seul, 900 tics ; puis de nouveau les
+  démos. Détail : « Étape 6.8a ».
 - Crédits : ouverts par le menu, 1 477 lignes qui montent d'un pixel par tic sur cinq logos. Les images `USLEGAL`,
   `IDCRED2` et `WMSCRED` de la N64 ne servent pas ; `TITLE` est chargée, mais pas dessinée.
 
@@ -3895,12 +3895,12 @@ que ni lui ni `g_unlockfeatures` ne l'est, « New Game » mène tout de suite à
 `filter/doom64/menudef.txt`, `d64_menus.cpp` (quel menu ouvrir, recommencer, retour au titre, Lost Levels). Le crâne est découpé dans `SYMBOLS` au chargement.
 
 **Titre** (`14013d3b0`, `14013ced0`) : `gfx/Doom64_HiRes.png` en (56, 57), 208 × 108 sur 320 × 240, opacité 80 / 255 sur fond noir (mesuré 0,308, calculé 0,314).
-Déjà fait (`d64_title.cpp`), pour que les menus se lisent ; le reste de l'écran-titre vient à l'étape 6.8.
+Déjà fait (`d64_title.cpp`), pour que les menus se lisent ; le reste de l'écran-titre : « Étape 6.8a ».
 
 **Écarts voulus** :
 - Choix de l'utilisateur : pas de Bethesda.net, News, Achievements ni profil ; charger et sauvegarder gardent l'écran d'UZDoom.
 - « No » est toujours choisi d'avance ; Kex retient « Yes » si on revient en arrière dessus.
-- « Options » ouvre celles d'UZDoom jusqu'à l'étape 6.6c. « Features » : « Étape 6.6b ». « Start » vient avec l'écran-titre (6.8).
+- « Options » ouvre celles d'UZDoom jusqu'à l'étape 6.6c. « Features » : « Étape 6.6b ». « Start » : « Étape 6.8a ».
 - `d64_menus 0` rend les menus d'UZDoom. `d64_unlocklostlevels 1` débloque les Lost Levels sans finir le jeu ; `d64_cast` ne les débloque pas.
 - Un mod qui a son propre `MainMenu` le garde ; ses épisodes ne sont jamais bloqués.
 
@@ -4175,6 +4175,54 @@ Fiche `140541b10`, remplie par `14002ec50` ; liste des cartes `14014e6c0`, valeu
 - douze lignes : sans les cinq qui parlent du moteur Kex (choix de l'utilisateur), ni « Enable Hectic Demo » et « Test Demos », puisque les démos de la N64 ne sont pas lues ;
 - un joueur mort reste mort avec « Demigod Mode » ;
 - « Show FPS » est l'affichage d'UZDoom.
+
+### Étape 6.8a dans UCZDoom : le démarrage et l'écran-titre (25/12/2026)
+Lu dans l'exécutable, puis comparé à une vidéo de Kex faite par l'utilisateur (20 min 35, du lancement aux crédits). Les deux concordent.
+
+**Table des écrans** (`14053ef60`, départ, fin, dessin, tic) : 7 avertissements (`14013c770`, `14013cc20`), 2 carte, 8 titre (`14013d150`, `14013d320`, `14013d3b0`, `14013d4b0`), 14 démos (`140141490`),
+9 crédits (étape 6.8b). Quand un tic rend 2, l'écran suivant vient par le fondu ; quand il rend 3, par la fonte (`14013a1d0`).
+
+- **Avertissements** : `gfx/legals.png` puis `gfx/PhotosensitivityWarning.png`, 150 tics chacune, aussi grandes que l'écran le permet, proportions gardées. Menus fermés, aucune musique. Aucune touche ne les
+  passe. À la fin, fondu, puis la carte 33 (index `0x21`) si elle existe, sinon le titre.
+- **Carte-titre** : `140140c00(2)`, donc toujours « I Own Doom! ». Personne ne joue (`140730c70`) : ni santé, ni munitions, ni pointeur. Sa fin (`14017f330`) mène aux démos par la fonte ; sa musique continue
+  pendant la fonte (`continuemusiconexit`).
+- **Titre** (`14013d150`, dessin `14013ced0`) : musique 23 ; logo à 80 / 255 en (56, 57), 208 × 108. « Start » (fiche `140541480`) seul en (130, 180), avec le crâne ; il sort du noir en 13 tics.
+  - `140148b90` : au titre, s'il n'y a aucun menu, « Start » revient. Sous « Start », l'image garde sa lumière ; sous les autres menus, elle est assombrie de moitié.
+  - « Start » ouvre « DOOM 64 » ; retour y ramène ; sur « Start », retour ne fait rien. Une touche liée (F9…) agit seulement si « Start » est seul.
+  - Attente (`14013d4b0`) : 900 tics avec « Start » seul, puis fondu et démos. Un autre menu ouvert remet le compte à zéro.
+- **Touches** pendant la carte-titre, une démo ou les crédits (`14013abe0`) : toute touche du clavier sauf Ctrl et Alt (299, 301, 302, 304), tout bouton de souris ou de manette, molette comprise : fondu, puis
+  le titre. Ni les mouvements de souris, ni les sticks. La console passe avant.
+- **Pointeur** : `gfx/cursor.png`, 32 × 32. Visible seulement quand un menu est ouvert.
+- **Durées** mesurées dans la vidéo : avertissements de 42,5 s à 53 s ; carte-titre de 54 s à 1 min 44 ; titre à 6 min 49, après les démos.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Avertissement | deux images, 150 tics | `USLEGAL`, 150 tics (et manette ou carte mémoire absente) | `USLEGAL`, 150 tics | `USLEGAL`, 150 | — | — |
+| Ensuite | MAP33 | MAP33 | MAP33 | MAP33 | TITLEMAP | TITLEMAP |
+| Boucle | démos, titre | MAP33, démos, crédits | titre, crédits, démos, MAP33 | MAP33, démos, crédits | la carte seule | la carte seule |
+| Image du titre | logo HD, (56, 57), 80 / 255 | `TITLE`, mêmes place et opacité | `TITLE`, (58, 50), 100 / 255 | `TITLE` en fondu | — | `TITLE` |
+| Menu au titre | « Start », puis le principal | New Game, Options | principal, sans « Start » | principal | menu d'UZDoom | menu d'UZDoom |
+| Attente au titre | 900 tics | 900 | 900 | 900 | — | — |
+| Une touche | va au titre | va au titre | va au titre | va au titre | ouvre le menu | ouvre le menu |
+| Pointeur | `gfx/cursor.png` | — | à lui | `CURSOR` | `CURSOR` | UZDoom |
+
+**Fait** :
+- `Doom64WarningScreen` (`doom64_startup.zs`), appelé par `intro` de `mapinfo/doom64.txt`.
+- `src/playsim/doom64/d64_title.cpp` : carte-titre (action de jeu `ga_d64titlemap`, `GS_TITLELEVEL` d'UZDoom), attente du titre, touches ; difficulté 2 pendant la carte, celle du joueur rendue ensuite.
+- `Doom64StartMenu` (`doom64_menus.zs`, `menudef.txt`), ouvert par `D64_OpenStartMenu` (`d64_menus.cpp`) à chaque tic du titre où aucun menu n'est ouvert.
+- Les images de `Doom64.kpf` font 4 000 pixels et plus : elles sont lues avant d'être montrées, sans que l'horloge compte ce temps (`Screen.D64PreparePicture`). Sinon, un court noir séparait les deux
+  avertissements, et « Start » apparaissait d'un coup.
+
+**Mesuré chez nous** : 150 tics pour chaque avertissement, 1 512 tics de MAP33, 900 tics de titre ; MAP33 filmée à côté de la vidéo de Kex : mêmes plans et mêmes combats au même moment.
+
+**Écarts voulus** :
+- sans les démos de la N64, pas encore lues, la boucle est MAP33, titre, MAP33… comme sur la N64 ;
+- les films de marques (dossier `movies`) ne sont pas montrés : UZDoom ne lit pas ce format, et ils ne font pas partie des trois fichiers demandés ;
+- ni icône ni nom de profil de Bethesda ;
+- pendant la carte-titre, la touche de capture d'écran prend la capture au lieu de quitter ;
+- sur « Start », les touches F1 à F12 font ce qu'elles font dans UZDoom (F3 : charger, F4 : options, F10 : quitter) ;
+- un mod qui a sa propre `TITLEMAP`, ou une autre image de titre dans son MAPINFO, garde ce que fait UZDoom ; un mod qui a son propre menu principal n'a pas « Start » ;
+- réglages : `d64_titlemap 0` (pas de carte-titre), `cl_nointros 1` ou `-nointro` d'UZDoom (le titre tout de suite), `vid_cursor` (un autre pointeur).
 
 ### La console et les menus dans UCZDoom (bogue de l'utilisateur, 24/12/2026)
 Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. Lu dans Kex : file des événements `140059420`, console `140053530`, jeu et menus `14013abe0`.

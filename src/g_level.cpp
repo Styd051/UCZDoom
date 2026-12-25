@@ -93,6 +93,7 @@
 #include "d64_macros.h"
 #include "d64_password.h"
 #include "d64_story.h"
+#include "d64_title.h"
 #include "d64_wipe.h"
 
 void STAT_StartNewGame(const char *lev);
@@ -571,6 +572,7 @@ void G_InitNew (const char *mapname, bool bTitleLevel)
 	unsigned int i;
 
 	if (!savegamerestore) D64_LeaveScreen(gamestate == GS_LEVEL);	// [UCZDoom] DOOM 64 transition
+	if (!bTitleLevel) D64_LeaveTitleMap();	// [UCZDoom]
 
 	// did we have any level before?
 	if (primaryLevel->info != nullptr)
@@ -1127,6 +1129,11 @@ void G_DoCompleted (void)
 
 	if (gamestate == GS_TITLELEVEL)
 	{
+		if (D64_IsTitleMap())	// [UCZDoom] then comes the title screen
+		{
+			D_StartTitle(true);
+			return;
+		}
 		G_DoLoadLevel (nextlevel, startpos, false, false);
 		viewactive = true;
 		return;
@@ -1397,7 +1404,7 @@ void G_DoLoadLevel(const FString &nextmapname, int position, bool autosave, bool
 	paused = 0;
 	ClearPrevTime(); // Avoid jumpy behaviors after a load barrier in the UI.
 
-	if (demoplayback || oldgs == GS_STARTUP || oldgs == GS_TITLELEVEL)
+	if (demoplayback || oldgs == GS_STARTUP || (oldgs == GS_TITLELEVEL && !D64_IsTitleMap()))	// [UCZDoom]
 		C_HideConsole();
 
 	C_FlushDisplay();

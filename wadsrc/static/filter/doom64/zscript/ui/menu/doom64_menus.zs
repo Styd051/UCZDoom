@@ -341,7 +341,7 @@ class Doom64ListMenu : ListMenu
 		return order == 'Startgame' || order == 'Doom64Quit' || order == 'Doom64EndGame' || order == 'Doom64Restart';
 	}
 
-	protected void GoBack()
+	protected virtual void GoBack()
 	{
 		if (mParentMenu == null)
 		{
@@ -417,6 +417,12 @@ class Doom64ListMenu : ListMenu
 			DTA_DestWidth, width, DTA_DestHeight, height, DTA_Alpha, mAlpha / 255.);
 	}
 
+	// The screen behind is half as bright.
+	protected virtual bool IsOverDark()
+	{
+		return true;
+	}
+
 	override void Drawer()
 	{
 		if (!mKex)
@@ -425,7 +431,7 @@ class Doom64ListMenu : ListMenu
 			return;
 		}
 
-		Screen.Dim("00 00 00", 0.5, 0, 0, Screen.GetWidth(), Screen.GetHeight());
+		if (IsOverDark()) Screen.Dim("00 00 00", 0.5, 0, 0, Screen.GetWidth(), Screen.GetHeight());
 
 		double scale = GetScale();
 		int red = Font.FindFontColor("Doom64Red");
@@ -451,6 +457,31 @@ class Doom64ListMenu : ListMenu
 	}
 
 	protected virtual void DrawSetting(int line, double x, double y, double scale, int red)
+	{
+	}
+}
+
+//===========================================================================
+//
+// "Start", on the title screen (Kex engine 140148b90, record 140541480). It
+// is always there: d64_menus.cpp opens it, and nothing closes it.
+//
+//===========================================================================
+
+class Doom64StartMenu : Doom64ListMenu
+{
+	override void Init(Menu parent, ListMenuDescriptor desc)
+	{
+		Super.Init(parent, desc);
+		mAlpha = 0;
+	}
+
+	override bool IsOverDark()
+	{
+		return false;
+	}
+
+	override void GoBack()
 	{
 	}
 }

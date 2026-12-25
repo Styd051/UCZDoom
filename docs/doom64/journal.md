@@ -5019,7 +5019,8 @@ et le titre. Nouveau script Ghidra `DecompAt.java` (hors du dépôt) pour les fo
 | 6.6c | Menus de réglages, réglettes | options |
 | 6.6d | Touches : « Bindings », touches de départ de Kex, « Autorun » | Bindings |
 | 6.7 | Mots de passe : affichage, saisie, mots secrets | reprise d'une partie |
-| 6.8 | Démarrage et titre : avertissements, MAP33, image-titre, crédits | lancement du jeu |
+| 6.8a | Démarrage et titre : avertissements, MAP33, image-titre, « Start », pointeur | lancement du jeu |
+| 6.8b | Crédits | Options, au titre |
 
 Les options modernes d'UZDoom restent accessibles depuis les menus de Doom 64. Les démos de la boucle de titre
 dépendent de l'étape facultative « Démos N64 de Kex » : sans elle, MAP33 et le titre alternent.
@@ -5766,3 +5767,48 @@ codé pour eux. Choix : écriture « UCZDoom » ; son propre logo viendra plus t
 **Pour l'utilisateur** : ses parties ont été copiées dans `Saved Games\UCZDoom`, les originaux restent. Le programme est maintenant `build\uczdoom.exe` ; les anciens `uzdoom.exe`, `.pdb` et `.pk3` de `build` ont été retirés.
 
 **Test de l'utilisateur : validé** (25/12/2026, « je vien de tester et tout fonctionne correctement »). Le dépôt GitHub est renommé aussi : https://github.com/Styd051/UCZDoom (l'ancienne adresse y renvoie).
+
+---
+
+### Étape 6.8 — Le démarrage, l'écran-titre et les crédits (25/12/2026)
+
+**Demande de l'utilisateur** : une vidéo de Kex, du lancement aux crédits (20 min 35), avec la carte-titre et les quatre démos. La vidéo reste hors du dépôt : son bureau et son profil y sont visibles.
+Choix : crédits écrits par nous, avec la présentation de Kex ; nom affiché : Styd051. Étape vérifiée dans les six sources, puis coupée en deux : **6.8a** (démarrage, titre, pointeur) et **6.8b** (crédits).
+
+### Étape 6.8a — Démarrage, titre et pointeur (25/12/2026)
+
+**Avant** : le moteur s'ouvrait sur le logo de Kex, sans avertissement, sans musique, sans carte-titre et sans « Start » ; le pointeur de la souris était celui d'UZDoom.
+
+**Fait** (règle et tableau à six colonnes : notes Kex, « Étape 6.8a ») :
+- Deux avertissements de 150 tics, qu'aucune touche ne passe (`Doom64WarningScreen`, `doom64_startup.zs`).
+- MAP33 comme carte-titre (`d64_title.cpp`), toujours en « I Own Doom! » ; la difficulté du joueur lui est rendue. Elle finit par la fonte, sa musique continue pendant l'effet.
+- « Start », seul sur l'image du titre (`Doom64StartMenu`) : toujours là, Échap n'y fait rien, le menu principal y revient. Musique MUSTITLE.
+- 900 tics sans autre menu : fondu, puis MAP33 de nouveau. Pendant MAP33, une touche ou un bouton mène au titre.
+- Pointeur blanc de Kex (`gfx/cursor.png`) ; caché pendant les avertissements et MAP33.
+- Réglage `d64_titlemap` (0 : pas de MAP33). `cl_nointros 1` et `-nointro` d'UZDoom : le titre tout de suite.
+
+**Trouvé en filmant** :
+- un noir de 0,17 s entre les deux avertissements, et « Start » qui apparaissait d'un coup : les images de `Doom64.kpf` font jusqu'à 4 883 pixels de large et étaient lues au moment de les montrer. Elles sont lues
+  avant, sans que l'horloge compte ce temps ;
+- « TITLE », le nom de MAP33, s'affichait dans le titre de la fenêtre : il n'y a plus que le nom du jeu.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Lancement complet filmé à côté de la vidéo de Kex : mêmes images, mêmes durées (150 et 150 tics, fondu de 26, MAP33 de 1 512 tics, fonte, 900 tics de titre) ; MAP33 montre les mêmes plans et les mêmes combats au
+  même moment.
+- Avertissements, logo et « Start » au même endroit au pixel ; Vulkan, OpenGL et GLES ; 4:3, 16:9 et 21:9 ; cinq langues.
+- Vraies touches, avec notre fenêtre devant : Échap et Entrée pendant les avertissements, rien ; Ctrl pendant MAP33, rien ; Espace, le titre ; Échap sur « Start », rien ; F3, charger, puis retour à « Start » ;
+  console ouverte et fermée. Le clic de souris pendant MAP33 suit le même chemin, mais n'a pas pu être simulé.
+- Attente : MAP33 après 900 tics exactement ; menu ouvert plus de 20 s, le compte repart de zéro ; console ouverte, il continue et la console reste ouverte pendant MAP33.
+- Difficulté du joueur : 2 pendant MAP33, puis la sienne ; juste aussi avec `skill 3` et `map` tapés pendant MAP33, et avec une sauvegarde chargée à ce moment.
+- Son enregistré dans un fichier : silence pendant les avertissements, MUSINTRO jusqu'au bout de la fonte, MUSTITLE au titre.
+- Nouvelle partie depuis « Start », « Main Menu », sortie du défilé, `restart` : retour au titre avec « Start ».
+- `d64_titlemap 0`, `d64_menus 0`, `cl_nointros 1`, `-nointro`, `d64_wipe 0` ; mod avec sa `TITLEMAP`, avec son image de titre, avec son menu principal ; DOOM64RR, avec sa propre MAP33.
+- Doom, Doom II, Heretic, Hexen, Strife, Unseen Evil et CE : démarrage, titre et menu inchangés.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Doom II, Strife, SVE et Unseen Evil identiques au pixel ; Doom, Heretic, Hexen et CE : bruit habituel ;
+  sélecteur et noms des mods OK.
+
+**À tester en jeu par l'utilisateur** : le lancement complet sans rien toucher (avertissements, MAP33, titre, puis 30 s d'attente) ; une touche et un clic pendant MAP33 ; « Start » au clavier, à la souris et à la
+manette ; le pointeur.
+
+**Test de l'utilisateur : validé** (25/12/2026, « tout semble fonctionne correctement jusqu'a présent »).

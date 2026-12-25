@@ -324,7 +324,7 @@ bool D64_LeaveScreen(bool melt, bool dropkeys)
 
 	if (gamestate != DrawnState || gamestate == GS_STARTUP || gamestate == GS_FULLCONSOLE || gamestate == GS_HIDECONSOLE) return false;
 
-	if (!(melt && gamestate == GS_LEVEL && primaryLevel->info != nullptr && primaryLevel->info->d64.ContinueMusicOnExit))
+	if (!(melt && (gamestate == GS_LEVEL || gamestate == GS_TITLELEVEL) && primaryLevel->info != nullptr && primaryLevel->info->d64.ContinueMusicOnExit))
 		S_StopMusic(false);
 
 	// The sounds of the map; the one of the menu goes on.

@@ -1,11 +1,22 @@
 // [UCZDoom] The menus of DOOM 64: titles, places and lines of the Kex engine (records 1405417d0,
 // 1405415c0, 1405413c0, 1405419d0, 140540980, 140540d80, 1405411a0, 1405410f0, 140540510, 140540700,
-// 140540a20, 1405408d0, 140540ee0, 140540b70, 140540e20, 140540830, 140540c20, 140541bb0;
-// docs/doom64/kex/kex-notes.md, "Étape 6.6a" to "Étape 6.7a"). Its texts come from Doom64.kpf. How they look and
+// 140540a20, 1405408d0, 140540ee0, 140540b70, 140540e20, 140540830, 140540c20, 140541bb0, 140541480;
+// docs/doom64/kex/kex-notes.md, "Étape 6.6a" to "Étape 6.8a"). Its texts come from Doom64.kpf. How they look and
 // work is in zscript/ui/menu: doom64_menus.zs, doom64_settings.zs, doom64_bindings.zs and doom64_password.zs.
 // Which one is opened: src/playsim/doom64/d64_menus.cpp.
 //
 // Left out: Bethesda.net, News and Achievements, services of Bethesda.
+
+// Always there on the title screen, and alone: the menu that the others go back to.
+ListMenu "Doom64StartMenu"
+{
+	Class "Doom64StartMenu"
+	Size 320, 240
+	Font "BigFont", "Doom64Red"
+	LineSpacing 20
+	Position 130, 180
+	TextItem "$M_START", "s", "MainMenu"
+}
 
 ListMenu "Doom64MainMenu"
 {

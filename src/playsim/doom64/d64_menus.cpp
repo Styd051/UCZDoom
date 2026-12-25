@@ -14,8 +14,9 @@
 ** The menus are in filter/doom64: menudef.txt and zscript/ui/menu/doom64_menus.zs.
 ** Behaviour of the Kex engine (1401472c0, 14014acd0, 14014ad20, 14013f130;
 ** docs/doom64/kex/kex-notes.md, "Étape 6.6a"):
-** - its main menu is that of the title. In a game, another one has no new game, but
-**   goes back to the main menu or restarts the level;
+** - its main menu is that of the title, opened by "Start", which is always there (140148b90,
+**   "Étape 6.8a"). In a game, another one has no new game, but goes back to the title or
+**   restarts the level;
 ** - the campaign is only asked once the Lost Levels are unlocked, by the cast, or
 **   the "Features" are;
 ** - a level restarts as after a death: from the start, with the first weapons.
@@ -24,6 +25,7 @@
 
 #include "d64_menus.h"
 
+#include "c_console.h"
 #include "c_cvars.h"
 #include "c_dispatch.h"
 #include "d_event.h"
@@ -69,6 +71,31 @@ static bool HasEngineMainMenu()
 		DMenuDescriptor **desc = MenuDescriptors.CheckKey(name);
 		if (desc == nullptr || *desc == nullptr || !(*desc)->IsKindOf(RUNTIME_CLASS(DListMenuDescriptor))) return false;
 		if (!static_cast<DListMenuDescriptor *>(*desc)->mFromEngine) return false;
+	}
+	return true;
+}
+
+//==========================================================================
+//
+// "Start", alone on the title screen.
+//
+//==========================================================================
+
+bool D64_IsStartMenu()
+{
+	return CurrentMenu != nullptr && menuactive != MENU_Off && CurrentMenu->IsKindOf(FName("Doom64StartMenu"));
+}
+
+bool D64_OpenStartMenu()
+{
+	const bool closed = CurrentMenu == nullptr || menuactive == MENU_Off;
+	if (!closed) return D64_IsStartMenu() && CurrentMenu->IntVar("mLeave") == 0;
+
+	if (D64_KexMenus() && HasEngineMainMenu())
+	{
+		if (ConsoleState == c_up) M_StartControlPanel(false);	// closes the console
+		else buttonMap.ResetButtonStates();
+		M_SetMenu("Doom64StartMenu", -1);
 	}
 	return true;
 }

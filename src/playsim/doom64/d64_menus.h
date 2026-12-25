@@ -21,6 +21,10 @@ class FString;
 // True if DOOM 64 shows the menus of the Kex engine, not those of UZDoom.
 bool D64_KexMenus();
 
+// On the title screen: opens "Start" if there is no menu. False if another menu is open.
+bool D64_OpenStartMenu();
+bool D64_IsStartMenu();
+
 // Before a menu is opened: may put that of DOOM 64 in its place. False if there is
 // nothing to open: the name was an order of the menus (quit, restart...), now done.
 bool D64_SpecialMenu(FName &menu);

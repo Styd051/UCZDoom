@@ -75,7 +75,7 @@ void D_Display ();
 void D_PageTicker (void);
 void D_PageDrawer (void);
 void D_AdvanceDemo (void);
-void D_StartTitle (void);
+void D_StartTitle (bool melt = false);	// [UCZDoom] 'melt': with the transition of a map just finished
 
 
 // [RH] Set this to something to draw an icon during the next screen refresh.

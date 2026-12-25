@@ -99,6 +99,7 @@ enum gameaction_t : int
 	ga_mapwarp,
 	ga_quicksave,
 	ga_d64cast,	// [UCZDoom] d64_story.cpp
+	ga_d64titlemap,	// [UCZDoom] d64_title.cpp
 };
 
 extern	gameaction_t	gameaction;

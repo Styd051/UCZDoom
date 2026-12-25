@@ -1709,6 +1709,8 @@ void D_DoomLoop ()
 
 void D_PageTicker (void)
 {
+	if (D64_TickTitle (Page, pagetic))	// [UCZDoom]
+		return;
 	if (--pagetic < 0)
 		D_AdvanceDemo ();
 }
@@ -1959,11 +1961,12 @@ void D_DoAdvanceDemo (void)
 	default:
 	case 0:
 	{
-		const bool samescreen = gamestate == GS_DEMOSCREEN;
+		const bool samescreen = gamestate == GS_DEMOSCREEN || D64_IsTitleMap();	// [UCZDoom]
+		D64_LeaveTitleMap();	// [UCZDoom]
 		gamestate = GS_DEMOSCREEN;
 		pagename = gameinfo.TitlePage;
 		pagetic = (int)(gameinfo.titleTime * TICRATE);
-		if (!playedtitlemusic) S_ChangeMusic (gameinfo.titleMusic.GetChars(), gameinfo.titleOrder, false);
+		if (!playedtitlemusic) S_ChangeMusic (gameinfo.titleMusic.GetChars(), gameinfo.titleOrder, D64_IsTitlePage());	// [UCZDoom] in a loop on the title of DOOM 64
 		playedtitlemusic = true;
 		demosequence = 3;
 		pagecount = 0;
@@ -1986,6 +1989,7 @@ void D_DoAdvanceDemo (void)
 	if (pagename.IsNotEmpty())
 	{
 		Page = TexMan.CheckForTexture(pagename.GetChars(), ETextureType::MiscPatch);
+		D64_PrepareTitle(Page);	// [UCZDoom]
 	}
 }
 
@@ -1995,9 +1999,9 @@ void D_DoAdvanceDemo (void)
 //
 //==========================================================================
 
-void D_StartTitle (void)
+void D_StartTitle (bool melt)
 {
-	const bool black = D64_LeaveScreen(gamestate == GS_LEVEL, true);	// [UCZDoom] DOOM 64 transition
+	const bool black = D64_LeaveScreen(melt || gamestate == GS_LEVEL, true);	// [UCZDoom] DOOM 64 transition
 	playedtitlemusic = false;
 	gameaction = ga_nothing;
 	demosequence = -1;
@@ -3252,7 +3256,7 @@ static bool System_CaptureModeInGame()
 	case 0:
 		return gamestate == GS_LEVEL;
 	case 1:
-		return gamestate == GS_LEVEL || gamestate == GS_CUTSCENE;
+		return gamestate == GS_LEVEL || gamestate == GS_CUTSCENE || D64_IsTitleMap() || (gamestate == GS_INTRO && (gameinfo.flags & GI_DOOM64));	// [UCZDoom] no pointer
 	case 2:
 		return true;
 	}
@@ -4156,9 +4160,10 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 						else
 						{
 							I_SetFrameTime();
+							// [UCZDoom] DOOM 64 shows its title map before its title screen.
 							if (!StartCutscene(gameinfo.IntroScene, SJ_BLOCKUI, [=](bool) {
-								gameaction = ga_titleloop;
-								})) D_StartTitle();
+								if (!D64_AskTitleMap()) gameaction = ga_titleloop;
+								}) && !D64_AskTitleMap()) D_StartTitle();
 						}
 					}
 				}
@@ -4238,7 +4243,7 @@ static int D_DoomMain_Internal (void)
 		D64_ScreenBlocksMenu,	// [UCZDoom] Escape opens no menu over the statistics of DOOM 64
 		RemapUserTranslation,
 		System_DisableAnisotropicFiltering,
-		D64_ConsoleKey	// [UCZDoom]
+		[](const event_t *ev) { return D64_ConsoleKey(ev) || D64_TitleKey(ev); }	// [UCZDoom]
 	};
 
 	std::set_new_handler(NewFailure);
@@ -4655,7 +4660,7 @@ void I_UpdateWindowTitle()
 	switch (I_FriendlyWindowTitle)
 	{
 	case 1:
-		if (level.LevelName.IsNotEmpty())
+		if (level.LevelName.IsNotEmpty() && !D64_IsTitleShown())	// [UCZDoom] no map name on the title of DOOM 64
 		{
 			titlestr.Format("%s - %s", level.LevelName.GetChars(), GameStartupInfo.Name.GetChars());
 			break;

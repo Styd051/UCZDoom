@@ -13,8 +13,9 @@ gameinfo
 {
 	titlepage = "gfx/Doom64_HiRes.png"	// that of the Kex engine, in Doom64.kpf
 	creditpage = "IDCRED1"
-	titlemusic = ""
-	titletime = 11
+	titlemusic = "MUSTITLE"	// Kex music 23 (14013d150)
+	titletime = 30
+	intro { function = "Doom64WarningScreen.Show" }	// then the map 33 and the title (d64_title.cpp)
 	advisorytime = 0
 	pagetime = 5
 	chatsound = "misc/chat"
@@ -74,7 +75,7 @@ gameinfo
 	playerclasses = "Doom64Player"
 	pausesign = "M_PAUSE"
 	gibfactor = 1
-	cursorpic = "doomcurs"
+	cursorpic = "gfx/cursor.png"	// that of the Kex engine, in Doom64.kpf
 	textscreenx = 10
 	textscreeny = 10
 	defaultendsequence = "Inter_Titlescreen"	// after the last text (d64_story.cpp)

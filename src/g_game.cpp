@@ -86,6 +86,7 @@
 #include "d64_keys.h"
 #include "d64_menus.h"
 #include "d64_password.h"
+#include "d64_title.h"
 #include "d64_wipe.h"
 #include "d64_random.h"
 #include "d64_statscreen.h"
@@ -1369,6 +1370,9 @@ void G_Ticker ()
 			gameaction = ga_nothing;
 			D64_ShowCast();
 			break;
+		case ga_d64titlemap:	// [UCZDoom]
+			D64_ShowTitleMap();
+			break;
 		case ga_intro:
 			gamestate = GS_INTRO;
 			gameaction = ga_nothing;
@@ -2231,6 +2235,7 @@ void G_DoLoadGame ()
 
 
 	D64_LeaveScreen(died);	// [UCZDoom] DOOM 64 transition: the melt after a death, else the fade
+	D64_LeaveTitleMap();	// [UCZDoom]
 
 	// Read intermission data for hubs
 	G_SerializeHub(arc);
