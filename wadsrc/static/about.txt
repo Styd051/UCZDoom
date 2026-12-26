@@ -20,6 +20,8 @@ UCZDoom is based on UZDoom (https://zdoom.org/), a continuation of ZDoom and GZD
 - The countless modders, mappers, and artists in the DOOM community who continue to create amazing content.
 - All the contributors who have submitted code, reported bugs, translated, and helped improve the project over the years.
 
+The UCZDoom logo was made by Styd051. The letters DOOM in it are those of the original DOOM logo, which belongs to id Software.
+
 The UZDoom Icon, used by UCZDoom for now, was designed by Carlos "Cardboard Marty" Sanchez, copyrighted to the UZDoom team, licensed under Creative Commons BY-SA 4.0
 
 # Licensing

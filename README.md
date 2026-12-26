@@ -23,6 +23,8 @@ UCZDoom would not be possible without the work of many people. We extend our imm
 * The countless modders, mappers, and artists in the DOOM community who continue to create amazing content.
 * All the contributors who have submitted code, reported bugs, and helped improve the project over the years.
 
+The **UCZDoom logo** was made by **Styd051**. The letters DOOM in it are those of the original DOOM logo, which belongs to id Software.
+
 The **UZDoom Icon**, used by UCZDoom for now, was designed by **Carlos "Cardboard Marty" Sanchez**, copyrighted to the UZDoom Team, and licensed under **Creative Commons BY-SA 4.0**.
 
 See the [CONTRIBUTORS](CONTRIBUTORS) file for a full list of code contributors, and [docs/doom64/legal](docs/doom64/legal/provenance.md) for where each part of the DOOM 64 support comes from.

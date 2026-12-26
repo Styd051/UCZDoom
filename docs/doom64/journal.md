@@ -5812,3 +5812,36 @@ Choix : crédits écrits par nous, avec la présentation de Kex ; nom affiché :
 manette ; le pointeur.
 
 **Test de l'utilisateur : validé** (25/12/2026, « tout semble fonctionne correctement jusqu'a présent »).
+
+---
+
+### Le logo UCZDoom dans la bannière du sélecteur (26/12/2026)
+
+**Demande de l'utilisateur** : mettre son logo dans la bannière du sélecteur, à la place du texte provisoire du renommage. Il en a dessiné deux, d'environ 5 700 pixels de large ; la bannière en fait 500 × 200.
+L'icône viendra plus tard. **Choix** : garder les quatre lettres « DOOM » du logo officiel de Doom, en sachant que Bethesda peut demander le retrait de l'image.
+
+**Fait** :
+- Logo complet reconstitué : dans le fichier avec « Ultimate Console ZDoom », le « U » était coupé de 144 pixels à gauche ; l'autre fichier l'avait en entier. Les autres lettres sont identiques dans les deux.
+  Enregistré à côté des originaux (`logoUCZDOOM2-complet.png`), hors du dépôt ; les originaux ne sont pas touchés.
+- `banner-dark.png` et `banner-light.png` : ce logo réduit à 480 × 154, centré dans 500 × 200, fond transparent, la même image pour les deux thèmes. La hauteur de l'image fixe celle du bandeau, et un bandeau de plus de
+  29 % de la fenêtre est caché : il faut donc garder cette taille.
+- « À propos » et `README.md` : une phrase sur le logo et ses quatre lettres.
+
+**Tests** : compilation et `modcheck` OK ; sélecteur en thème sombre, clair et contrasté, fenêtre de 552 × 772 et de 1100 × 900 : logo entier et centré. Dans la plus petite fenêtre (550 × 485), le bandeau est caché, comme
+avant.
+
+**Défaut trouvé pendant ces tests** : le sélecteur d'UZDoom agrandit ses images en répétant des pixels (`BitmapCanvas::drawTile`). Quand Windows affiche à 125 %, comme chez l'utilisateur, un pixel sur quatre était
+doublé : bords du logo en escalier. La bannière d'UZDoom a le même défaut.
+
+**Correction, à la demande de l'utilisateur** : `BitmapCanvas::drawTileResized` (`libraries/ZWidget/src/core/canvas.cpp`). Quand une image n'est pas dessinée à sa taille, chaque point de l'écran reçoit la moyenne de la
+surface qu'il recouvre, couleurs pesées par leur transparence. À 100 %, le dessin d'avant sert toujours. Cela vaut pour toutes les images du sélecteur, y compris la bannière d'un mod ; rien ne change dans les jeux.
+
+**Tests de la correction** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Sélecteur à 125 %, thèmes sombre, clair et contrasté, fenêtres de 552, 601 et 1100 de large : bannière égale au même calcul fait à part, à une nuance près sur 255. À 100 %, pas d'essai possible sur cet écran.
+- MAP01 et MAP02 (900 tics), Doom II, Heretic, Strife et Unseen Evil : MAP01, MAP02, Strife et Unseen Evil identiques au pixel, Doom II et Heretic au bruit habituel près.
+
+**Constat à part** : un sélecteur sur cinq lancés ensemble s'est arrêté au démarrage, comme les 15, 22 et 24 décembre (`0xc0000409`) ; six autres lancements OK. La trace gardée par Windows montre l'endroit : la préparation des
+données propres à un fil d'exécution (`__dyn_tls_init`), avant tout dessin. Sans rapport avec ce changement ; pas corrigé.
+
+**Accord de l'utilisateur** (26/12/2026) : commit et envoi demandés après avoir vu le résultat.

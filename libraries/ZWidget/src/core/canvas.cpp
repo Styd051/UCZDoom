@@ -528,6 +528,7 @@ public:
 
 	void fillTile(float x, float y, float width, float height, Colorf color) override;
 	void drawTile(CanvasTexture* texture, float x, float y, float width, float height, float u, float v, float uvwidth, float uvheight, Colorf color) override;
+	void drawTileResized(const BitmapTexture* texture, int left, int top, int right, int bottom, float u, float v, float uvwidth, float uvheight, const Colorf& color); // [UCZDoom]
 	void drawGlyph(CanvasTexture* texture, float x, float y, float width, float height, float u, float v, float uvwidth, float uvheight, Colorf color) override;
 	void drawLineAntialiased(float x0, float y0, float x1, float y1, Colorf color) override;
 	void plot(float x, float y, float alpha, const Colorf& color);
@@ -781,12 +782,97 @@ void BitmapCanvas::fillTile(float left, float top, float width, float height, Co
 	}
 }
 
+// [UCZDoom] Draws an image at another size than its own: each pixel of the screen gets the average of the part
+// of the image that it covers. The colors are weighted by their alpha, so that the edges do not turn dark.
+void BitmapCanvas::drawTileResized(const BitmapTexture* texture, int left, int top, int right, int bottom, float u, float v, float uvwidth, float uvheight, const Colorf& color)
+{
+	int x0 = std::max(left, getClipMinX());
+	int y0 = std::max(top, getClipMinY());
+	int x1 = std::min(right, getClipMaxX());
+	int y1 = std::min(bottom, getClipMaxY());
+	if (x1 <= x0 || y1 <= y0)
+		return;
+
+	struct Span
+	{
+		float begin, end;	// the part covered, in pixels of the image
+		int first, last;	// the pixels it touches
+
+		Span(float start, float size, int limit) : begin(start), end(start + size)
+		{
+			first = clamp((int)std::floor(begin), 0, limit - 1);
+			last = clamp((int)std::ceil(end) - 1, first, limit - 1);
+		}
+
+		float weight(int i) const { return std::max(std::min(end, i + 1.0f) - std::max(begin, (float)i), 0.0f); }
+	};
+
+	float uscale = uvwidth / (right - left);
+	float vscale = uvheight / (bottom - top);
+
+	std::vector<Span> columns;
+	columns.reserve(x1 - x0);
+	for (int x = x0; x < x1; x++)
+		columns.emplace_back(u + uscale * (x - left), uscale, texture->Width);
+
+	for (int y = y0; y < y1; y++)
+	{
+		Span row(v + vscale * (y - top), vscale, texture->Height);
+		uint32_t* dline = pixels.data() + y * (size_t)width;
+
+		for (int x = x0; x < x1; x++)
+		{
+			const Span& column = columns[x - x0];
+
+			float total = 0.0f, alpha = 0.0f, red = 0.0f, green = 0.0f, blue = 0.0f;
+			for (int sy = row.first; sy <= row.last; sy++)
+			{
+				const uint32_t* sline = texture->Data.data() + sy * (size_t)texture->Width;
+				float rowweight = row.weight(sy);
+				for (int sx = column.first; sx <= column.last; sx++)
+				{
+					uint32_t spixel = sline[sx];
+					float weight = rowweight * column.weight(sx);
+					float salpha = weight * (spixel >> 24) * (1.0f / 255.0f);
+					total += weight;
+					alpha += salpha;
+					red += salpha * ((spixel >> 16) & 0xff);
+					green += salpha * ((spixel >> 8) & 0xff);
+					blue += salpha * (spixel & 0xff);
+				}
+			}
+			if (total <= 0.0f || alpha <= 0.0f)
+				continue;
+
+			float scale = color.a / total;
+			float inv = 1.0f - alpha * scale;
+			uint32_t dpixel = dline[x];
+			uint32_t a = (uint32_t)clamp(alpha * scale * 255.0f + (dpixel >> 24) * inv + 0.5f, 0.0f, 255.0f);
+			uint32_t r = (uint32_t)clamp(red * scale * color.r + ((dpixel >> 16) & 0xff) * inv + 0.5f, 0.0f, 255.0f);
+			uint32_t g = (uint32_t)clamp(green * scale * color.g + ((dpixel >> 8) & 0xff) * inv + 0.5f, 0.0f, 255.0f);
+			uint32_t b = (uint32_t)clamp(blue * scale * color.b + (dpixel & 0xff) * inv + 0.5f, 0.0f, 255.0f);
+			dline[x] = (a << 24) | (r << 16) | (g << 8) | b;
+		}
+	}
+}
+
 void BitmapCanvas::drawTile(CanvasTexture* tex, float left, float top, float width, float height, float u, float v, float uvwidth, float uvheight, Colorf color)
 {
 	if (width <= 0.0f || height <= 0.0f || color.a <= 0.0f)
 		return;
 
 	auto texture = static_cast<BitmapTexture*>(tex);
+
+	// [UCZDoom] An image that is not drawn at its own size is smoothed. UZDoom repeats or skips pixels, which
+	// shows in the banner as soon as Windows scales its display.
+	int resizedLeft = (int)std::floor(left), resizedRight = (int)std::floor(left + width);
+	int resizedTop = (int)std::floor(top), resizedBottom = (int)std::floor(top + height);
+	if ((float)(resizedRight - resizedLeft) != uvwidth || (float)(resizedBottom - resizedTop) != uvheight)
+	{
+		drawTileResized(texture, resizedLeft, resizedTop, resizedRight, resizedBottom, u, v, uvwidth, uvheight, color);
+		return;
+	}
+
 	int swidth = texture->Width;
 	const uint32_t* src = texture->Data.data();
 
