@@ -87,7 +87,9 @@ CUSTOM_CVARD(Float, vid_saturation, 1.f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG, "adju
 #define BW_GAP 0.2f
 #endif
 
-CVAR(Float, vid_i_blackpoint, 1.f, CVAR_VIRTUAL | CVAR_NOINITCALL | CVAR_SYSTEM_ONLY);
+// [UCZDoom] The black point starts at 0, not 1: the white point keeps away from it, so that the picture
+// was 1.09 times brighter when the callback of vid_whitepoint came first. That order depends on the names of all cvars.
+CVAR(Float, vid_i_blackpoint, 0.f, CVAR_VIRTUAL | CVAR_NOINITCALL | CVAR_SYSTEM_ONLY);
 CVAR(Float, vid_i_whitepoint, 1.f, CVAR_VIRTUAL | CVAR_NOINITCALL | CVAR_SYSTEM_ONLY);
 
 CUSTOM_CVARD(Float, vid_blackpoint, 0.f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG, "adjusts what the engine outputs as black")
