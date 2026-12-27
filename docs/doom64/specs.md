@@ -893,6 +893,9 @@ feu 17).
 - Volumes : musique 0,5 et sons 0,85 au départ ; musique × 0,5 × 1,1, sons × 0,5 × 0,85 × distance × volume du
   son [Kex]. RE et EX : 80 sur 100. UCZDoom : `d64_musicvolume` et `d64_soundvolume`, à part de ceux des autres
   jeux ; le 0,5 commun est le volume général d'UZDoom, dont c'est la valeur de départ (étape 7.2).
+- Place : `128 − 160 × sinus` sur 128 (RE et EX : 96), puissance constante ; son qui part au-delà de 1 700
+  unités : pas joué ; six départs du même son par tic, 32 en tout ; un son n'en coupe pas un autre du même objet,
+  sauf un projectile qui explose [Kex]. UCZDoom : `d64_soundplace` (étape 7.3).
 
 ## 16. Pièges pour UZDoom
 

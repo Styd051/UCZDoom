@@ -640,6 +640,7 @@ OpenALSoundRenderer::OpenALSoundRenderer()
 	ALC.SOFT_HRTF = !!alcIsExtensionPresent(Device, "ALC_SOFT_HRTF");
 	ALC.SOFT_pause_device = !!alcIsExtensionPresent(Device, "ALC_SOFT_pause_device");
 	ALC.SOFT_output_limiter = !!alcIsExtensionPresent(Device, "ALC_SOFT_output_limiter");
+	ALC.SOFT_output_mode = !!alcIsExtensionPresent(Device, "ALC_SOFT_output_mode");
 
 	const ALCchar *current = NULL;
 	if(alcIsExtensionPresent(Device, "ALC_ENUMERATE_ALL_EXT"))
@@ -765,6 +766,22 @@ OpenALSoundRenderer::OpenALSoundRenderer()
 		Device = NULL;
 		return;
 	}
+
+	// [UCZDoom] Two plain speakers cannot tell front from back, headphones and more speakers can. For them, OpenAL Soft
+	// also makes the angles of the front half as wide again.
+	ALCint outputmode = ALC_STEREO_BASIC_SOFT;
+	if(ALC.SOFT_output_mode)
+		alcGetIntegerv(Device, ALC_OUTPUT_MODE_SOFT, 1, &outputmode);
+	else if(ALC.SOFT_HRTF)
+	{
+		ALCint hrtf = ALC_FALSE;
+		alcGetIntegerv(Device, ALC_HRTF_SOFT, 1, &hrtf);
+		if(hrtf)
+			outputmode = ALC_STEREO_HRTF_SOFT;
+	}
+	getALCError(Device);
+	WideFront = outputmode == ALC_STEREO_BASIC_SOFT || outputmode == ALC_STEREO_SOFT;
+	HasBack = outputmode == ALC_STEREO_HRTF_SOFT || (outputmode >= ALC_QUAD_SOFT && outputmode <= ALC_SURROUND_7_1_SOFT);
 
 	ALCint numMono=0, numStereo=0;
 	alcGetIntegerv(Device, ALC_MONO_SOURCES, 1, &numMono);
@@ -1379,6 +1396,44 @@ FISoundChannel *OpenALSoundRenderer::StartSound(SoundHandle sfx, float vol, floa
 	return chan;
 }
 
+//==========================================================================
+//
+// [UCZDoom] PlaceSource
+//
+// Plays a source with a gain and a pan of constant power: sqrt((1 - pan) / 2)
+// on the left, sqrt((1 + pan) / 2) on the right. OpenAL knows directions only.
+// On two speakers, OpenAL Soft gives a source with the side s (-1: right, 1:
+// left) and the front c the levels .5 + .5 s + .0957 c and .5 - .5 s + .0957 c.
+// This finds the direction with the right ratio, then corrects the level. A
+// sound in the middle keeps the level which UZDoom gives it.
+//
+//==========================================================================
+
+void OpenALSoundRenderer::PlaceSource(ALuint source, float gain, float pan, bool behind)
+{
+	const float left = sqrtf((1.f - pan) * .5f), right = sqrtf((1.f + pan) * .5f);
+	const float k = 2 * .0956621f, t = (left - right) / (left + right);
+	const float c = (sqrtf(max(1.f - t*t + t*t*k*k, 0.f)) - t*t*k) / (1.f + t*t*k*k);
+	const float s = t * (1.f + k*c);
+	const float angle = atan2f(s, c) / (WideFront ? 1.5f : 1.f);
+	gain *= (left + right) / (1.f + k*c) * ((1.f + k) / 1.4142136f);
+
+	// As for the manual rolloff above: at the distance 1, the reference distance is the gain.
+	if(AL.EXT_source_distance_model)
+		alSourcei(source, AL_DISTANCE_MODEL, AL_INVERSE_DISTANCE);
+	alSourcef(source, AL_REFERENCE_DISTANCE, max(gain, .0004f));
+	alSourcef(source, AL_MAX_DISTANCE, std::numeric_limits<float>::max());
+	alSourcef(source, AL_ROLLOFF_FACTOR, 1.f);
+	alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
+	alSource3f(source, AL_POSITION, -sinf(angle), 0.f, behind && HasBack ? cosf(angle) : -cosf(angle));
+	alSource3f(source, AL_VELOCITY, 0.f, 0.f, 0.f);
+}
+
+static bool IsBehind(const SoundListener *listener, const FVector3 &pos)
+{
+	return (pos.X - listener->position.X) * cosf(listener->angle) + (pos.Z - listener->position.Z) * sinf(listener->angle) < 0;
+}
+
 FISoundChannel *OpenALSoundRenderer::StartSound3D(SoundHandle sfx, SoundListener *listener, float vol,
 	FRolloffInfo *rolloff, float distscale, float pitch, int priority, const FVector3 &pos, const FVector3 &vel,
 	int channum, int chanflags, FISoundChannel *reuse_chan, float startTime)
@@ -1465,10 +1520,17 @@ FISoundChannel *OpenALSoundRenderer::StartSound3D(SoundHandle sfx, SoundListener
 		alSource3f(source, AL_POSITION, pos[0], pos[1], -pos[2]);
 	}
 	alSource3f(source, AL_VELOCITY, vel[0], vel[1], -vel[2]);
+	if(listener->Place)	// [UCZDoom]
+	{
+		float gain = 0, pan = 0;
+		listener->Place(*listener, pos, *rolloff, distscale, gain, pan);
+		PlaceSource(source, max(gain, 0.f), pan, IsBehind(listener, pos));
+		manualRolloff = true;
+	}
 	alSource3f(source, AL_DIRECTION, 0.f, 0.f, 0.f);
 	alSourcef(source, AL_DOPPLER_FACTOR, 0.f);
 	if(AL.EXT_SOURCE_RADIUS)
-		alSourcef(source, AL_SOURCE_RADIUS, (chanflags&SNDF_AREA) ? AREA_SOUND_RADIUS : 0.f);
+		alSourcef(source, AL_SOURCE_RADIUS, (chanflags&SNDF_AREA) && !listener->Place ? AREA_SOUND_RADIUS : 0.f);
 
 	alSourcei(source, AL_LOOPING, (chanflags&SNDF_LOOP) ? AL_TRUE : AL_FALSE);
 
@@ -1716,6 +1778,16 @@ void OpenALSoundRenderer::UpdateSoundParams3D(SoundListener *listener, FISoundCh
 
 	alDeferUpdatesSOFT();
 	ALuint source = GET_PTRID(chan->SysChannel);
+
+	if(listener->Place)	// [UCZDoom]
+	{
+		float gain = 0, pan = 0;
+		listener->Place(*listener, pos, chan->Rolloff, chan->DistanceScale, gain, pan);
+		if(gain >= 0)
+			PlaceSource(source, gain, pan, IsBehind(listener, pos));
+		getALError();
+		return;
+	}
 
 	if(dist_sqr < (0.0004f*0.0004f))
 	{

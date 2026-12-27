@@ -31,6 +31,7 @@
 #include "g_levellocals.h"
 #include "d64_copies.h"
 #include "d64_defs.h"
+#include "d64_sound.h"
 #include "d64_switches.h"
 #include "d64_textures.h"
 
@@ -168,7 +169,16 @@ bool D64_ChangeSwitchTexture(side_t *side, int useAgain)
 	// Exits have their own switch sound.
 	const int number = line->args[0] & D64_SPECIAL_NUMBER;
 	const char *sound = number == 52 || number == 124 ? D64_SND_EXITSWITCH : D64_SND_SWITCH;
-	S_Sound(line->frontsector, CHAN_AUTO, 0, S_FindSound(sound), 1, ATTN_NORM);
+	if (D64_PlacesSounds())
+	{
+		// Like the first DOOM, the Kex engine takes the place of the first button of its list (14017a910), which is
+		// set after the sound: a switch is heard from no place, unless another one is about to come back.
+		auto iterator = Level->GetThinkerIterator<DDoom64Button>();
+		DDoom64Button *first = iterator.Next();
+		if (first != nullptr) S_Sound(first->m_Side->linedef->frontsector, CHAN_AUTO, 0, S_FindSound(sound), 1, ATTN_NORM);
+		else S_Sound(CHAN_AUTO, CHANF_NONE, S_FindSound(sound), 1, ATTN_NONE);
+	}
+	else S_Sound(line->frontsector, CHAN_AUTO, 0, S_FindSound(sound), 1, ATTN_NORM);
 
 	// A repeatable switch comes back, except when the special cleared itself
 	// (doors that stay open). One button at a time per switch.

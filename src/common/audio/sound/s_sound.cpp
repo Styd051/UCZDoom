@@ -487,9 +487,13 @@ FSoundChan *SoundEngine::StartSound(int type, const void *source,
 		chanflags |= CHANF_EVICTED;
 	}
 
+	// [UCZDoom]
+	const int start = CheckStart(sfx, pos, rolloff, type, attenuation, chanflags);
+	if (start == START_Refused) chanflags |= CHANF_EVICTED;
+
 	// If the sound is unpositioned or comes from the listener, it is
 	// never limited.
-	if (type == SOURCE_None || source == listener.ListenerObject)
+	if (type == SOURCE_None || source == listener.ListenerObject || start != START_Default)
 	{
 		near_limit = 0;
 	}
@@ -546,7 +550,7 @@ FSoundChan *SoundEngine::StartSound(int type, const void *source,
 					? (chan->Point[0] == pt->X && chan->Point[2] == pt->Z && chan->Point[1] == pt->Y)
 					: (chan->Source == source);
 
-				if (foundit)
+				if (foundit && (start != START_Together || (chan->ChanFlags & CHANF_LOOP)))
 				{
 					StopChannel(chan);
 				}

@@ -73,6 +73,7 @@
 #include "thingdef.h"
 #include "d64_mobj.h"
 #include "d64_random.h"
+#include "d64_sound.h"
 
 // MACROS ------------------------------------------------------------------
 
@@ -2048,6 +2049,7 @@ void P_ExplodeMissile (AActor *mo, line_t *line, AActor *target, bool onsky, FNa
 	// play the sound before changing the state, so that AActor::OnDestroy can call S_RelinkSounds on it and the death state can override it.
 	if (mo->DeathSound.isvalid())
 	{
+		if (D64_PlacesSounds()) S_StopSound (mo, CHAN_VOICE);	// [UCZDoom] the one sound which the Kex engine cuts (140162bb0)
 		S_Sound (mo, CHAN_VOICE, 0, mo->DeathSound, 1,
 			(mo->flags3 & MF3_FULLVOLDEATH) ? ATTN_NONE : ATTN_NORM);
 	}

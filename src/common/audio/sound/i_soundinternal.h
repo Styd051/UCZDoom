@@ -124,6 +124,8 @@ struct ReverbContainer
 	bool SoftwareWater;
 };
 
+struct FRolloffInfo;
+
 struct SoundListener
 {
 	FVector3 position;
@@ -133,6 +135,9 @@ struct SoundListener
 	bool valid;
 	ReverbContainer *Environment;
 	void* ListenerObject;
+	// [UCZDoom] A game can place its sounds in its own way instead of UZDoom's three dimensions: their gain (0 to 1, or
+	// negative to leave a sound as it is) and their pan, from -1 (left) to 1 (right), without a change of their power.
+	void (*Place)(const SoundListener &listener, const FVector3 &pos, const FRolloffInfo &rolloff, float distscale, float &gain, float &pan) = nullptr;
 };
 
 // Default rolloff information.

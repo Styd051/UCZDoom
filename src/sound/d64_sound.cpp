@@ -26,13 +26,23 @@
 ** (snd_musicvolume and snd_volume of its default.cfg). DOOM 64 has these two
 ** settings for itself, so that they leave those of the other games alone.
 **
+** Place: d64_soundplace gives the sounds the distance, the left and the right
+** of the Kex engine, and its limits. No sound cuts another of the same thing
+** there; UZDoom keeps one per channel, and two of the same sound near a place.
+**
 */
+
+#include <algorithm>
+#include <math.h>
 
 #include "d64_sound.h"
 #include "c_cvars.h"
+#include "c_dispatch.h"
+#include "doomstat.h"
 #include "filesystem.h"
 #include "gi.h"
 #include "i_sound.h"
+#include "printf.h"
 #include "s_soundinternal.h"
 
 EXTERN_CVAR(Float, snd_sfxvolume)
@@ -68,6 +78,81 @@ void D64_SetVolumes()
 {
 	if (gameinfo.flags & GI_DOOM64) I_SetGameVolumes(&d64_soundvolume, &d64_musicvolume);
 	else I_SetGameVolumes(nullptr, nullptr);
+}
+
+//==========================================================================
+//
+// D64_PlaceSound
+//
+// S_AdjustSoundParams of the Kex engine (140195480): the distance is flat, the
+// longer side plus half of the shorter one, in whole units. The pan is 160 / 128
+// of the sine of the angle: a sound is on one side only from 53 degrees on.
+// Nothing tells front from back. FMOD keeps the power of a sound while its pan
+// changes (measured in videos), which is what SoundListener::Place asks for.
+//
+// A sound too far away does not start, and one which gets too far away keeps
+// its last volume.
+//
+//==========================================================================
+
+// The place and the limits of the Kex engine, or those of UZDoom.
+CVAR(Bool, d64_soundplace, true, CVAR_ARCHIVE)
+
+bool D64_PlacesSounds()
+{
+	return d64_soundplace && (gameinfo.flags & GI_DOOM64);
+}
+
+void D64_PlaceSound(const SoundListener &listener, const FVector3 &pos, const FRolloffInfo &rolloff, float distscale, float &gain, float &pan)
+{
+	const float dx = pos.X - listener.position.X, dy = pos.Z - listener.position.Z;
+	const float ax = fabsf(dx), ay = fabsf(dy);
+
+	gain = soundEngine->GetRolloff(&rolloff, floorf(ax + ay - std::min(ax, ay) * .5f) * distscale);
+	if (gain <= 0) gain = -1;
+
+	pan = 0;
+	if (dx != 0 || dy != 0)
+	{
+		const float sine = (dy * cosf(listener.angle) - dx * sinf(listener.angle)) / sqrtf(dx * dx + dy * dy);
+		pan = std::clamp(sine * (-160.f / 128.f), -1.f, 1.f);
+	}
+}
+
+//==========================================================================
+//
+// D64_CountSound
+//
+// Limits of the Kex engine (S_StartSound 140194a50): the same sound starts six
+// times a tic at most and takes half of its 64 channels at most. UZDoom has more
+// channels in all, set by the player (snd_channels).
+//
+//==========================================================================
+
+bool D64_CountSound(int lump, unsigned playing)
+{
+	static constexpr unsigned TIC_SOUNDS = 6, SAME_SOUNDS = 32;
+	static TArray<int> started;
+	static int tic = -1;
+
+	if (tic != gametic)
+	{
+		tic = gametic;
+		started.Clear();
+	}
+	unsigned now = 0;
+	for (int other : started) if (other == lump) now++;
+	if (now >= TIC_SOUNDS || playing >= SAME_SOUNDS) return false;
+	started.Push(lump);
+	return true;
+}
+
+bool D64DebugSounds;
+
+CCMD(d64_debugsounds)
+{
+	D64DebugSounds = !D64DebugSounds;
+	Printf("d64_debugsounds %s\n", D64DebugSounds ? "on" : "off");
 }
 
 static constexpr int D64_SOUND_MINDIST = 200;

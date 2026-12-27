@@ -6057,3 +6057,36 @@ bruit habituel ; Hexen : classe tirée au hasard.
 **Test de l'utilisateur** (27/12/2026), à l'oreille : « Test OK ».
 
 **Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.2 terminée.** Prochaine étape : 7.3 (place des sons).
+
+### Étape 7.3 — Place des sons (27/12/2026)
+
+**Demande de l'utilisateur** : « lance la 7.3 », avec deux observations justes : le son du projectile de l'Arachnotron et les sons de la mort du Cyberdémon (cri et explosions) ne jouaient pas en entier ; peut-être aussi d'autres
+monstres et les armes.
+
+**Causes, chez nous** : deux règles d'UZDoom, absentes de Kex. Un monstre n'avait qu'une voix (un nouveau cri arrêtait le précédent), et le même son n'était joué que deux fois au plus dans un rayon de 256 unités. L'Arachnotron ne
+faisait entendre que quatre tirs sur dix, et des six explosions du Cyberdémon, deux au plus à la fois.
+
+**Trois corrections de l'analyse** : Kex laisse partir six fois le même son par tic, pas cinq ; un son sans origine n'est jamais recalculé ; le son d'un interrupteur n'a en général pas d'origine (au milieu, à plein volume).
+
+**Fait** :
+- `d64_soundplace` (1 : Kex ; 0 : UZDoom) : distance à plat, gauche et droite de Kex, un seul côté dès 53°, puissance constante ; un son trop loin ne part pas ; six départs par tic et 32 en même temps pour un même son.
+- Un son n'en coupe plus un autre du même objet. Seule exception, comme Kex : un projectile qui explose arrête son bruit de départ. Prouvé dans une vidéo de l'utilisateur : une roquette tirée contre un mur proche s'entend 0,2 s,
+  puis plus du tout.
+- Interrupteurs comme Kex. Portes, sols et plateformes : déjà au centre de leur secteur chez nous.
+- Deux portes ajoutées au moteur sonore commun (`SoundListener::Place`, `SoundEngine::CheckStart`), fermées pour les autres jeux. `d64_debugsounds` montre chaque son qui part, est refusé ou arrêté.
+
+**Corrigé pendant les tests** : les places intermédiaires étaient trop écartées. OpenAL Soft élargit de moitié l'avant quand il n'y a que deux haut-parleurs ; c'est maintenant compensé.
+
+**Tests** :
+- 36 sons à des distances, angles et hauteurs tirés au hasard, enregistrés et comparés à un second calcul de la règle de Kex : 0 à 1,5 % d'écart, 3,3 % sur un son presque inaudible.
+- Mort du Cyberdémon : le cri et les six explosions partent tous et jouent en entier (jusqu'à cinq explosions ensemble). Arachnotron : dix tirs sur dix, et tous les impacts.
+- Combat contre huit monstres et deux boss (182 sons, 14 ensemble au plus), cartes MAP05, MAP10 et MAP12, DOOM64RR : les seuls sons arrêtés sont les départs de projectiles qui explosent. Toutes les armes du joueur : rien de coupé.
+- Interrupteurs et portes de MAP01, son en boucle avec sauvegarde, chargement et changement de carte, réglage changé en jeu, mode casque (un son derrière reste derrière).
+- Doom II, et `d64_soundplace 0` : exactement les directions d'UZDoom (0,596 devant, 0,404 derrière).
+- Compilation sans avertissement, `modcheck` OK, sélecteur et noms des mods OK, aucune nouvelle trace de plantage.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Strife, SVE et Unseen Evil identiques au pixel à la 7.2 ; Doom, Doom II, Heretic, Hexen et CE : bruit habituel.
+
+**Test de l'utilisateur** (27/12/2026), à l'oreille : « tout me semble fonctionner à présent », aucune autre coupure de son rencontrée pour l'instant.
+
+**Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.3 terminée.** Prochaine étape : 7.4 (réverbération).

@@ -243,6 +243,10 @@ private:
 	virtual TArray<uint8_t> ReadSound(int lumpnum) = 0;
 
 protected:
+	// [UCZDoom] A game can have its own limits instead of CheckSoundLimit: a sound does not start, or it does and
+	// leaves the other sounds of its source alone (except those which loop).
+	enum { START_Default, START_Refused, START_Together };
+	virtual int CheckStart(const sfxinfo_t* sfx, const FVector3& pos, const FRolloffInfo* rolloff, int sourcetype, float attenuation, int chanflags) { return START_Default; }
 	virtual bool CheckSoundLimit(sfxinfo_t* sfx, const FVector3& pos, int near_limit, float limit_range, int sourcetype, const void* actor, int channel, float attenuation);
 	virtual FSoundID ResolveSound(const void *ent, int srctype, FSoundID soundid, float &attenuation);
 

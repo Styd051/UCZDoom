@@ -318,7 +318,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   `t` = 12 → 0,741 (plateformes, « oof ») ; 19,1 → 0,557 (mouvement) ; 4,9 → 0,901 (portes
   rapides) ; 0 → 1 (portes, interrupteurs, téléport). Deux sons bouclent : 80 (`SFX_112`, échantillons
   6852 à 94720) et 83 (`SFX_115`, 8100 à 68940).
-- Au plus 5 copies d'un même son démarrées au même tic, et un son ne prend pas plus de la moitié
+- Au plus 6 copies d'un même son démarrées au même tic (corrigé à la 7.3), et un son ne prend pas plus de la moitié
   des canaux. Réverbération : drapeaux 1 / 2 du secteur de l'origine (phase 7).
 
 ## Défilements, miroirs et sols liquides (analyse de l'étape 2.6)
@@ -4305,7 +4305,8 @@ Lu dans l'exécutable, puis mesuré dans les vidéos de l'utilisateur. Complète
 ### Sons (départ `1401953d0` et `140194a50`, chaque tic `140195120`, distance `140195480`)
 - **Volume** : `snd_volume` × 0,5 × 0,85 × distance / 128 × facteur du son ; 0,85 au départ. FMOD place un son du milieu à 0,707 de chaque côté. Les sons des menus et ceux du joueur : distance 127, au milieu.
 - **Gauche et droite** : `128 − 160 × sinus` de l'angle, sur 128 ; tout d'un côté au-delà de 53°. La hauteur ne compte jamais.
-- 64 canaux dont 8 réservés, donc 56 ; un même son : cinq départs par tic, et au plus la moitié des canaux. Un son n'en coupe jamais un autre du même objet. Pas de limite par distance.
+- 64 canaux dont 8 réservés, donc 56 ; un même son : **six** départs par tic (corrigé à la 7.3 : `CMP EDI,6` en `140194ad2`), et 32 en même temps, la moitié des canaux. Un son n'en coupe pas un autre du même objet, sauf
+  les cas de « Étape 7.3 dans UCZDoom ». Pas de limite par distance.
 - Les sons d'un secteur partent de son centre.
 - `snd_lowpassfilter`, `snd_lowpassgain` et `snd_lowpasscutofffreq` existent, mais rien ne les lit.
 
@@ -4403,6 +4404,50 @@ Résultat, à réglages égaux : musique de 0 à 0,3 dB de Kex sur les quatre mo
 | Calcul | × 0,5 × 1,1 et × 0,5 × 0,85 | × 1,1 et × 0,85 (`s_sound.c`) | × 1,125 et × 0,925, puis un gain de 0 à 2 (`i_audio.cc`) | GZDoom | UZDoom | UZDoom |
 | Volume propre à chaque son | table, 0,18 à 1 | dans la petite séquence de chaque son | idem | `$volume`, un par son | `$volume` | quelques `$volume` |
 | Sons des menus | comme les autres | idem | idem | volume des menus de GZDoom | UZDoom | UZDoom |
+
+### Étape 7.3 dans UCZDoom : place des sons (27/12/2026)
+Relu dans le code machine (`140195120`, `140194a50`, `140195480`, `140193960`, `1401953d0`, `140162bb0`), puis mesuré dans quatre vidéos.
+
+**Place d'un son** :
+- Distance à plat, `max + min / 2`, en unités entières ; au-delà de 1 700, ou à volume nul, le son **ne part pas**. S'il s'éloigne ensuite, il garde son dernier volume.
+- Gauche et droite : `128 − 160 × sinus`, borné ; tout d'un côté au-delà de 53°. Ni devant ni derrière.
+- FMOD garde la **puissance** d'un son : gauche `√((1 − p) / 2)`, droite `√((1 + p) / 2)`. Mesuré : sur 25 sons proches de quatre vidéos, `√(g² + d²)` vaut 1,00 à 5 % près, du milieu (0,71 / 0,70) à presque tout d'un côté
+  (0,10 / 0,98).
+- Recalculé à chaque tic pour les sons qui ont un objet ; un son sans origine reste au milieu, à plein volume.
+
+**Quand un son s'arrête** : Kex ne le demande que pour
+- un projectile qui explose avec un son (`140162bb0`) : tous les sons **du projectile**, donc celui de son départ. Mesuré : une roquette tirée contre un mur proche s'entend à 100 % pendant 0,2 s, puis 0 % ;
+- le bourdonnement du fusil à plasma (son 80) et le séisme (son 83) ;
+- un changement de carte.
+Tout le reste joue jusqu'au bout, même si le monstre crie de nouveau, meurt ou disparaît.
+
+**Interrupteurs** (`14017a910`) : comme le premier DOOM et Doom64EX, Kex prend l'endroit du **premier bouton de sa liste** (`buttonlist->soundorg`), qui n'est rempli qu'après. Le son est donc sans origine : au milieu, à plein volume, sauf
+si un autre interrupteur attend de revenir (15 tics). Le retour du bouton, lui, part du centre du secteur devant la ligne.
+
+**Ce qui coupait nos sons** (signalé par l'utilisateur : tirs de l'Arachnotron, mort du Cyberdémon) : deux règles d'UZDoom.
+1. Un son par objet et par voie : un nouveau cri arrêtait le précédent.
+2. Le même son deux fois au plus dans un rayon de 256 unités ; le troisième est refusé. L'Arachnotron ne faisait entendre que quatre tirs sur dix ; des six explosions du Cyberdémon, deux au plus à la fois.
+
+**Fait** :
+- `d64_soundplace` (1 : Kex ; 0 : UZDoom) dans `src/sound/d64_sound.cpp` : place, limites (six départs par tic, 32 en même temps), son trop loin refusé.
+- `SoundListener::Place` et `SoundEngine::CheckStart`, deux portes ajoutées au moteur sonore commun, fermées pour les autres jeux. Un son qui tourne en boucle garde la règle d'UZDoom : un nouveau son sur sa voie l'arrête (mods).
+- `PlaceSource` (`oalsound.cpp`) : OpenAL ne connaît que des directions. Pour deux haut-parleurs, la direction qui donne le bon partage est calculée, puis le niveau corrigé. OpenAL Soft élargit l'avant de moitié dans ce cas : compensé.
+  Avec un casque en mode HRTF ou plus de deux haut-parleurs, un son derrière le joueur reste derrière.
+- Explosion d'un projectile (`p_mobj.cpp`) et interrupteurs (`d64_switches.cpp`) comme ci-dessus.
+- `d64_debugsounds` : écrit dans la console chaque son qui part, est refusé ou arrêté.
+
+**Vérifié** : 36 sons joués à des distances (20 à 1 690), des angles et des hauteurs tirés au hasard, enregistrés et comparés à un second calcul de la règle de Kex : 0 à 1,5 % d'écart, 3,3 % sur un son presque inaudible.
+
+**Écart voulu** : UZDoom garde ses canaux (128 au départ, `snd_channels`) ; Kex refuse un son quand ses 56 sont pris.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Distance | à plat, cubique | à plat, linéaire | à plat, linéaire | GZDoom | UZDoom | UZDoom, 200 à 2 000 pour les boss |
+| Écart gauche-droite | 160 : un seul côté dès 53° | 96 | 96 | GZDoom | UZDoom | UZDoom |
+| Même son, limites | six par tic, 32 en tout | voix de la console | 64 voies | `$limit` 1 pour les objets | `$limit` pour 116 sons | trois sons sans limite |
+| Un son en coupe un autre | non | non | non | par voie | par voie | par voie |
+| Projectile qui explose | coupe son bruit de départ | idem, mais ce bruit part du tireur | comme Kex | par voie | par voie | par voie |
+| Son d'un interrupteur | sans origine, en général | secteur devant la ligne | comme Kex | GZDoom | UZDoom | UZDoom |
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

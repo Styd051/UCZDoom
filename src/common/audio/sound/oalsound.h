@@ -116,6 +116,7 @@ private:
 		bool SOFT_HRTF : 1;
 		bool SOFT_pause_device : 1;
 		bool SOFT_output_limiter : 1;
+		bool SOFT_output_mode : 1;	// [UCZDoom]
 	} ALC;
 	struct {
 		bool EXT_source_distance_model : 1;
@@ -183,6 +184,8 @@ private:
 	void AddStream(OpenALSoundStream *stream);
 	void RemoveStream(OpenALSoundStream *stream);
 
+	void PlaceSource(ALuint source, float gain, float pan, bool behind);	// [UCZDoom]
+	bool HasBack = false, WideFront = true;	// [UCZDoom] what the speakers do of the direction of a sound
 	void LoadReverb(const ReverbContainer *env);
 	void PurgeStoppedSources();
 	static FSoundChan *FindLowestChannel();

@@ -86,6 +86,7 @@ class DoomSoundEngine : public SoundEngine
 		S_sfx[ndx.index()].UserData[0] = 0;
 		return ndx;
 	}
+	int CheckStart(const sfxinfo_t* sfx, const FVector3& pos, const FRolloffInfo* rolloff, int sourcetype, float attenuation, int chanflags) override;	// [UCZDoom]
 	bool CheckSoundLimit(sfxinfo_t* sfx, const FVector3& pos, int near_limit, float limit_range, int sourcetype, const void* actor, int channel, float attenuation) override
 	{
 		if (sourcetype != SOURCE_Actor) actor = nullptr; //ZDoom did this.
@@ -497,6 +498,13 @@ static bool VerifyActorSound(AActor* ent, FSoundID& sound_id, int& channel, ECha
 
 void DoomSoundEngine::StopChannel(FSoundChan* chan)
 {
+	// [UCZDoom]
+	if (D64DebugSounds && chan && chan->SysChannel != NULL && !(chan->ChanFlags & CHANF_EVICTED))
+	{
+		auto &sfx = S_sfx[chan->SoundID.index()];
+		Printf("SOUND tic %d stop %s %s at sample %u of %u\n", gametic, sfx.name.GetChars(), fileSystem.GetFileShortName(sfx.lumpnum), GSnd->GetPosition(chan), GSnd->GetSampleLength(sfx.data));
+	}
+
 	if (chan && chan->SysChannel != NULL && !(chan->ChanFlags & CHANF_EVICTED) && chan->SourceType == SOURCE_Actor)
 	{
 		chan->Source = NULL;
@@ -815,7 +823,47 @@ static void S_SetListener(AActor *listenactor)
 		listener.valid = false;
 	}
 	listener.ListenerObject = listenactor;
+	if (D64_PlacesSounds()) listener.Place = D64_PlaceSound;	// [UCZDoom]
 	soundEngine->SetListener(listener);
+}
+
+//==========================================================================
+//
+// [UCZDoom] DoomSoundEngine::CheckStart
+//
+// The rules of the Kex engine for the sounds of DOOM 64 (sound/d64_sound.cpp).
+//
+//==========================================================================
+
+int DoomSoundEngine::CheckStart(const sfxinfo_t* sfx, const FVector3& pos, const FRolloffInfo* rolloff, int sourcetype, float attenuation, int chanflags)
+{
+	if (!D64_PlacesSounds()) return START_Default;
+
+	// Where the listener is now: the one of the sound engine may still be in the map before.
+	float gain = 1, pan = 0;
+	const AActor *camera = players[consoleplayer].camera;
+	if (sourcetype != SOURCE_None && attenuation > 0 && camera != nullptr)
+	{
+		SoundListener now = listener;
+		now.position = camera->SoundPos();
+		now.angle = (float)camera->Angles.Yaw.Radians();
+		D64_PlaceSound(now, pos, *rolloff, attenuation, gain, pan);
+	}
+
+	unsigned playing = 0;
+	for (const FSoundChan *chan = Channels; chan != nullptr; chan = chan->NextChan)
+	{
+		if (!(chan->ChanFlags & (CHANF_FORGETTABLE | CHANF_EVICTED)) && S_sfx[chan->SoundID.index()].lumpnum == sfx->lumpnum) playing++;
+	}
+
+	const bool far = gain < 0 && !(chanflags & CHANF_LOOP);	// a loop may come nearer
+	const bool start = !far && D64_CountSound(sfx->lumpnum, playing);
+	if (D64DebugSounds)
+	{
+		Printf("SOUND tic %d %s %s %s gain %.3f pan %+.3f, %u playing\n", gametic, start ? "start" : far ? "far" : "refuse", sfx->name.GetChars(),
+			fileSystem.GetFileShortName(sfx->lumpnum), gain, pan, playing);
+	}
+	return start ? START_Together : START_Refused;
 }
 
 //==========================================================================
