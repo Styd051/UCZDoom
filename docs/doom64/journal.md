@@ -5845,3 +5845,60 @@ surface qu'il recouvre, couleurs pesées par leur transparence. À 100 %, le des
 données propres à un fil d'exécution (`__dyn_tls_init`), avant tout dessin. Sans rapport avec ce changement ; pas corrigé.
 
 **Accord de l'utilisateur** (26/12/2026) : commit et envoi demandés après avoir vu le résultat.
+
+---
+
+### Étape 6.8b — Les crédits (27/12/2026)
+
+**Demande de l'utilisateur** : coder les crédits, après avoir relu avec Ghidra tout leur code dans le moteur Kex. Rappel de ses choix : des crédits écrits par nous, avec la présentation de Kex ; il y apparaît sous le nom
+Styd051.
+
+**Relevé dans Kex** (règle et tableau à six colonnes : notes Kex, « Étape 6.8b ») : départ, tic, dessin, menu et touches relus dans le code décompilé ; couleurs et repères des 1 477 lignes relevés dans le code machine,
+sans leurs textes ; logos, fondus et durée mesurés dans la vidéo du 25/12.
+
+**Fait** :
+- `Doom64CreditsScreen` (`doom64_credits.zs`) : le texte monte d'un pixel par tic sur les logos, avec la musique MUSAMB01. À la fin, MAP33 ; une touche ou un bouton, sauf Ctrl et Alt : le titre.
+- Ligne « Credits » dans « Options », à l'écran-titre seulement, juste avant « Return », dans la langue du jeu. Commande `d64_credits`.
+- Notre texte, `d64creds.txt` : 170 lignes, 1 min 47. L'équipe de 1997 (noms lus dans les images de la N64), Nightdive, KEX, Bethesda, ZeniMax, UCZDoom, puis UZDoom, GZDoom, ZDoom, Doom64EX, DOOM64-RE et DZDoom. Le
+  fichier explique ses quatre marques ; un mod le remplace par un lump `D64CREDS`.
+- Le logo d'UCZDoom (celui du sélecteur) passe derrière la dernière partie. `WMSCRED1`, le logo de Midway, est dans le WAD, mais Kex ne le montre pas : il sert ici pour l'équipe de 1997.
+- `D64_ShowScreens` (`d64_story.cpp`) : départ commun aux crédits et au défilé.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Les premières lignes de Kex, recopiées à la main dans un fichier d'essai resté hors du dépôt : au même tic, texte et logo au même endroit que dans la vidéo (écart du logo : 0,1 sur 255) ; Vulkan, OpenGL et GLES
+  identiques entre eux.
+- Sortie du noir : 1/15 par tic, comme mesuré dans Kex. Passage d'un logo à l'autre : mêmes valeurs que la vidéo, à deux nuances près.
+- Défilement complet, 4:3, 16:9 et 21:9 ; ligne « Credits » dans les cinq langues, absente en jeu et pendant le défilé.
+- Fondu de 26 tics à l'entrée et à la sortie ; silence pendant le fondu, puis la musique de l'écran suivant (son enregistré dans un fichier) ; fin vers MAP33, ou vers le titre avec `d64_titlemap 0`.
+- Vraies touches, avec notre fenêtre devant : Ctrl et Alt, rien ; Échap, fondu puis le titre. Un clic, un bouton de manette et la molette suivent le même chemin, mais n'ont pas été essayés.
+- Console ouverte pendant les crédits : ils continuent. Crédits lancés depuis une partie, depuis le défilé, deux fois de suite, puis `map` : OK. Fichier vide, image absente, marques collées au texte : pas d'erreur.
+- Mod avec sa `TITLEMAP` : ligne « Credits » présente, crédits OK ; DOOM64RR : OK.
+- Sélecteur : OK. L'affichage de Windows étant passé à 100 %, la bannière du 26/12 a pu être vérifiée dans ce cas aussi : égale à l'image du dépôt, à une nuance près.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Strife, SVE et Unseen Evil identiques au pixel ; Doom, Doom II, Heretic, Hexen et CE : bruit habituel ;
+  noms des mods OK.
+
+**À tester en jeu par l'utilisateur** : au titre, « Start », « Options », « Crédits » ; relire le texte (noms, rôles, ordre) et dire ce qu'il faut ajouter ou changer ; une touche, un clic ou un bouton de manette pour
+revenir au titre ; laisser aller jusqu'au bout pour voir MAP33.
+
+**Relecture par l'utilisateur** (27/12/2026), deux changements demandés : le logo de la Team GEC derrière sa partie, et UCZDoom en dernier, avec son logo.
+- Nouvel ordre, 194 lignes, 2 minutes : équipe de 1997, id Software, Nightdive, KEX, Bethesda, ZeniMax, « Built upon » (UZDoom, GZDoom, ZDoom, Doom64EX), « Team GEC », « Special thanks » sur fond noir, puis UCZDoom.
+- **Choix de l'utilisateur** : le logo GEC va dans le dépôt, avec la mention qu'il appartient à la Team GEC (aucune licence trouvée ; à retirer si elle le demande). Derrière UZDoom : son ancienne bannière du sélecteur,
+  sous licence CC BY-SA 4.0. Les deux images sont des copies exactes (`filter/doom64/ui`), citées dans « À propos » et `README.md`.
+- Une ligne `@` seule retire l'image. Aucun code C++ dans ce changement.
+- **Tests** : compilation et `modcheck` OK ; chaque partie avec son logo, logo GEC visible 8 secondes et demie, dernière ligne sur le logo d'UCZDoom ; Vulkan, OpenGL et GLES, 16:9 et 21:9 ; fin vers MAP33, touche vers
+  le titre ; mentions présentes dans « À propos » ; MAP01 et Doom II identiques au pixel. Strife : identique, ou décalé d'une image de marche d'un garde, selon le lancement (un essai sur deux), sans rapport.
+
+**Deuxième relecture par l'utilisateur** (27/12/2026) : remerciements tout à la fin, UCZDoom et Styd051 juste avant ; Bethesda et ZeniMax retirés ; Samuel « Kaiser » Villarreal mis en avant pour son travail sur le remaster.
+- Ordre final, 165 lignes, 1 min 44 : équipe de 1997, id Software, Nightdive, « Samuel 'Kaiser' Villarreal » (KEX Engine, DOOM 64 Remaster, Doom64EX) sur le logo KEX, « Built upon » (UZDoom, GZDoom, ZDoom),
+  « Team GEC », UCZDoom, « Special thanks ». Le logo d'UCZDoom reste jusqu'à la dernière ligne.
+- La phrase du `README.md` qui dit qu'UCZDoom n'est lié ni à Bethesda ni à ZeniMax reste : ce n'est pas un remerciement.
+- **Tests** : compilation et `modcheck` OK ; chaque partie avec son logo, logo KEX visible 8 secondes ; Vulkan, OpenGL et GLES ; fin vers MAP33, touche vers le titre ; MAP01 identique au pixel.
+
+**Texte final, modifié par l'utilisateur lui-même** (27/12/2026) : premier titre « DOOM 64 », partie Nightdive retirée, « Samuel Villarreal » sans son surnom. 152 lignes, 1 min 37. Clic de souris essayé par
+l'utilisateur : retour au titre, « tout fonctionne correctement ».
+- **Tests** : compilation et `modcheck` OK ; fichier du pk3 identique au sien ; aucun signe absent de la police ; chaque partie avec son logo ; fin vers MAP33.
+- Ajout demandé ensuite : « Level Design - Lost Levels » dans la partie de Samuel Villarreal, rôle que l'utilisateur a vu dans les crédits de Kex, et « DOOM 64 EX » en trois mots. 153 lignes, 1 min 38 ; compilé, partie vue
+  en image, fin vers MAP33 OK.
+
+**Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés ; les crédits restent ainsi pour l'instant, à revoir plus tard si besoin. **Phase 6 terminée.**

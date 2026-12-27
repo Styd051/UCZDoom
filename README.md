@@ -25,6 +25,8 @@ UCZDoom would not be possible without the work of many people. We extend our imm
 
 The **UCZDoom logo** was made by **Styd051**. The letters DOOM in it are those of the original DOOM logo, which belongs to id Software.
 
+The **GEC logo**, shown in the credits of DOOM 64 to thank Team GEC, belongs to **Team GEC**. The **UZDoom logo**, shown there too, was designed by **Carlos "Cardboard Marty" Sanchez**, copyrighted to the UZDoom Team, and licensed under **Creative Commons BY-SA 4.0**.
+
 The **UZDoom Icon**, used by UCZDoom for now, was designed by **Carlos "Cardboard Marty" Sanchez**, copyrighted to the UZDoom Team, and licensed under **Creative Commons BY-SA 4.0**.
 
 See the [CONTRIBUTORS](CONTRIBUTORS) file for a full list of code contributors, and [docs/doom64/legal](docs/doom64/legal/provenance.md) for where each part of the DOOM 64 support comes from.

@@ -30,3 +30,6 @@ void D64_AppendStory(DObject *runner, bool fromscreen);
 // console. With 'fade', the screen fades out even in a level, instead of melting.
 void D64_AskCast(bool fade);
 void D64_ShowCast();	// game action ga_d64cast
+
+// Leaves what is shown for the screens that 'function', in ZScript, makes. Then comes the title.
+void D64_ShowScreens(const char *function, bool melt);

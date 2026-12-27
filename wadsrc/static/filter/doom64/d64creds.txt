@@ -1,0 +1,174 @@
+// [UCZDoom] The credits of DOOM 64, written for UCZDoom: not the text of the Kex engine.
+// Read by Doom64CreditsScreen (zscript/ui/intermission/doom64_credits.zs), from the menu
+// "Options" on the title screen. A mod may have its own: a lump D64CREDS, or a file d64creds.txt.
+//
+// Each line of this file is a line of the screen, even if it is empty, but for these:
+//   # a title, in red
+//   ## a role, in yellow
+//   @ picture [left top [width height]]
+//     Behind the text. It comes when the line below reaches the middle of the screen; the first
+//     one is there from the start. Without a place, it is as large as the screen; else that is
+//     for a screen of 320x240. "@" alone: no picture any more.
+//   // a comment
+// The big font of the game does not have every sign: neither comma nor parenthesis.
+//
+// The names of 1997 are those of the credits of the game on the Nintendo 64.
+@ WMSCRED1 22 82
+# DOOM 64
+
+## Midway Home Entertainment
+
+
+## Programming
+Aaron Seeler
+
+## Lead Artist
+Sukru Gilman
+
+## Artists and Animation
+Francisco Gracia
+Andy Wilson
+
+## 3D Models
+Sukru Gilman
+
+## 3D Model Animation
+Laurent Bezault
+Sukru Gilman
+
+## Sound System
+Scott Patterson
+
+## Music and Sounds
+Aubrey Hodges
+
+## Level Construction
+Randy Estrella
+Tim Heydelaar
+Danny Lewis
+
+## Testing
+Peter Chang
+Sunny Chu
+Josh Hutchins
+Steve Kramer
+Jason Shigenaka
+John Stookey
+Dan Wagner
+
+
+
+
+
+
+
+
+@ IDCRED1 72 24
+# id Software
+
+## Programming
+John Carmack
+John Romero
+David Taylor
+Michael Abrash
+John Cash
+
+## Art
+Adrian Carmack
+Kevin Cloud
+
+## Design
+John Romero
+Sandy Petersen
+American McGee
+Shawn Green
+
+## Biz
+Jay Wilbur
+Mike Wilson
+
+## Biz Assistant
+Donna Jackson
+
+
+
+
+
+
+
+
+
+@ gfx/KEX.png
+# Samuel Villarreal
+
+## KEX Engine
+## DOOM 64 Remaster
+## Level Design - Lost Levels
+## DOOM 64 EX
+
+
+
+
+
+
+
+
+
+
+@ ui/credits-uzdoom.png 10 60 300 120
+# Built upon
+
+## UZDoom
+The UZDoom team
+
+## GZDoom
+Christoph Oelckers
+The GZDoom team
+
+## ZDoom
+Marisa Heit
+
+
+
+
+
+
+
+
+
+
+@ ui/credits-gec.png 0 -40
+# Team GEC
+
+## DOOM64-RE and DZDoom
+Erick Vásquez García
+Gerardo Vásquez García
+Christopher Vásquez García
+
+
+
+
+
+
+
+
+
+
+@ ui/banner-dark.png 40 72 240 96
+# UCZDoom
+
+## Ultimate Console ZDoom
+Styd051
+
+## Logo
+Styd051
+
+
+
+
+
+# Special thanks
+
+To all who make maps and mods
+To all who keep DOOM alive
+And to you for playing

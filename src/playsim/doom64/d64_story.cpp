@@ -32,6 +32,7 @@
 #include "c_cvars.h"
 #include "c_dispatch.h"
 #include "d64_menus.h"
+#include "d64_title.h"
 #include "d64_wipe.h"
 #include "d_event.h"
 #include "d_main.h"
@@ -173,14 +174,20 @@ void D64_AskCast(bool fade)
 	gameaction = ga_d64cast;
 }
 
-void D64_ShowCast()
+void D64_ShowScreens(const char *function, bool melt)
 {
 	C_HideConsole();
-	D64_LeaveScreen(gamestate == GS_LEVEL && !CastFades, true);
+	D64_LeaveScreen(melt, true);
 	if (automapactive) AM_Stop();
 	S_StopAllChannels();
+	D64_LeaveTitleMap();
 	DeleteScreenJob();
-	StartCutscene("Doom64CastScreen.Show", 0, [](bool) { D_StartTitle(); });
+	StartCutscene(function, 0, [](bool) { D_StartTitle(); });
+}
+
+void D64_ShowCast()
+{
+	D64_ShowScreens("Doom64CastScreen.Show", gamestate == GS_LEVEL && !CastFades);
 }
 
 CCMD(d64_cast)

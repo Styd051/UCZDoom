@@ -778,6 +778,9 @@ feu 17).
 - **Démarrage et titre** [code machine, vidéo] (étape 6.8a, `doom64_startup.zs`, `d64_title.cpp`) : deux avertissements de 150 tics qu'aucune touche ne passe ; MAP33, toujours en « I Own Doom! », sans
   affichage ; fonte ; titre avec « Start » seul en (130, 180) et la musique MUSTITLE. Après 900 tics sans autre menu : fondu, puis MAP33 de nouveau (dans Kex, les démos). Pendant MAP33, une touche (sauf Ctrl
   et Alt) ou un bouton mène au titre. `d64_titlemap 0` : pas de MAP33 ; `cl_nointros 1` ou `-nointro` : le titre tout de suite. Détail : `kex/kex-notes.md`, « Étape 6.8a ».
+- **Crédits** [code machine, vidéo] (étape 6.8b, `doom64_credits.zs`, `d64_title.cpp`) : ligne « Credits » des options, au titre seulement ; écran de 640 × 480, une ligne tous les 16, qui part de y 480 et monte de 1 par
+  tic, grande police centrée, titres rouges, rôles jaunes (192, 192, 0), noms blancs ; logos à 80 / 255 derrière, qui se remplacent en 60 tics ; sortie du noir en 15 ; musique MUSAMB01. À la fin, MAP33 ; une
+  touche : le titre. Texte écrit par nous : `d64creds.txt`, qu'un mod remplace (lump `D64CREDS`) ; commande `d64_credits`. Détail : `kex/kex-notes.md`, « Étape 6.8b ».
 - **Menus** [code machine, vidéos] (étape 6.6a, `doom64_menus.zs`, `menudef.txt`, `d64_menus.cpp`) : titre en y 20, lignes tous les 20, (192, 0, 0), crâne de
   8 images (4 tics chacune) en (− 37, − 9), jeu assombri de moitié, fondu de 13 + 13 tics entre deux menus, « More… » au-delà de y 180. Principal (115, 70), campagne
   (100, 80), difficulté (102, 80), pause (112, 80), Oui / Non (144, 96). La pause coupe la musique. Lost Levels débloqués par la fin du jeu

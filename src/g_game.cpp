@@ -1373,6 +1373,9 @@ void G_Ticker ()
 		case ga_d64titlemap:	// [UCZDoom]
 			D64_ShowTitleMap();
 			break;
+		case ga_d64credits:	// [UCZDoom]
+			D64_ShowCredits();
+			break;
 		case ga_intro:
 			gamestate = GS_INTRO;
 			gameaction = ga_nothing;

@@ -100,6 +100,7 @@ class Doom64ListMenu : ListMenu
 	// Lines that make no sense now are left out.
 	protected virtual bool IsShown(ListMenuItem item)
 	{
+		if (item.GetAction() == 'Doom64Credits') return gamestate == GS_DEMOSCREEN || gamestate == GS_TITLELEVEL;
 		return item.GetAction() != 'Doom64PasswordMenu' || !netgame;
 	}
 
@@ -338,7 +339,7 @@ class Doom64ListMenu : ListMenu
 	// What closes the menus does not wait for the text to fade.
 	protected static bool ActsAtOnce(Name order)
 	{
-		return order == 'Startgame' || order == 'Doom64Quit' || order == 'Doom64EndGame' || order == 'Doom64Restart';
+		return order == 'Startgame' || order == 'Doom64Quit' || order == 'Doom64EndGame' || order == 'Doom64Restart' || order == 'Doom64Credits';
 	}
 
 	protected virtual void GoBack()

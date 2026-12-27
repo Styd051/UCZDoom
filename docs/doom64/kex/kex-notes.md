@@ -3513,7 +3513,7 @@ sont celles des fiches de l'exécutable.
   (4 si débloquée) ; le titre `gfx/Doom64_HiRes.png`, avec la musique 23 et « Start » seul, 900 tics ; puis de nouveau les
   démos. Détail : « Étape 6.8a ».
 - Crédits : ouverts par le menu, 1 477 lignes qui montent d'un pixel par tic sur cinq logos. Les images `USLEGAL`,
-  `IDCRED2` et `WMSCRED` de la N64 ne servent pas ; `TITLE` est chargée, mais pas dessinée.
+  `IDCRED2` et `WMSCRED` de la N64 ne servent pas ; `TITLE` est chargée, mais pas dessinée. Détail : « Étape 6.8b ».
 
 ### Comparaison
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -4223,6 +4223,44 @@ Lu dans l'exécutable, puis comparé à une vidéo de Kex faite par l'utilisateu
 - sur « Start », les touches F1 à F12 font ce qu'elles font dans UZDoom (F3 : charger, F4 : options, F10 : quitter) ;
 - un mod qui a sa propre `TITLEMAP`, ou une autre image de titre dans son MAPINFO, garde ce que fait UZDoom ; un mod qui a son propre menu principal n'a pas « Start » ;
 - réglages : `d64_titlemap 0` (pas de carte-titre), `cl_nointros 1` ou `-nointro` d'UZDoom (le titre tout de suite), `vid_cursor` (un autre pointeur).
+
+### Étape 6.8b dans UCZDoom : les crédits (27/12/2026)
+Lu dans l'exécutable (départ `14013d550`, fin `14013d8e0`, tic `14013e200`, dessin `14013d9e0` et `14013dd50`, texte `140195a40`, menu `14014adf0` et `14014ada0`), puis comparé à la même vidéo (7 min 01 à
+20 min 27). Les deux concordent.
+
+- **Ligne « Credits »** (`14014adf0`, texte `m_credits`) : dans « Options », au titre seulement (écran 8), juste avant « Return ». Choisie : menus fermés, son 1, fondu, puis l'écran 9.
+- **Musique** : l'index 0, MUSAMB01, en boucle.
+- **Texte** : un tableau de 1 477 lignes (`14070d970`, 0x48 octets chacune : couleur, texte, repère, hauteur), rempli au lancement par `14000ba20`. Écran de 640 × 480, grande police, centré. La ligne i part de
+  y 480 + 16 i et monte de 1 par tic ; elle est dessinée entre 480 et − 16. Titres rouges (255, 0, 0), rôles jaunes (192, 192, 0), noms blancs ; environ une ligne sur trois est vide. Un titre, une ligne vide,
+  puis un rôle, ses noms, une ligne vide. **Ces textes n'ont pas été relevés** : seulement leurs couleurs et les repères.
+- **Logos** (`14013dd50`), dans l'ordre : `gfx/NDS.png`, `gfx/KEX.png`, `IDCRED1` du WAD, `gfx/Bethesda.png`, `gfx/ZeniMax.png`. Couleur (80, 80, 80). Les images de `Doom64.kpf` font 1 920 × 1 080 : aussi grandes que
+  l'écran le permet. `IDCRED1`, à sa taille (184 × 200) en (72, 24) d'un écran de 320 × 240. Toutes sont lissées ; le texte ne l'est pas.
+- **Changement de logo** : quatre lignes, vides, portent un repère : 14, 62, 121 et 629. Quand l'une d'elles est sortie par le haut, le logo suivant vient en 60 tics pendant que l'ancien s'en va. Le premier titre
+  du nouveau groupe est alors à y 144, 272, 288 ou 336.
+- **Sortie du noir** : 15 tics, un quinzième par tic, par-dessus tout.
+- **Fin** : quand la dernière ligne est sortie (24 113 tics, 13 min 24), fondu, puis la carte 33, ou le titre si elle n'existe pas.
+- **Touches** : même règle que pour la carte-titre (`14013abe0`) : fondu, puis le titre. Aucun menu ne s'ouvre.
+- **Vidéo** : sortie du noir mesurée en 15 tics ; les cinq logos à leur place et à leur lumière ; 804 s en tout.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Forme | texte qui monte, 1 477 lignes | deux écrans : `IDCRED1` et `IDCRED2`, puis `WMSCRED1` et `WMSCRED2` | les mêmes, puis `EVIL` et `FANCRED` | les mêmes, puis deux images à lui (`PAGEDEFS`) | texte dans une page d'options | une carte, avec du texte |
+| Quand | par le menu, au titre | après les démos | après le titre | après les démos | par le menu | après la dernière carte |
+| Fondus | logos en 60 tics | + 8 par tic, image puis texte ; 180 tics | idem | idem | — | — |
+| Fond | noir | bleu sombre (0, 0, 16), puis gris (30, 30, 30) | noir | images bleue, puis grise | — | — |
+| Place de `IDCRED1` | (72, 24) | (68, 21) | (72, 24) | (72, 24) | — | — |
+| Une touche | va au titre | va au titre | va au titre | va au titre | — | — |
+| Ensuite | MAP33 | MAP33 | démos | MAP33 | — | — |
+
+**Fait** :
+- `Doom64CreditsScreen` (`doom64_credits.zs`), la règle ci-dessus, tic par tic. `D64_ShowCredits` et `d64_credits` dans `d64_title.cpp` ; ligne « Credits » dans `menudef.txt`.
+- Le texte est **le nôtre** : `filter/doom64/d64creds.txt`, 153 lignes, 1 min 38. Une ligne du fichier est une ligne de l'écran ; `#` : titre, `##` : rôle, `@` : image, ou plus d'image si elle est seule. Un mod le remplace par un lump `D64CREDS`.
+- Un logo vient quand le titre de son groupe passe au milieu de l'écran (y 240) ; dans Kex, entre 336 et 144.
+
+**Écarts voulus** :
+- le texte et ses logos : l'équipe de 1997 d'abord, avec le logo de Midway du WAD (`WMSCRED1`, que Kex n'utilise pas), puis id Software, Samuel Villarreal sur le logo KEX, UZDoom, la Team GEC, UCZDoom, et les
+  remerciements pour finir. Ni Nightdive, ni Bethesda, ni ZeniMax, au choix de l'utilisateur ;
+- la touche de la console et celle de capture d'écran gardent leur rôle, comme pendant la carte-titre.
 
 ### La console et les menus dans UCZDoom (bogue de l'utilisateur, 24/12/2026)
 Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. Lu dans Kex : file des événements `140059420`, console `140053530`, jeu et menus `14013abe0`.

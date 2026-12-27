@@ -24,6 +24,7 @@
 */
 
 #include "d64_menus.h"
+#include "d64_title.h"
 
 #include "c_console.h"
 #include "c_cvars.h"
@@ -133,6 +134,12 @@ bool D64_SpecialMenu(FName &menu)
 	if (menu == FName("Doom64Restart"))
 	{
 		RestartLevel();
+		return false;
+	}
+	if (menu == FName("Doom64Credits"))
+	{
+		M_ClearMenus();
+		D64_AskCredits();
 		return false;
 	}
 	if (!d64_menus) return true;

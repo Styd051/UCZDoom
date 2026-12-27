@@ -22,6 +22,8 @@ UCZDoom is based on UZDoom (https://zdoom.org/), a continuation of ZDoom and GZD
 
 The UCZDoom logo was made by Styd051. The letters DOOM in it are those of the original DOOM logo, which belongs to id Software.
 
+The GEC logo, shown in the credits of DOOM 64 to thank Team GEC, belongs to Team GEC. The UZDoom logo, shown there too, was designed by Carlos "Cardboard Marty" Sanchez, copyrighted to the UZDoom team, licensed under Creative Commons BY-SA 4.0
+
 The UZDoom Icon, used by UCZDoom for now, was designed by Carlos "Cardboard Marty" Sanchez, copyrighted to the UZDoom team, licensed under Creative Commons BY-SA 4.0
 
 # Licensing

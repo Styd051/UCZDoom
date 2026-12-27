@@ -140,6 +140,13 @@ struct Doom64Menus
 	native static ui void ResetBindings();
 }
 
+// [UCZDoom] The title screen of DOOM 64 (d64_title.cpp).
+struct Doom64Title
+{
+	native static ui void KeyInCredits(int key);	// InputEvent.Key_*
+	native static ui void EndCredits();
+}
+
 // [UCZDoom] The menu "Password" of DOOM 64 (d64_password.cpp).
 struct Doom64Password
 {
@@ -165,7 +172,7 @@ struct Doom64Password
 extend struct Screen
 {
 	native static void DrawFrame(int x, int y, int w, int h);
-	native static void D64DrawBackground(TextureID tex, int light = 255);	// [UCZDoom] as high as the screen, centered, smoothed
+	native static void D64DrawBackground(TextureID tex, int light = 255, double alpha = 1);	// [UCZDoom] as high as the screen, centered, smoothed
 	native static void D64PreparePicture(TextureID tex);	// [UCZDoom] reads a large picture before it is needed
 	native static void D64DrawSprite(TextureID tex, Vector2 pos, bool flip = false, int light = 255, double alpha = 1, Vector2 scale = (1, 1));	// [UCZDoom] on a screen of 320x240, with the 3-point filter
 	// This is a leftover of the abandoned Inventory.DrawPowerup method.

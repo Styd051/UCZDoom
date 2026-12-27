@@ -76,6 +76,7 @@ DEFINE_ACTION_FUNCTION(_Screen, D64DrawBackground)
 	PARAM_PROLOGUE;
 	PARAM_INT(id);
 	PARAM_INT(light);
+	PARAM_FLOAT(alpha);
 
 	if (!twod->HasBegun2D()) ThrowAbortException(X_OTHER, "Attempt to draw to screen outside a draw function");
 
@@ -86,7 +87,7 @@ DEFINE_ACTION_FUNCTION(_Screen, D64DrawBackground)
 	const double scale = min(twod->GetWidth() / width, twod->GetHeight() / height);
 	const unsigned count = twod->mData.Size();
 	DrawTexture(twod, tex, (twod->GetWidth() - width * scale) / 2, (twod->GetHeight() - height * scale) / 2, DTA_TopLeft, true,
-		DTA_DestWidthF, width * scale, DTA_DestHeightF, height * scale, DTA_Color, MAKEARGB(255, light, light, light), TAG_DONE);
+		DTA_DestWidthF, width * scale, DTA_DestHeightF, height * scale, DTA_Color, MAKEARGB(255, light, light, light), DTA_Alpha, alpha, TAG_DONE);
 	if (twod->mData.Size() > count) twod->mData.Last().mFlags |= F2DDrawer::DTF_Linear;
 	return 0;
 }

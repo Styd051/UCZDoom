@@ -1,7 +1,7 @@
 /*
 ** d64_title.h
 **
-** [UCZDoom] What DOOM 64 shows before a game: its title map and its title screen.
+** [UCZDoom] What DOOM 64 shows before a game: its title map, its title screen and its credits.
 **
 **---------------------------------------------------------------------------
 **
@@ -33,6 +33,10 @@ bool D64_TickTitle(FTextureID page, int &tics);
 // Asks for the title map, as a game action. False if there is none.
 bool D64_AskTitleMap();
 void D64_ShowTitleMap();	// game action ga_d64titlemap
+
+// Asks for the credits, as a game action.
+void D64_AskCredits();
+void D64_ShowCredits();	// game action ga_d64credits
 
 // True if the level is the title map of the Kex engine, not the TITLEMAP of a mod.
 bool D64_IsTitleMap();

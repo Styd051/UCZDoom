@@ -1,7 +1,7 @@
 /*
 ** d64_title.cpp
 **
-** [UCZDoom] What DOOM 64 shows before a game: its title map and its title screen.
+** [UCZDoom] What DOOM 64 shows before a game: its title map, its title screen and its credits.
 **
 **---------------------------------------------------------------------------
 **
@@ -14,7 +14,7 @@
 ** Behaviour of the Kex engine (screens 14053ef60; warnings 14013c770, 14013cc20; title
 ** 14013d150, 14013d4b0, 14013ced0; end of the title map 14017f330; keys 14013abe0), checked
 ** on a video of it, and compared with DOOM64-RE (d_main.c, m_main.c), Doom64EX and DZDoom
-** (docs/doom64/kex/kex-notes.md, "Étape 6.8a"):
+** (docs/doom64/kex/kex-notes.md, "Étape 6.8a" and "Étape 6.8b"):
 ** - two warnings, that no key skips (Doom64WarningScreen, doom64_startup.zs);
 ** - then the map number 33, played by nobody: always on "I Own Doom!", without a status
 **   bar. It ends with the melt;
@@ -22,7 +22,9 @@
 **   320x240, 208x108 large, with an opacity of 80 out of 255, and "Start" alone under it;
 ** - after 900 tics on "Start", the screen fades out and it all comes again. Another menu
 **   stops that clock, which then starts again from 0;
-** - a key, but for Ctrl and Alt, or a button leaves the map, with the fade, for the title.
+** - a key, but for Ctrl and Alt, or a button leaves the map, with the fade, for the title;
+** - the credits (Doom64CreditsScreen, doom64_credits.zs) come from the menu "Options", with
+**   the fade. A key leaves them as it leaves the map; at their end, the map comes.
 **
 ** The Kex engine shows its demos, those of the N64, between the map and the title, and only
 ** them the next times. They are not read yet: the map comes again instead, as on the N64.
@@ -36,7 +38,9 @@
 #include "c_bind.h"
 #include "c_console.h"
 #include "c_cvars.h"
+#include "c_dispatch.h"
 #include "d64_menus.h"
+#include "d64_story.h"
 #include "d64_wipe.h"
 #include "d_event.h"
 #include "d_gui.h"
@@ -244,4 +248,47 @@ bool D64_TitleKey(const event_t *ev)
 		return command != nullptr && command[0] != '+' && C_DoKey(&key, &Bindings, &DoubleBindings);
 	}
 	return false;
+}
+
+//==========================================================================
+//
+// The credits
+//
+//==========================================================================
+
+void D64_AskCredits()
+{
+	gameaction = ga_d64credits;
+}
+
+void D64_ShowCredits()
+{
+	gameaction = ga_nothing;
+	D64_ShowScreens("Doom64CreditsScreen.Show", false);
+}
+
+// Their screen stays until the game action, which makes it fade out.
+DEFINE_ACTION_FUNCTION(_Doom64Title, KeyInCredits)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(key);
+	if (!IsIgnored(key) && gameaction == ga_nothing) gameaction = ga_titleloop;
+	return 0;
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Title, EndCredits)
+{
+	PARAM_PROLOGUE;
+	if (gameaction == ga_nothing && !D64_AskTitleMap()) gameaction = ga_titleloop;
+	return 0;
+}
+
+CCMD(d64_credits)
+{
+	if (!(gameinfo.flags & GI_DOOM64) || netgame || gamestate == GS_STARTUP)
+	{
+		Printf("The credits of DOOM 64 cannot be shown now.\n");
+		return;
+	}
+	D64_AskCredits();
 }
