@@ -6090,3 +6090,45 @@ faisait entendre que quatre tirs sur dix, et des six explosions du Cyberdémon, 
 **Test de l'utilisateur** (27/12/2026), à l'oreille : « tout me semble fonctionner à présent », aucune autre coupure de son rencontrée pour l'instant.
 
 **Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.3 terminée.** Prochaine étape : 7.4 (réverbération).
+
+### Étape 7.4 — L'écho des secteurs (27/12/2026)
+
+**Demande de l'utilisateur** : « lance la 7.4 », avec une question : les « trois échos » annoncés sont-ils les drapeaux de DOOM 64 ? Dans Doom Builder 64 II, il n'en voit que deux, « Echo Sounds » et « Heavy Echo Sounds » (capture à
+l'appui), et demande de vérifier comment les six moteurs et mods les programment.
+
+**Réponse** : oui, ce sont ces deux drapeaux (`0x1` et `0x2`). Le troisième écho est ce que fait Kex quand un secteur a les deux ; aucune carte du jeu ne le fait, seulement MAP59 de DOOM64RR (15 secteurs).
+
+**Ce que la vérification montre** (tableau dans les notes) :
+- Kex, la N64 et Doom64EX regardent le secteur d'où part le son ; DZDoom et DOOM 64 CE, celui où est le joueur ; Unseen Evil n'a rien.
+- « Heavy » résonne deux fois plus fort sur la N64 et dans Doom64EX ; dans Kex, il résonne plus longtemps (3 s au lieu de 1,75) à la même force. On suit Kex.
+- Erreur des notes corrigée : la durée des aigus est de 55, 45 et 55 % de celle des graves, pas de 110, 90 et 110 %.
+
+**Une mesure très propre** : les musiques de Kex sont exactement au milieu. La différence entre la gauche et la droite de la vidéo ne contient donc que l'écho. La première démo (MAP03) passe par une salle de chaque sorte.
+
+**Fait** :
+- `d64_reverb` (1 : Kex ; 0 : pas d'écho) ; le secteur sous la source choisit l'écho au départ du son. Rien pour les menus, les objets ramassés, le tonnerre et les cris de boss joués partout.
+- Un son peut avoir son propre écho dans le moteur sonore commun ; aucun autre jeu n'en demande. Les trois échos sont dans `filter/doom64/reverbs.txt`, qu'un mod peut remplacer.
+- `d64_debugsounds` montre l'écho choisi (0 à 3).
+
+**Corrigé pendant les tests** :
+- premier essai : bonnes durées, mais écho 6 dB trop faible, plus étroit que celui de Kex, et 40 ms en retard dans les graves ;
+- OpenAL Soft rend un écho plus fort au milieu : il y en a maintenant un pour chaque côté ;
+- douze réglages comparés à la vidéo, octave par octave.
+
+**Tests** :
+- Force : 0,0 dB d'écart avec Kex pour « Echo », + 0,2 dB pour « Heavy » ; largeur égale ; durées 1,8 s et 2,9 s ; les deux drapeaux : 3,9 s.
+- L'écho baisse exactement comme le son avec la distance (100, 500 et 900 unités) ; monstre dans une salle, joueur dans l'autre : l'écho est celui de la salle du monstre.
+- Aucun écho : MAP02 (aucun drapeau), menus, tonnerre, cri d'alerte du Cyberdémon ; ses pas, eux, résonnent.
+- Macro : dans MAP11, le special 220 donne l'écho à une salle qui n'en avait pas.
+- Sauvegarde et chargement avec le bourdonnement du fusil à plasma : même écho. `d64_reverb 0`, `snd_efx 0`, `d64_soundplace 0`.
+- Environnement d'UZDoom (salle de concert donnée par un mod) : marche comme avant, seul dans Doom II, et avec l'écho dans MAP03.
+- Objets ramassés et clé refusée dans une salle à écho : pas d'écho, comme dans Kex ; une ligne sans effet (cri du joueur) : écho.
+- Redémarrage du moteur sonore et changement de carte pendant un écho, combat contre quatre gros monstres, menu ouvert, mode casque : aucune erreur.
+- Doom II : ses sons ont la même force et les mêmes directions qu'avant (0,592 devant, 0,402 derrière, tout à gauche ou à droite sur le côté), sans aucun écho.
+- Compilation sans avertissement, `modcheck` OK, sélecteur et noms des mods OK, aucune nouvelle trace de plantage.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), SVE, Unseen Evil et CE identiques au pixel à la 7.3 ; Doom, Doom II, Heretic, Hexen et Strife : bruit habituel.
+
+**Test de l'utilisateur** (27/12/2026), à l'oreille, les deux drapeaux comparés à Kex : « tout me semble correct », aucun écart remarqué pour l'instant.
+
+**Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.4 terminée, phase 7 terminée.** Prochaine étape : phase 8 (lumières dynamiques, brightmaps, multijoueur, finitions).

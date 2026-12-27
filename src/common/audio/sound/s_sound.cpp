@@ -566,6 +566,7 @@ FSoundChan *SoundEngine::StartSound(int type, const void *source,
 	}
 
 	float pitch = spitch > 0 ? spitch : CalcPitch(sfx->PitchMask, defpitch, defpitchmax);
+	const int echo = GetEcho(pos, type, attenuation, chanflags);	// [UCZDoom]
 	if (chanflags & CHANF_EVICTED)
 	{
 		chan = NULL;
@@ -577,6 +578,7 @@ FSoundChan *SoundEngine::StartSound(int type, const void *source,
 		if (chanflags & CHANF_AREA) startflags |= SNDF_AREA;
 		if (chanflags & (CHANF_UI|CHANF_NOPAUSE)) startflags |= SNDF_NOPAUSE;
 		if (chanflags & CHANF_UI) startflags |= SNDF_NOREVERB;
+		startflags |= echo * SNDF_ECHO;	// [UCZDoom]
 
 		float sfxlength = (float)GSnd->GetMSLength(sfx->data) / 1000.f;
 		startTime = (startflags & SNDF_LOOP)
@@ -628,6 +630,7 @@ FSoundChan *SoundEngine::StartSound(int type, const void *source,
 		chan->DistanceScale = float(attenuation);
 		chan->SourceType = type;
 		chan->UserData = 0;
+		chan->Echo = uint16_t(echo);	// [UCZDoom]
 		if (type == SOURCE_Unattached)
 		{
 			chan->Point[0] = pt->X; chan->Point[1] = pt->Y; chan->Point[2] = pt->Z;
@@ -675,6 +678,7 @@ void SoundEngine::RestartChannel(FSoundChan *chan)
 	if (chan->ChanFlags & CHANF_AREA) startflags |= SNDF_AREA;
 	if (chan->ChanFlags & (CHANF_UI|CHANF_NOPAUSE)) startflags |= SNDF_NOPAUSE;
 	if (chan->ChanFlags & CHANF_ABSTIME) startflags |= SNDF_ABSTIME;
+	startflags |= chan->Echo * SNDF_ECHO;	// [UCZDoom]
 
 	if (chan->ChanFlags & CHANF_IS3D)
 	{

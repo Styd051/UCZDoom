@@ -37,6 +37,9 @@ void D64_PlaceSound(const SoundListener &listener, const FVector3 &pos, const FR
 // Whether a sound may start: playing is how many times it already plays. Counts those of this tic.
 bool D64_CountSound(int lump, unsigned playing);
 
+// The echo of a sound which starts there, asked for by its sector (d64_reverb): the ID of an environment, or 0.
+int D64_SoundEcho(const FVector3 &pos);
+
 // d64_debugsounds: starts, refusals and stops in the console.
 extern bool D64DebugSounds;
 

@@ -4311,16 +4311,17 @@ Lu dans l'exécutable, puis mesuré dans les vidéos de l'utilisateur. Complète
 - `snd_lowpassfilter`, `snd_lowpassgain` et `snd_lowpasscutofffreq` existent, mais rien ne les lit.
 
 ### Réverbération (`140045d00`, `1400457f0`, `140045580`, réglage `snd_hardwarereverb`, activé au départ)
-Choisie au départ du son selon les drapeaux 1 et 2 du **secteur de sa source** ; le son entier passe par un groupe à lui, avec son effet (`FMOD_DSP_TYPE_SFXREVERB`). Sans source : aucune.
+Choisie au départ du son selon les drapeaux 1 et 2 du **secteur de sa source** (« Echo Sounds » et « Heavy Echo Sounds » dans Doom Builder 64) ; le son entier passe par un groupe à lui, avec son effet (`FMOD_DSP_TYPE_SFXREVERB`).
+Sans source : aucune.
 
-| Secteur | Fiche | Durée | Rapport des aigus | Densité | Premier écho, suite |
+| Secteur | Fiche | Durée | Durée des aigus | Densité | Premier écho, suite |
 |---|---|---|---|---|---|
-| drapeau 1 | `1403ec990` | 1,75 s | 1,1 | 0,8 | 15 ms, 22 ms |
-| drapeau 2 | `1403ec958` | 3 s | 0,9 | 0,9 | idem |
-| 1 et 2 | `1403ec878` | 4 s | 1,1 | 0,5 | idem |
+| drapeau 1 | `1403ec990` | 1,75 s | 55 % | 80 % | 15 ms, 22 ms |
+| drapeau 2 | `1403ec958` | 3 s | 45 % | 90 % | idem |
+| 1 et 2 | `1403ec878` | 4 s | 55 % | 50 % | idem |
 
-Diffusion 1. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne donne pas à FMOD : il garde ceux de FMOD. Ce sont les champs de l'effet « reverb » d'OpenAL. Secteurs touchés : 3 055 avec le drapeau 1 et
-154 avec le 2, dans 33 cartes ; les deux ensemble, seulement dans DOOM64RR (15).
+Diffusion 100 %. **Corrigé à la 7.4** : le rapport des aigus des fiches (1,1 ; 0,9 ; 1,1) est multiplié par 50 (`140423354`), pas par 100 ; c'est ce qui donne 55, 45 et 55 %. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne
+donne pas à FMOD : il garde ceux de FMOD, écho à − 6 dB et son direct intact. Secteurs touchés : 3 055 avec le drapeau 1 et 154 avec le 2, dans 33 cartes ; les deux ensemble, seulement dans DOOM64RR (MAP59, 15).
 
 ### Six sources
 | Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -4331,7 +4332,7 @@ Diffusion 1. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne d
 | Filtre de la musique | 2 500 Hz sur les ambiances | aucun | aucun | aucun | UZDoom | UZDoom |
 | Volumes au départ | 0,5 et 0,85 | 80 sur 100 | 80 sur 100 | GZDoom | UZDoom | UZDoom |
 | Place d'un son | à plat, écart 160 | à plat, écart 96 | à plat, écart 96 | GZDoom | UZDoom | UZDoom |
-| Réverbération | par source, deux forces et un cumul | par source, envoi 16 ou 32, grande salle | par source, envoi 16 ou 32 | par zone, 1,9 et 2,8 s | par zone (`reverbs.txt`) | — |
+| Réverbération | par source : voir « Étape 7.4 dans UCZDoom » | par source | par source | selon le secteur du joueur | selon le secteur du joueur | — |
 
 ### Essai avec FluidSynth (hors du dépôt)
 Le lecteur DLS de FluidSynth 2.5.7, présent dans ZMusic mais désactivé, lit `DOOMSND.DLS` : 54 instruments sur 54. Même morceau, rendu par lui et enregistré dans Kex : enveloppes corrélées à 0,984 (MUSAMB01, 60 s) et
@@ -4448,6 +4449,56 @@ si un autre interrupteur attend de revenir (15 tics). Le retour du bouton, lui, 
 | Un son en coupe un autre | non | non | non | par voie | par voie | par voie |
 | Projectile qui explose | coupe son bruit de départ | idem, mais ce bruit part du tireur | comme Kex | par voie | par voie | par voie |
 | Son d'un interrupteur | sans origine, en général | secteur devant la ligne | comme Kex | GZDoom | UZDoom | UZDoom |
+
+### Étape 7.4 dans UCZDoom : l'écho des secteurs (27/12/2026)
+Relu dans Kex (`1401953d0`, `140194a50`, `140045d00`, `1400457f0`, `140045580`, constantes et fiches lues dans l'exécutable), puis mesuré dans la vidéo du 25/12 (démos du jeu). Complète et corrige « Réverbération » ci-dessus.
+
+**Deux drapeaux** de secteur : « Echo Sounds » (`0x1`) et « Heavy Echo Sounds » (`0x2`). Quand un secteur a les deux, Kex a un troisième réglage, plus long.
+
+**Règle** : choisi au départ du son, d'après le secteur qui est sous sa source, et gardé jusqu'à la fin. L'écho suit le volume du son, donc sa distance. Aucun pour les sons que Kex joue sans source (`140194a50` appelée
+directement, dernier argument 0) : menus, objets ramassés, tonnerre, clé refusée à l'écran, écran des statistiques, défilé, cri d'alerte et mort des deux boss, douleur de la Mother Demon. Une macro peut changer les drapeaux
+(special 220 : MAP05 et MAP11).
+
+**Dans les cartes** : MAP03 en a partout (155 et 16). Les quatre secteurs de MAP01 sont de petits secteurs cachés, modèles pour les macros : le joueur n'y va jamais.
+
+**Mesures** : les musiques sont exactement au milieu, donc la différence entre la gauche et la droite ne contient que l'écho.
+| Mesuré dans la démo de MAP03, fusil à pompe | « Echo » (premières salles) | « Heavy » (salle ronde) |
+|---|---|---|
+| Durée, graves | 1,8 s (fiche : 1,75) | 2,8 s (fiche : 3) |
+| Durée à 8 000 Hz | 1,0 s (55 % : 0,96) | 1,4 s (45 % : 1,35) |
+| Niveau des deux côtés, 0 à 0,4 s | − 29 à − 26 dB | le même |
+
+- Deux tirs dans la même salle donnent le même écho, à 0,3 dB près.
+- L'écho est aussi fort au milieu que sur les côtés (écart de 0 à 1 dB à 8 000 Hz, où il n'y a pas de musique) : les deux oreilles entendent deux échos différents. Il est le même des deux côtés quand le son vient d'un seul côté.
+- MAP09, hors des secteurs marqués : un tir n'ajoute rien. MAP17, objet ramassé : silence complet sur les côtés.
+
+**Fait** :
+- `D64_SoundEcho` (`src/sound/d64_sound.cpp`), réglage `d64_reverb` (1 : Kex ; 0 : pas d'écho). `snd_efx 0` d'UZDoom le coupe aussi.
+- Un son peut avoir son propre écho, en plus de l'environnement du lieu : `SNDF_ECHO`, `SoundEngine::GetEcho` et `OpenALSoundRenderer::SetEcho`. Il est gardé avec le son, aussi dans les sauvegardes. Aucun autre jeu n'en demande.
+- Les trois échos sont dans `filter/doom64/reverbs.txt`, au format `REVERBS` d'UZDoom (numéros 64 1, 64 2 et 64 3) : un mod peut les remplacer.
+- OpenAL Soft rend un écho plus fort au milieu que sur les côtés (5 dB). Il y en a donc **un pour chaque côté**, le second un peu plus petit pour ne pas être pareil : largeur de Kex retrouvée.
+- L'écho d'OpenAL arrive plus tard que celui de FMOD : les retards de Kex (15 et 22 ms) sont mis à 0 et la salle est plus petite. Niveaux réglés sur la mesure.
+
+| Nos échos, comparés à Kex | « Echo » | « Heavy » |
+|---|---|---|
+| Niveau, 0 à 0,4 s | 0,0 dB (varie de 0,9) | + 0,2 dB (varie de 0,9) |
+| Par octave, 125 à 4 000 Hz | − 0,2 à + 2,9 dB | − 1,5 à + 1,5 dB |
+| 8 000 Hz | − 2,5 dB | − 3,1 dB |
+| Fin de l'écho (1 à 1,6 s) | 0 à − 4,5 dB | 0 à − 4 dB |
+
+Les deux drapeaux ensemble : 3,9 s mesurées (fiche : 4) ; aucun moment de vidéo pour comparer, niveau déduit des deux autres.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Secteur regardé | celui de la source du son | idem (`s_sound.c`) | idem (`s_sound.cc`) | celui du joueur (`environmentsector`) ; un secteur peut couper l'écho des sons qui en partent | celui du joueur (zones d'UZDoom) | rien (cartes de Doom II) |
+| « Echo Sounds » | 1,75 s | « grande salle » de la console, envoi 16 | grande salle de FluidSynth, envoi 16 | « D64_Echo », 1,9 s | « Concert Hall » d'UZDoom | — |
+| « Heavy Echo Sounds » | 3 s, même force | la même salle, envoi 32 | la même salle, envoi 32 | « D64_HeavyEcho », 2,8 s | « Arena » d'UZDoom | — |
+| Les deux | 4 s | le premier gagne | le premier gagne | un seul nom par secteur | idem | — |
+| Sons sans source | sans écho | idem | idem | GZDoom | UZDoom | — |
+
+Sur la N64 et dans Doom64EX, « Heavy » est donc deux fois plus fort ; dans Kex, il dure plus longtemps. On suit Kex.
+
+**Limite** : l'effet de FMOD, propriétaire, n'est pas repris : le nôtre est celui d'OpenAL Soft, réglé pour donner le même niveau, la même largeur et les mêmes durées. Le grain de l'écho n'est pas exactement le même.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

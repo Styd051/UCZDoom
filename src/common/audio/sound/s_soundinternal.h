@@ -153,6 +153,7 @@ struct FSoundChan : public FISoundChannel
 	float		LimitRange;
 	const void *Source;
 	float Point[3];	// Sound is not attached to any source.
+	uint16_t	Echo;	// [UCZDoom] ID of the environment whose echo this sound has (SoundEngine::GetEcho).
 };
 
 
@@ -247,6 +248,8 @@ protected:
 	// leaves the other sounds of its source alone (except those which loop).
 	enum { START_Default, START_Refused, START_Together };
 	virtual int CheckStart(const sfxinfo_t* sfx, const FVector3& pos, const FRolloffInfo* rolloff, int sourcetype, float attenuation, int chanflags) { return START_Default; }
+	// [UCZDoom] The echo which a sound keeps from its start to its end, whatever that of the listener: the ID of an environment, or 0.
+	virtual int GetEcho(const FVector3& pos, int sourcetype, float attenuation, int chanflags) { return 0; }
 	virtual bool CheckSoundLimit(sfxinfo_t* sfx, const FVector3& pos, int near_limit, float limit_range, int sourcetype, const void* actor, int channel, float attenuation);
 	virtual FSoundID ResolveSound(const void *ent, int srctype, FSoundID soundid, float &attenuation);
 

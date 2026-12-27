@@ -44,6 +44,7 @@ enum EStartSoundFlags
 	SNDF_AREA=4,
 	SNDF_ABSTIME=8,
 	SNDF_NOREVERB=16,
+	SNDF_ECHO=256,	// [UCZDoom] times the ID of an environment (REVERBS): an echo for this sound only, besides that of the listener
 };
 
 enum ECodecType

@@ -186,7 +186,8 @@ private:
 
 	void PlaceSource(ALuint source, float gain, float pan, bool behind);	// [UCZDoom]
 	bool HasBack = false, WideFront = true;	// [UCZDoom] what the speakers do of the direction of a sound
-	void LoadReverb(const ReverbContainer *env);
+	void LoadReverb(const ReverbContainer *env, ALuint slot);
+	void SetEcho(ALuint source, int id);	// [UCZDoom]
 	void PurgeStoppedSources();
 	static FSoundChan *FindLowestChannel();
 
@@ -216,6 +217,8 @@ private:
 	ALuint EnvSlot;
 	ALuint EnvFilters[2];
 	EffectMap EnvEffects;
+	struct EchoPair { ALuint Slots[2]; };
+	TMap<uint16_t, EchoPair> Echoes;	// [UCZDoom] left and right half of each echo which sounds have used (SNDF_ECHO)
 
 	bool WasInWater;
 

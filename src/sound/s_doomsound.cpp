@@ -87,6 +87,7 @@ class DoomSoundEngine : public SoundEngine
 		return ndx;
 	}
 	int CheckStart(const sfxinfo_t* sfx, const FVector3& pos, const FRolloffInfo* rolloff, int sourcetype, float attenuation, int chanflags) override;	// [UCZDoom]
+	int GetEcho(const FVector3& pos, int sourcetype, float attenuation, int chanflags) override;	// [UCZDoom]
 	bool CheckSoundLimit(sfxinfo_t* sfx, const FVector3& pos, int near_limit, float limit_range, int sourcetype, const void* actor, int channel, float attenuation) override
 	{
 		if (sourcetype != SOURCE_Actor) actor = nullptr; //ZDoom did this.
@@ -860,10 +861,26 @@ int DoomSoundEngine::CheckStart(const sfxinfo_t* sfx, const FVector3& pos, const
 	const bool start = !far && D64_CountSound(sfx->lumpnum, playing);
 	if (D64DebugSounds)
 	{
-		Printf("SOUND tic %d %s %s %s gain %.3f pan %+.3f, %u playing\n", gametic, start ? "start" : far ? "far" : "refuse", sfx->name.GetChars(),
-			fileSystem.GetFileShortName(sfx->lumpnum), gain, pan, playing);
+		Printf("SOUND tic %d %s %s %s gain %.3f pan %+.3f echo %d, %u playing\n", gametic, start ? "start" : far ? "far" : "refuse", sfx->name.GetChars(),
+			fileSystem.GetFileShortName(sfx->lumpnum), gain, pan, GetEcho(pos, sourcetype, attenuation, chanflags) & 255, playing);
 	}
 	return start ? START_Together : START_Refused;
+}
+
+//==========================================================================
+//
+// [UCZDoom] DoomSoundEngine::GetEcho
+//
+// The sectors of DOOM 64 can ask for an echo (sound/d64_sound.cpp). The sounds
+// which the Kex engine plays without a place never have one: menus, things
+// picked up, the thunder, the cries of the bosses heard everywhere.
+//
+//==========================================================================
+
+int DoomSoundEngine::GetEcho(const FVector3& pos, int sourcetype, float attenuation, int chanflags)
+{
+	if (sourcetype == SOURCE_None || attenuation <= 0 || (chanflags & (CHANF_UI | CHANF_MAYBE_LOCAL))) return 0;
+	return D64_SoundEcho(pos);
 }
 
 //==========================================================================
@@ -914,6 +931,7 @@ static FSerializer &Serialize(FSerializer &arc, const char *key, FSoundChan &cha
 			("rolloffmin", chan.Rolloff.MinDistance)
 			("rolloffmax", chan.Rolloff.MaxDistance)
 			("limitrange", chan.LimitRange);
+		if (arc.isReading() || chan.Echo != 0) arc("echo", chan.Echo);	// [UCZDoom]
 
 		if (SaveVersion < 4560) chan.Pitch /= 128.f;
 

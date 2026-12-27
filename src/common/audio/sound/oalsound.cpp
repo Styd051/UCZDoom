@@ -270,6 +270,7 @@ class OpenALSoundStream : public SoundStream
 			alSourcef(Source, AL_AIR_ABSORPTION_FACTOR, 0.f);
 			alSourcei(Source, AL_DIRECT_FILTER, AL_FILTER_NULL);
 			alSource3i(Source, AL_AUXILIARY_SEND_FILTER, 0, 0, AL_FILTER_NULL);
+			Renderer->SetEcho(Source, 0);	// [UCZDoom]
 		}
 		if(Renderer->AL.EXT_SOURCE_RADIUS)
 			alSourcef(Source, AL_SOURCE_RADIUS, 0.f);
@@ -682,6 +683,11 @@ OpenALSoundRenderer::OpenALSoundRenderer()
 		attribs.Push(ALC_OUTPUT_LIMITER_SOFT);
 		attribs.Push(ALC_TRUE);
 	}
+	if(ALC.EXT_EFX)	// [UCZDoom] one send for the environment, two for the echo of a sound (SetEcho)
+	{
+		attribs.Push(ALC_MAX_AUXILIARY_SENDS);
+		attribs.Push(3);
+	}
 	// Other attribs..?
 	attribs.Push(0);
 
@@ -966,6 +972,15 @@ OpenALSoundRenderer::~OpenALSoundRenderer()
 			alDeleteEffects(1, &(pair->Value));
 	}
 	EnvEffects.Clear();
+
+	if(Echoes.CountUsed() > 0)	// [UCZDoom]
+	{
+		TMapIterator<uint16_t, EchoPair> iter(Echoes);
+		TMap<uint16_t, EchoPair>::Pair *pair;
+		while(iter.NextPair(pair))
+			if(pair->Value.Slots[0]) alDeleteAuxiliaryEffectSlots(2, pair->Value.Slots);
+	}
+	Echoes.Clear();
 
 	if(EnvSlot)
 	{
@@ -1335,6 +1350,7 @@ FISoundChannel *OpenALSoundRenderer::StartSound(SoundHandle sfx, float vol, floa
 			alSource3i(source, AL_AUXILIARY_SEND_FILTER, 0, 0, AL_FILTER_NULL);
 		}
 		alSourcef(source, AL_ROOM_ROLLOFF_FACTOR, 0.f);
+		SetEcho(source, chanflags / SNDF_ECHO);	// [UCZDoom]
 	}
 	if(WasInWater && !(chanflags&SNDF_NOREVERB))
 		alSourcef(source, AL_PITCH, pitch * PITCH_MULT);
@@ -1552,6 +1568,7 @@ FISoundChannel *OpenALSoundRenderer::StartSound3D(SoundHandle sfx, SoundListener
 			alSource3i(source, AL_AUXILIARY_SEND_FILTER, 0, 0, AL_FILTER_NULL);
 		}
 		alSourcef(source, AL_ROOM_ROLLOFF_FACTOR, 0.f);
+		SetEcho(source, chanflags / SNDF_ECHO);	// [UCZDoom]
 	}
 	if(WasInWater && !(chanflags&SNDF_NOREVERB))
 		alSourcef(source, AL_PITCH, pitch * PITCH_MULT);
@@ -1850,7 +1867,7 @@ void OpenALSoundRenderer::UpdateListener(SoundListener *listener)
 		DPrintf(DMSG_NOTIFY, "Reverb Environment %s\n", env->Name);
 
 		if(EnvSlot != 0)
-			LoadReverb(env);
+			LoadReverb(env, EnvSlot);
 
 		const_cast<ReverbContainer*>(env)->Modified = false;
 	}
@@ -1866,7 +1883,7 @@ void OpenALSoundRenderer::UpdateListener(SoundListener *listener)
 			{
 				// Find the "Underwater" reverb environment
 				env = S_FindEnvironment(0x1600);
-				LoadReverb(env ? env : DefaultEnvironments[0]);
+				LoadReverb(env ? env : DefaultEnvironments[0], EnvSlot);
 
 				alFilterf(EnvFilters[0], AL_LOWPASS_GAIN, 1.f);
 				alFilterf(EnvFilters[0], AL_LOWPASS_GAINHF, 0.125f);
@@ -1905,7 +1922,7 @@ void OpenALSoundRenderer::UpdateListener(SoundListener *listener)
 
 		if(EnvSlot != 0)
 		{
-			LoadReverb(env);
+			LoadReverb(env, EnvSlot);
 
 			alFilterf(EnvFilters[0], AL_LOWPASS_GAIN, 1.f);
 			alFilterf(EnvFilters[0], AL_LOWPASS_GAINHF, 1.f);
@@ -2101,7 +2118,63 @@ void OpenALSoundRenderer::PurgeStoppedSources()
 	getALError();
 }
 
-void OpenALSoundRenderer::LoadReverb(const ReverbContainer *env)
+//==========================================================================
+//
+// [UCZDoom] SetEcho
+//
+// Gives a source an echo of its own (SNDF_ECHO), or none with the ID 0. The
+// first send is the environment of the listener, this one uses the next two: on
+// two speakers, one reverb of OpenAL Soft is louder in the middle, so there is
+// one for each side. The second is a little smaller, for both not to be alike.
+//
+// The echo of a sound is as loud as the sound itself wherever it comes from:
+// OpenAL must not work out a level for it (AL_EFFECTSLOT_AUXILIARY_SEND_AUTO).
+//
+//==========================================================================
+
+void OpenALSoundRenderer::SetEcho(ALuint source, int id)
+{
+	if(EnvSlot == 0 || (id == 0 && Echoes.CountUsed() == 0))
+		return;
+
+	EchoPair echo = {};
+	if(ReverbContainer *env = id != 0 ? S_FindEnvironment(id) : nullptr)
+	{
+		const EchoPair *known = Echoes.CheckKey(env->ID);
+		if(known)
+			echo = *known;
+		else
+		{
+			ALCint sends = 0;
+			alcGetIntegerv(Device, ALC_MAX_AUXILIARY_SENDS, 1, &sends);
+			if(sends > 2)
+			{
+				alGenAuxiliaryEffectSlots(2, echo.Slots);
+				if(getALError() != AL_NO_ERROR)
+					echo = {};
+				else for(ALuint slot : echo.Slots)
+					alAuxiliaryEffectSloti(slot, AL_EFFECTSLOT_AUXILIARY_SEND_AUTO, AL_FALSE);
+			}
+			Echoes.Insert(env->ID, echo);
+		}
+		if(echo.Slots[0] != 0 && (!known || env->Modified))
+		{
+			ReverbContainer half = *env;
+			half.ID |= 0x8000;	// not the one which a place may have as its environment
+			half.Modified = true;
+			half.Properties.ReflectionsPan0 = half.Properties.ReverbPan0 = -1.f;
+			LoadReverb(&half, echo.Slots[0]);
+			half.Properties.ReflectionsPan0 = half.Properties.ReverbPan0 = 1.f;
+			half.Properties.EnvSize *= .97f;
+			LoadReverb(&half, echo.Slots[1]);
+			env->Modified = false;
+		}
+	}
+	for(int i = 0; i < 2; i++)
+		alSource3i(source, AL_AUXILIARY_SEND_FILTER, echo.Slots[i], i + 1, AL_FILTER_NULL);
+}
+
+void OpenALSoundRenderer::LoadReverb(const ReverbContainer *env, ALuint slot)
 {
 	ALuint *envReverb = EnvEffects.CheckKey(env->ID);
 	bool doLoad = (env->Modified || !envReverb);
@@ -2203,7 +2276,7 @@ void OpenALSoundRenderer::LoadReverb(const ReverbContainer *env)
 #undef mB2Gain
 	}
 
-	alAuxiliaryEffectSloti(EnvSlot, AL_EFFECTSLOT_EFFECT, *envReverb);
+	alAuxiliaryEffectSloti(slot, AL_EFFECTSLOT_EFFECT, *envReverb);
 	getALError();
 }
 

@@ -880,8 +880,8 @@ feu 17).
 - Distance : RE : volume plein sous 200 unités, puis `127 × (1700 − d) / 1500` (linéaire) ; Kex :
   mêmes bornes, mais `v × (v / 127)²` (cubique) [Kex] ; UCZDoom suit Kex (`$rolloff * custom 200
   1700`, courbe construite par `sound/d64_sound.cpp`). Volume propre à chaque son (Kex,
-  `2 − 10^(t / 120)`) → `$volume` du SNDINFO. Envoi de réverbération 16 / 32 selon les flags du
-  secteur [RE] (phase 7).
+  `2 − 10^(t / 120)`) → `$volume` du SNDINFO. Écho selon les flags du
+  secteur : voir plus bas.
 - Musique : 24 fichiers MIDI ; les numéros de programme sont des **instruments Doom 64 (non General
   MIDI)**, joués avec `DOOMSND.DLS` ; marques de boucle `FF 7F 02 00 23` (début) et `FF 7F 04 00 20 xx xx`
   (fin) [données]. RE et EX : chaque piste boucle à part ; Kex : une seule boucle, du début le plus tardif
@@ -896,6 +896,10 @@ feu 17).
 - Place : `128 − 160 × sinus` sur 128 (RE et EX : 96), puissance constante ; son qui part au-delà de 1 700
   unités : pas joué ; six départs du même son par tic, 32 en tout ; un son n'en coupe pas un autre du même objet,
   sauf un projectile qui explose [Kex]. UCZDoom : `d64_soundplace` (étape 7.3).
+- Écho : choisi au départ du son par le secteur de sa source, `0x1` (« Echo Sounds ») et `0x2` (« Heavy Echo
+  Sounds »). Kex : 1,75 s ; 3 s ; 4 s avec les deux, même force. RE et EX : une seule grande salle, envoi 16 ou 32,
+  `0x1` gagne. Rien pour un son sans source (menus, objets ramassés, tonnerre). UCZDoom suit Kex : `d64_reverb`,
+  `filter/doom64/reverbs.txt` (étape 7.4).
 
 ## 16. Pièges pour UZDoom
 

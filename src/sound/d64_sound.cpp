@@ -30,6 +30,9 @@
 ** of the Kex engine, and its limits. No sound cuts another of the same thing
 ** there; UZDoom keeps one per channel, and two of the same sound near a place.
 **
+** Echo: a sector can have two flags, "Echo Sounds" and "Heavy Echo Sounds" in
+** the map editors. d64_reverb lets the sounds which start there resound.
+**
 */
 
 #include <algorithm>
@@ -38,8 +41,10 @@
 #include "d64_sound.h"
 #include "c_cvars.h"
 #include "c_dispatch.h"
+#include "d64_defs.h"
 #include "doomstat.h"
 #include "filesystem.h"
+#include "g_levellocals.h"
 #include "gi.h"
 #include "i_sound.h"
 #include "printf.h"
@@ -145,6 +150,34 @@ bool D64_CountSound(int lump, unsigned playing)
 	if (now >= TIC_SOUNDS || playing >= SAME_SOUNDS) return false;
 	started.Push(lump);
 	return true;
+}
+
+//==========================================================================
+//
+// D64_SoundEcho
+//
+// The Kex engine (S_StartSound 1401953d0, 140194a50) looks at the sector below
+// the place where a sound starts, not at that of the player: 1.75 seconds of
+// echo with the first flag, 3 with the second, 4 with both. The sound keeps it
+// until its end. DOOM64-RE and Doom64EX have one large room instead, twice as
+// loud with the second flag alone, and the first flag wins.
+//
+// The echoes themselves are in filter/doom64/reverbs.txt.
+//
+//==========================================================================
+
+CVAR(Bool, d64_reverb, true, CVAR_ARCHIVE)
+
+static constexpr int D64_ECHOES = 64 << 8;	// + 1, 2 and 3 in reverbs.txt, after the two flags
+
+int D64_SoundEcho(const FVector3 &pos)
+{
+	const auto &flags = primaryLevel->Doom64SectorFlags;
+	if (!d64_reverb || !(gameinfo.flags & GI_DOOM64) || flags.Size() == 0) return 0;
+
+	const unsigned sector = primaryLevel->PointInSector(pos.X, pos.Z)->Index();
+	const int echo = sector < flags.Size() ? flags[sector] & (D64_MS_REVERB | D64_MS_REVERBHEAVY) : 0;
+	return echo ? D64_ECHOES + echo : 0;
 }
 
 bool D64DebugSounds;
