@@ -887,6 +887,9 @@ feu 17).
   (fin) [données]. RE et EX : chaque piste boucle à part ; Kex : une seule boucle, du début le plus tardif
   à la fin la plus tardive, et MUSTITLE en entier [Kex]. UCZDoom suit Kex (étape 7.1a, `sound/d64_music.cpp`,
   FluidSynth) ; `d64_musicdls 0` : synthétiseur et boucles d'UZDoom.
+- Musique, gauche et droite : position donnée par le morceau (CC 10) seulement, partage `√((1 ± p) / 2)` ;
+  celle des instruments de la banque ne compte pas [Kex] ; elle compte sur la N64 [RE]. Filtre passe-bas de
+  12 dB par octave à 2 500 Hz, sauf sur les morceaux 20 à 23 [Kex] ; `d64_musicfilter` (étape 7.1b).
 
 ## 16. Pièges pour UZDoom
 

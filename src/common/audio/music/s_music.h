@@ -42,14 +42,25 @@ SoundStream *S_CreateCustomStream(size_t size, int samplerate, int numchannels, 
 void S_StopCustomStream(SoundStream* stream);
 void S_PauseAllCustomStreams(bool on);
 
-struct MidiDeviceSetting;
+struct MidiDeviceSetting
+{
+	int device;
+	FString args;
+};
+
+// [UCZDoom] How a game wants one of its songs to be played.
+struct GameSong
+{
+	MidiDeviceSetting Device;
+	TArray<uint8_t> Data;			// another song to play in its place, unless empty
+	void(*Process)(float *samples, int frames, int channels, int rate) = nullptr;	// changes the sound while it plays
+};
 
 struct MusicCallbacks
 {
 	FString(*LookupFileName)(const char* fn, int &order);
 	int(*FindMusic)(const char* fn);
-	// [UCZDoom] May choose the device of a song without a $mididevice, and give another song to play in its place.
-	bool(*PrepareSong)(const uint8_t *data, size_t size, MidiDeviceSetting &device, TArray<uint8_t> &song) = nullptr;
+	bool(*PrepareSong)(int lump, const uint8_t *data, size_t size, GameSong &song) = nullptr;	// [UCZDoom] for songs without a $mididevice; false: nothing to change
 };
 void S_SetMusicCallbacks(MusicCallbacks* cb);
 
@@ -89,12 +100,6 @@ void S_ResumeMusic ();
 // Updates music & sounds
 //
 void S_UpdateMusic ();
-
-struct MidiDeviceSetting
-{
-	int device;
-	FString args;
-};
 
 typedef TMap<int, MidiDeviceSetting> MidiDeviceMap;
 typedef TMap<int, float> MusicVolumeMap;

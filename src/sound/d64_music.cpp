@@ -21,11 +21,20 @@
 ** they are played: one track, the same events at the same ticks, and the loop
 ** as the EMIDI controllers 118 and 119, which ZMusic follows.
 **
+** Two more differences between FMOD and FluidSynth show from left to right:
+** FMOD does not use the place which the bank gives to an instrument, and its
+** pan controller follows another curve. Songs without this controller, most of
+** them, are thus exactly in the middle.
+**
+** The Kex engine also softens its 20 ambient songs with a low-pass filter
+** (1401933e0): 12 dB per octave above 2500 Hz.
+**
 */
 
 #include <algorithm>
 #include <math.h>
 #include "d64_music.h"
+#include "basics.h"
 #include "c_cvars.h"
 #include "c_dispatch.h"
 #include "cmdlib.h"
@@ -45,9 +54,75 @@ CUSTOM_CVAR(Bool, d64_musicdls, true, CVAR_ARCHIVE | CVAR_NOINITCALL)
 	if (gameinfo.flags & GI_DOOM64) S_MIDIDeviceChanged(0);
 }
 
+// The low-pass filter of the Kex engine on the ambient songs, heard at once.
+CVAR(Bool, d64_musicfilter, true, CVAR_ARCHIVE)
+
+// Place of the instruments of the bank, by bank and program, in thousandths (0: middle).
+static TMap<uint32_t, double> BankPlaces;
+
+static uint32_t PlaceKey(uint32_t bank, uint32_t program)
+{
+	return (bank << 7) | program;
+}
+
+//==========================================================================
+//
+// ReadBankPlaces
+//
+// Looks for the instruments of a DLS file which are not in the middle: a
+// connection of their articulation from nothing to the pan.
+//
+//==========================================================================
+
+static void ReadBankPlaces(const uint8_t *data, size_t pos, size_t end, bool instrument, uint32_t &key)
+{
+	auto word = [&](size_t at) { return uint32_t(data[at] | (data[at + 1] << 8)); };
+	auto dword = [&](size_t at) { return word(at) | (word(at + 2) << 16); };
+
+	while (pos + 8 <= end)
+	{
+		const size_t size = dword(pos + 4), start = pos + 8;
+		if (size > end - start) break;
+		auto is = [&](const char *name, size_t at) { return !memcmp(data + at, name, 4); };
+
+		if ((is("RIFF", pos) || is("LIST", pos)) && size >= 4)
+		{
+			const bool ins = is("ins ", start);
+			if (ins || is("DLS ", start) || is("lins", start) || (instrument && (is("lart", start) || is("lar2", start))))
+			{
+				ReadBankPlaces(data, start + 4, start + size, instrument || ins, key);
+			}
+		}
+		else if (instrument && is("insh", pos) && size >= 12)
+		{
+			const uint32_t bank = dword(start + 4);		// controller 0 above, controller 32 below
+			key = PlaceKey((bank >> 8) & 0x7F, dword(start + 8) & 0x7F);
+		}
+		else if (instrument && (is("art1", pos) || is("art2", pos)) && size >= 8)
+		{
+			size_t at = start + dword(start);
+			for (uint32_t left = dword(start + 4); left > 0 && at + 12 <= start + size; left--, at += 12)
+			{
+				// Source and control: none. Destination 4: the pan.
+				if (word(at) == 0 && word(at + 2) == 0 && word(at + 4) == 4) BankPlaces[key] = int32_t(dword(at + 8)) / 65536.;
+			}
+		}
+		pos = start + size + (size & 1);
+	}
+}
+
 void D64_SetMusicBank(const char *path)
 {
 	MusicBank = path;
+	BankPlaces.Clear();
+
+	FileReader file;
+	if (*path && file.OpenFile(path))
+	{
+		auto data = file.Read();
+		uint32_t key = 0;
+		ReadBankPlaces(data.bytes(), 0, data.size(), false, key);
+	}
 }
 
 namespace
@@ -64,6 +139,10 @@ enum
 	CTRL_Pan = 10,
 	CTRL_BankLSB = 32,
 	CTRL_DataLSB = 38,
+	CTRL_NRPNLSB = 98,
+	CTRL_NRPNMSB = 99,
+	CTRL_RPNLSB = 100,
+	CTRL_RPNMSB = 101,
 	CTRL_FirstRPN = 96,			// 96 to 101: data increment, decrement, and the choice of a parameter
 	CTRL_LastRPN = 101,
 	CTRL_FirstEMIDI = 110,		// 110 to 119: ZMusic reads them as EMIDI commands, FMOD does not
@@ -402,6 +481,31 @@ struct FSongWriter
 		Number(0xFF5103, 3);
 		Number(tempo, 3);
 	}
+
+	// Pan controller: FMOD shares the power in proportion, FluidSynth along a quarter of a circle.
+	void Pan(uint32_t tick, int channel, int pan)
+	{
+		const double place = clamp((pan - 64) / 64., -1., 1.);
+		const double angle = acos(sqrt((1. - place) / 2.)) / (M_PI / 4.);		// 1: middle
+		Event(tick, 0xB0 | channel, CTRL_Pan, clamp((int)lround(64. * angle), 0, 127));
+	}
+
+	// Puts the instrument of a channel in the middle: the opposite of its place, as a generator
+	// offset (NRPN 120/17 of the SoundFont standard). The parameter chosen by the song is chosen again.
+	void Middle(uint32_t tick, int channel, const FSongChannel &now)
+	{
+		const int program = std::max(now.Program, 0), bank = std::max(now.Control[CTRL_BankMSB], 0);
+		const double *place = BankPlaces.CheckKey(PlaceKey(bank, program));
+		if (place == nullptr) place = BankPlaces.CheckKey(PlaceKey(0, program));
+		const int offset = 8192 - (place != nullptr ? (int)lround(*place) : 0);
+		const int status = 0xB0 | channel;
+		Event(tick, status, CTRL_NRPNMSB, 120);
+		Event(tick, status, CTRL_NRPNLSB, 17);
+		Event(tick, status, CTRL_DataLSB, offset & 127);
+		Event(tick, status, CTRL_DataMSB, (offset >> 7) & 127);
+		Event(tick, status, CTRL_RPNMSB, now.Control[CTRL_RPNMSB] >= 0 ? now.Control[CTRL_RPNMSB] : 127);
+		Event(tick, status, CTRL_RPNLSB, now.Control[CTRL_RPNLSB] >= 0 ? now.Control[CTRL_RPNLSB] : 127);
+	}
 };
 
 }
@@ -447,8 +551,14 @@ static void WriteSong(const FSong &song, const FSongLoop &loop, TArray<uint8_t> 
 		if (ev.Tick >= loop.End) break;
 		tempos(ev.Tick);
 		if (!started && ev.Tick >= loop.Start) start();
-		now[ev.Status & 15].Follow(ev);
-		w.Event(ev.Tick, ev.Status, ev.Data1, ev.Data2);
+
+		const int c = ev.Status & 15, kind = ev.Status & 0xF0;
+		const bool first = !now[c].Used;
+		now[c].Follow(ev);
+		if (first && kind != 0xC0) w.Middle(ev.Tick, c, now[c]);		// until a program comes, the first one
+		if (kind == 0xB0 && ev.Data1 == CTRL_Pan) w.Pan(ev.Tick, c, ev.Data2);
+		else w.Event(ev.Tick, ev.Status, ev.Data1, ev.Data2);
+		if (kind == 0xC0) w.Middle(ev.Tick, c, now[c]);
 	}
 	tempos(loop.End);
 	if (!started) start();
@@ -473,8 +583,9 @@ static void WriteSong(const FSong &song, const FSongLoop &loop, TArray<uint8_t> 
 		back(CTRL_BankMSB, 0);
 		back(CTRL_BankLSB, 0);
 		if (was.Program >= 0 || is.Program >= 0) w.Event(loop.End, 0xC0 | c, std::max(was.Program, 0));
+		w.Middle(loop.End, c, was);
 		back(CTRL_Volume, 100);
-		back(CTRL_Pan, 64);
+		if (was.Control[CTRL_Pan] >= 0 || is.Control[CTRL_Pan] >= 0) w.Pan(loop.End, c, was.Control[CTRL_Pan] >= 0 ? was.Control[CTRL_Pan] : 64);
 		for (int i = 1; i < CTRL_FirstEMIDI; i++)
 		{
 			if (i == CTRL_Volume || i == CTRL_Pan || i == CTRL_BankLSB || i == CTRL_DataMSB || i == CTRL_DataLSB) continue;
@@ -495,21 +606,105 @@ static void WriteSong(const FSong &song, const FSongLoop &loop, TArray<uint8_t> 
 
 //==========================================================================
 //
+// SongIndex
+//
+// The number of a song for the Kex engine: its place between DM_START and
+// DM_END, where the songs of a mod come last and replace those of the same
+// name, like its textures (14019bc60). -1 for others.
+//
+//==========================================================================
+
+static int SongIndex(int song)
+{
+	TArray<int> songs, ofmod;
+	for (int wad = fileSystem.GetMaxIwadNum(); wad < fileSystem.GetNumWads(); wad++)
+	{
+		bool inside = false;
+		const int last = fileSystem.GetLastEntry(wad);
+		ofmod.Clear();
+		for (int lump = fileSystem.GetFirstEntry(wad); lump <= last; lump++)
+		{
+			const char *name = fileSystem.GetFileShortName(lump);
+			if (!strnicmp(name, "DM_START", 8)) inside = true;
+			else if (!strnicmp(name, "DM_END", 8)) inside = false;
+			else if (inside) ofmod.Push(lump);
+		}
+		for (int lump : ofmod)
+		{
+			for (int i = (int)songs.Size() - 1; i >= 0; i--)
+			{
+				if (!strnicmp(fileSystem.GetFileShortName(songs[i]), fileSystem.GetFileShortName(lump), 8)) songs.Delete(i);
+			}
+		}
+		songs.Append(ofmod);
+	}
+	const unsigned int index = songs.Find(song);
+	return index < songs.Size() ? (int)index : -1;
+}
+
+//==========================================================================
+//
+// FilterSong
+//
+// Low-pass of the second order (Butterworth), like the one of FMOD
+// (FMOD_DSP_MULTIBAND_EQ_FILTER_LOWPASS_12DB, resonance .707). Runs in the
+// thread of the sound; its memory is cleared before a song starts.
+//
+//==========================================================================
+
+static double FilterMemory[2][2];
+
+static void FilterSong(float *samples, int frames, int channels, int rate)
+{
+	constexpr double cut = 2500, resonance = 0.707;
+	if (rate <= 2 * cut || channels > 2) return;
+
+	const double w = 2 * M_PI * cut / rate, alpha = sin(w) / (2 * resonance), a0 = 1 + alpha;
+	const double b = (1 - cos(w)) / (2 * a0), a1 = -2 * cos(w) / a0, a2 = (1 - alpha) / a0;
+	for (int c = 0; c < channels; c++)
+	{
+		double *m = FilterMemory[c];
+		float *s = samples + c;
+		for (int i = 0; i < frames; i++, s += channels)
+		{
+			const double in = b * *s, out = in + m[0];
+			m[0] = 2 * in - a1 * out + m[1];
+			m[1] = in - a2 * out;
+			if (d64_musicfilter) *s = (float)out;		// always computed: no click when it is turned on
+		}
+		for (int i = 0; i < 2; i++) if (fabs(m[i]) < 1e-15) m[i] = 0;
+	}
+}
+
+// Not MUSFINAL, MUSDONE, MUSINTRO and MUSTITLE (140193cf0).
+static bool IsFiltered(int song)
+{
+	const int index = SongIndex(song);
+	return index < 20 || index > 23;
+}
+
+//==========================================================================
+//
 // D64_PrepareSong
 //
 //==========================================================================
 
-bool D64_PrepareSong(const uint8_t *data, size_t size, MidiDeviceSetting &device, TArray<uint8_t> &song)
+bool D64_PrepareSong(int lump, const uint8_t *data, size_t size, GameSong &song)
 {
 	if (!(gameinfo.flags & GI_DOOM64) || !d64_musicdls || MusicBank.IsEmpty()) return false;
 	if (size < 14 || memcmp(data, "MThd", 4)) return false;		// OGG and others: as they are
 	if (!FileExists(MusicBank)) return false;
 
-	device.device = MDEV_FLUIDSYNTH;
-	device.args = MusicBank;
+	song.Device.device = MDEV_FLUIDSYNTH;
+	song.Device.args = MusicBank;
+	if (IsFiltered(lump))
+	{
+		memset(FilterMemory, 0, sizeof(FilterMemory));
+		song.Process = FilterSong;
+	}
 
 	FSong read;
-	if (read.Read(data, size)) WriteSong(read, FindLoop(read, data, size), song);
+	if (read.Read(data, size)) WriteSong(read, FindLoop(read, data, size), song.Data);
 	return true;
 }
 
@@ -544,8 +739,8 @@ CCMD(d64_songs)
 		const FSongLoop loop = FindLoop(song, data.bytes(), data.size());
 		TArray<uint8_t> out;
 		WriteSong(song, loop, out);
-		Printf("%s: %u events, ticks %u to %u, %.3f to %.3f s, %s, %u bytes, crc %08x\n", name, song.Events.Size(), loop.Start, loop.End,
+		Printf("%s: %u events, ticks %u to %u, %.3f to %.3f s, %s, %u bytes, crc %08x, number %d%s\n", name, song.Events.Size(), loop.Start, loop.End,
 			song.TickToMs(loop.Start) / 1000., song.TickToMs(loop.End) / 1000., loop.Marked ? "loop of the song" : "whole song", out.Size(),
-			CalcCRC32(out.Data(), out.Size()));
+			CalcCRC32(out.Data(), out.Size()), SongIndex(lump), IsFiltered(lump) ? ", filtered" : "");
 	}
 }

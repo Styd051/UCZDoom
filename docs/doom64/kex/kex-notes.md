@@ -4294,10 +4294,13 @@ Lu dans l'exécutable, puis mesuré dans les vidéos de l'utilisateur. Complète
     mesure (`FF 58`) du fichier.
   - **Mesuré** dans les vidéos, en comparant le son de Kex avec lui-même : MUSFINAL revient après 53,329 s (ses marques : 53,329) ; MUSTITLE après 118,227 s (ses marques : 115,556 ; fichier entier : 118,142).
     FMOD attend donc 85 ms de plus avant de recommencer un morceau entier (4 096 échantillons à 48 000 Hz).
-- **Filtre** : un passe-bas de 12 dB par octave à 2 500 Hz (`FMOD_DSP_TYPE_MULTIBAND_EQ`) sur les morceaux 0 à 19, les ambiances. Pas sur 20 à 23 (MUSFINAL, MUSDONE, MUSINTRO, MUSTITLE), ni sur une musique qui n'est
-  pas un MIDI (OGG d'un mod).
+- **Filtre** : un passe-bas de 12 dB par octave à 2 500 Hz, résonance 0,707 (`FMOD_DSP_TYPE_MULTIBAND_EQ`), sur tous les MIDI sauf les morceaux 20 à 23 (MUSFINAL, MUSDONE, MUSINTRO, MUSTITLE). Pas sur une musique qui
+  n'est pas un MIDI (OGG d'un mod). Le numéro est la place dans la section `DM_` : les morceaux d'un mod viennent à la fin et remplacent ceux du même nom, comme les textures (`14019bc60`).
 - **Volume** : `snd_musicvolume` × 0,5 × 1,1 ; 0,5 au départ. Sur la N64, déjà × 1,1.
-- **Mono** : mesuré, aucune différence entre la gauche et la droite (MUSAMB01, MUSFINAL).
+- **Gauche et droite** (corrigé à la 7.1b : les notes disaient « mono ») : FMOD suit le contrôleur de position (CC 10) des morceaux, mais **pas** la position que la banque donne à 37 de ses 54 instruments. 21 morceaux
+  gardent ce contrôleur au milieu : ils sont donc exactement au milieu. Les trois autres sont en stéréo : MUSDONE (de 54 à 104), MUSINTRO et MUSTITLE (un instrument qui va d'un côté à l'autre).
+  - Partage entre les deux côtés : gauche `√((1 − p) / 2)`, droite `√((1 + p) / 2)`, avec p = (position − 64) / 64. Mesuré sur MUSDONE : − 0,071 à − 0,079 aux moments sans autre son ; calcul : − 0,0785 pour un
+    instrument en 74. FluidSynth, qui suit un quart de cercle, donnerait − 0,123.
 
 ### Sons (départ `1401953d0` et `140194a50`, chaque tic `140195120`, distance `140195480`)
 - **Volume** : `snd_volume` × 0,5 × 0,85 × distance × facteur du son ; 0,85 au départ.
@@ -4323,7 +4326,8 @@ Diffusion 1. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne d
 |---|---|---|---|---|---|---|
 | Instruments | `DOOMSND.DLS`, FMOD | ceux de la cartouche | `DOOMSND.SF2`, FluidSynth | `DOOMSND.SF2`, FluidSynth | aucun fichier d'instruments | musiques IT et OGG |
 | Boucle | globale, points les plus tardifs ; MUSTITLE en entier | par piste | par piste | marques non lues dans son lecteur MIDI | MIDI d'UZDoom | — |
-| Musique | mono, filtre à 2 500 Hz sur les ambiances | stéréo | stéréo | stéréo | UZDoom | UZDoom |
+| Place des instruments | celle du morceau seulement | celles du morceau et de l'instrument, ajoutées (`n64cmd.c`) | celles du morceau et de la banque (FluidSynth) | idem | UZDoom | UZDoom |
+| Filtre de la musique | 2 500 Hz sur les ambiances | aucun | aucun | aucun | UZDoom | UZDoom |
 | Volumes au départ | 0,5 et 0,85 | 80 sur 100 | 80 sur 100 | GZDoom | UZDoom | UZDoom |
 | Place d'un son | à plat, écart 160 | à plat, écart 96 | à plat, écart 96 | GZDoom | UZDoom | UZDoom |
 | Réverbération | par source, deux forces et un cumul | par source, envoi 16 ou 32, grande salle | par source, envoi 16 ou 32 | par zone, 1,9 et 2,8 s | par zone (`reverbs.txt`) | — |
@@ -4342,6 +4346,23 @@ Le lecteur DLS de FluidSynth 2.5.7, présent dans ZMusic mais désactivé, lit `
   l'effet exact de FMOD ne se voit que dans quelques morceaux de DOOM64RR, non comparés.
 - Un morceau joué en entier attend 85 ms avant de recommencer, comme FMOD.
 - `d64_musicdls` (1) : 0 rend le synthétiseur et les boucles d'UZDoom ; le morceau repart au début. `d64_songs [noms]` : où chaque morceau boucle.
+
+### Étape 7.1b dans UCZDoom : place des instruments et filtre (27/12/2026)
+**Revérifié** : le filtre, sur trois minutes de MUSAMB01 (vidéo des crédits, sans aucun autre son). Écart de niveau entre Kex et notre rendu sans filtre, moins celui de MUSFINAL, que Kex ne filtre pas :
+
+| Bande (Hz) | 640-1 250 | 1 250-1 800 | 1 800-2 500 | 2 500-3 500 | 3 500-5 000 | 5 000-7 000 | 7 000-10 000 |
+|---|---|---|---|---|---|---|---|
+| Mesuré (dB) | − 0,9 | − 1,4 | − 2,0 | − 4,0 | − 8,5 | − 12,2 | − 18,1 |
+| Filtre de Butterworth à 2 500 Hz, au milieu de la bande | − 0,1 | − 0,5 | − 1,8 | − 4,7 | − 9,5 | − 15,1 | − 21,0 |
+
+Dans les bandes hautes, le son est surtout en bas de la bande : la mesure y est donc un peu au-dessus du calcul.
+
+**Fait** (`src/sound/d64_music.cpp`) :
+- chaque instrument est ramené au milieu dans le morceau réécrit, par un message que FluidSynth connaît (NRPN 120 / 17 du standard SoundFont) ; ses positions sont lues dans `DOOMSND.DLS` au lancement ;
+- le contrôleur de position suit la courbe de FMOD ;
+- le filtre passe sur le son de FluidSynth, dans `FillStream` (`music.cpp`) ; `d64_musicfilter` (1), entendu tout de suite ; `d64_songs` montre le numéro de Kex et les morceaux filtrés.
+
+**Pas de réglage** pour la place des instruments : l'écart est petit (4 % pour la plupart) et `d64_musicdls 0` rend déjà tout ce que fait UZDoom.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

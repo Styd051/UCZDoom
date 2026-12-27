@@ -5913,7 +5913,7 @@ Détail et tableau à six colonnes : notes Kex, « Son et musique (phase 7) ».
 **Trouvé** :
 - UZDoom joue aujourd'hui nos musiques avec ses propres instruments, qui ne sont pas ceux de DOOM 64. FluidSynth, déjà dans le moteur, sait lire `DOOMSND.DLS` une fois son lecteur DLS activé : essai fait à part,
   très proche de Kex.
-- La musique de Kex est mono, et un filtre adoucit les 20 ambiances.
+- La musique de Kex est mono (**faux**, corrigé à la 7.1b), et un filtre adoucit les 20 ambiances.
 - Kex applique une réverbération dans 33 cartes, près de la moitié des secteurs. Nous n'en avons aucune.
 
 **Choix de l'utilisateur** : musique mono comme Kex ; volumes propres à DOOM 64 (musique 50 %, sons 85 %) ; place des sons comme Kex. Un réglage rend chaque fois ce que fait UZDoom.
@@ -5989,3 +5989,36 @@ dans Kex.
 **Test de l'utilisateur** (27/12/2026), à l'oreille : « Test OK ».
 
 **Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.1a terminée.** Prochaine étape : 7.1b.
+
+### Étape 7.1b — Place des instruments et filtre des ambiances (27/12/2026)
+
+**Demande de l'utilisateur** : « Lancer la 7.1b ».
+
+**Erreur de l'analyse, trouvée avant de coder** : Kex n'est pas mono. L'analyse n'avait mesuré que MUSAMB01 et MUSFINAL, où tout est au milieu. En suivant la gauche et la droite dans cinq vidéos :
+- le titre, les ambiances et la musique de fin sont exactement au milieu ; MUSDONE penche à droite (− 0,07) ; MUSINTRO passe d'un côté à l'autre ;
+- FMOD suit donc la position écrite dans les morceaux, mais pas celle que la banque donne à 37 instruments. C'est cette dernière qui rendait notre musique un peu décalée.
+
+L'utilisateur avait choisi « mono, **comme Kex** ». La règle « Kex est la référence » l'emporte : la musique suit Kex, et n'est donc pas mono dans MUSDONE, MUSINTRO et MUSTITLE. Il en est prévenu à la fin de l'étape.
+
+**Fait** :
+- `d64_music.cpp` : positions des instruments lues dans `DOOMSND.DLS` et annulées ; courbe gauche-droite de FMOD ; filtre à 2 500 Hz ; numéro d'un morceau comme Kex, mods compris ; réglage `d64_musicfilter` (1).
+- `music.cpp`, `s_music.h` : un jeu peut modifier le son d'un morceau pendant qu'il joue.
+- Pas de réglage `d64_musicmono`, prévu dans le plan : il n'a plus de sens. `d64_musicdls 0` rend tout ce que fait UZDoom.
+
+**Tests** :
+- Les 24 morceaux du jeu et 55 de DOOM64RR : identiques, à l'octet près, à une seconde écriture faite à part ; numéros et morceaux filtrés comme Kex.
+- Son enregistré en jeu et comparé aux vidéos : MUSAMB01 et MUSFINAL exactement au milieu ; MUSDONE à − 0,06 à − 0,07 (Kex : − 0,06 à − 0,08). Filtre : de 320 à 7 000 Hz, MUSAMB01 est à 2 dB près au niveau de Kex, comme
+  MUSFINAL, que Kex ne filtre pas. Quatre autres formes de filtre essayées : aucune ne colle mieux.
+- `d64_musicfilter` 0 puis 1 pendant un morceau : l'effet s'entend aussitôt, sans claquement.
+- Dossier du jeu avec des accents, autre synthétiseur choisi, `$mididevice` d'un mod, OGG de DOOM64RR, changement de morceau et de carte, sauvegarde et chargement : OK.
+
+**Défaut d'UZDoom trouvé par la non-régression** : avec le nouveau réglage, **toutes les images de tous les jeux** étaient 9 % plus claires. Cause : le point blanc de l'image (`vid_i_whitepoint`) valait 1,2 au lieu de 1. UZDoom
+donne 1 au point noir au départ, et calcule le point blanc à partir de lui ; le résultat dépend donc de l'ordre où les réglages sont lus au démarrage, et cet ordre change avec leurs noms. `d64_musicfilter` l'avait changé.
+Corrigé dans `hw_cvars.cpp` : le point noir part de 0, et l'ordre ne compte plus. Les programmes d'avant n'avaient pas ce défaut à l'écran (images de la 7.1a, de la mise à jour et des étapes précédentes : point blanc à 1).
+
+**Non-régression** (après la correction) : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Strife, SVE et Unseen Evil identiques au pixel à la 7.1a ; Doom, Doom II, Heretic et CE :
+bruit habituel ; Hexen : classe tirée au hasard, et un éclair au moment de l'image. Musique de Doom II : la même onde qu'avant (corrélation 1,0000). Compilation sans avertissement, `modcheck` OK, sélecteur et noms des mods OK, aucune trace de plantage.
+
+**Test de l'utilisateur** (27/12/2026), à l'oreille : « tout semble fonctionne correctement, j'ai remarqué aucun bug pour le moment ». Prévenu que la musique n'est pas mono dans trois morceaux, comme Kex, il garde ce choix.
+
+**Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.1b terminée.** Prochaine étape : 7.2 (volumes).

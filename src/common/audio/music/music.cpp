@@ -204,6 +204,9 @@ void S_PauseAllCustomStreams(bool on)
 	}
 }
 
+static decltype(GameSong::Process) processStream;	// [UCZDoom]
+static int streamChannels, streamRate;
+
 static TArray<int16_t> convert;
 static bool FillStream(SoundStream* stream, void* buff, int len, void* userdata)
 {
@@ -237,6 +240,7 @@ static bool FillStream(SoundStream* stream, void* buff, int len, void* userdata)
 		memset((char*)buff, 0, len);
 		return false;
 	}
+	if (processStream != nullptr) processStream((float*)buff, len / (4 * streamChannels), streamChannels, streamRate);
 	return true;
 }
 
@@ -248,6 +252,8 @@ void S_CreateStream()
 	ZMusic_GetStreamInfoEx(mus_playing.handle, &fmt);
 	mus_playing.isfloat = fmt.mSampleType == SampleType_Float32;
 	if (!mus_playing.isfloat) fmt.mBufferSize *= 2;
+	streamChannels = fmt.mChannelConfig == ChannelConfig_Mono ? 1 : 2;
+	streamRate = fmt.mSampleRate;
 	if (fmt.mBufferSize > 0) // if buffer size is 0 the library will play the song itself (e.g. Windows system synth.)
 	{
 		// always create a floating point streaming buffer so we can apply replay gain without risk of integer overflows.
@@ -765,12 +771,12 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 		int* mplay = ModPlayers.CheckKey(lumpnum);
 
 		// [UCZDoom] DOOM 64 plays its songs with its own instruments and loops.
-		MidiDeviceSetting gamedevice;
-		TArray<uint8_t> gamesong;
-		if (devp == nullptr && mus_cb.PrepareSong != nullptr && mus_cb.PrepareSong(m.bytes(), m.size(), gamedevice, gamesong))
+		GameSong game;
+		if (devp == nullptr && mus_cb.PrepareSong != nullptr && mus_cb.PrepareSong(lumpnum, m.bytes(), m.size(), game))
 		{
-			devp = &gamedevice;
+			devp = &game.Device;
 		}
+		processStream = game.Process;
 
 		auto volp = MusicVolumes.CheckKey(lumpnum);
 		if (volp)
@@ -782,14 +788,14 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 		{
 			CheckReplayGain(musicname, devp ? (EMidiDevice)devp->device : MDEV_DEFAULT, devp ? devp->args.GetChars() : "");
 		}
-		auto mreader = gamesong.Size() > 0 ? nullptr : GetMusicReader(reader);	// this passes the file reader to the newly created wrapper.
+		auto mreader = game.Data.Size() > 0 ? nullptr : GetMusicReader(reader);	// this passes the file reader to the newly created wrapper.
 		int mod_player = mplay? *mplay : *mod_preferred_player;
 		int scratch;
 
 		// This config var is only effective when opening a music stream so there's no need for active synchronization. Setting it here is sufficient.
 		// Ideally this should have been a parameter to ZMusic_OpenSong, but that would have necessitated an API break.
 		ChangeMusicSettingInt(zmusic_mod_preferredplayer, mus_playing.handle, mod_player, &scratch);
-		if (gamesong.Size() > 0) mus_playing.handle = ZMusic_OpenSongMem(gamesong.Data(), gamesong.Size(), (EMidiDevice)devp->device, devp->args.GetChars());
+		if (game.Data.Size() > 0) mus_playing.handle = ZMusic_OpenSongMem(game.Data.Data(), game.Data.Size(), (EMidiDevice)devp->device, devp->args.GetChars());
 		else mus_playing.handle = ZMusic_OpenSong(mreader, devp ? (EMidiDevice)devp->device : MDEV_DEFAULT, devp ? devp->args.GetChars() : "");
 		if (mus_playing.handle == nullptr)
 		{
