@@ -5902,3 +5902,49 @@ l'utilisateur : retour au titre, « tout fonctionne correctement ».
   en image, fin vers MAP33 OK.
 
 **Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés ; les crédits restent ainsi pour l'instant, à revoir plus tard si besoin. **Phase 6 terminée.**
+
+---
+
+## Phase 7 — Son et musique : analyse et découpage (27/12/2026)
+
+**Demande de l'utilisateur** : lancer la phase 7. Analyse seule, aucun code : Ghidra pour Kex, sources de RE et de Doom64EX, données de DZDoom, CE et Unseen Evil lues en mémoire, et le son des vidéos de l'utilisateur.
+Détail et tableau à six colonnes : notes Kex, « Son et musique (phase 7) ».
+
+**Trouvé** :
+- UZDoom joue aujourd'hui nos musiques avec ses propres instruments, qui ne sont pas ceux de DOOM 64. FluidSynth, déjà dans le moteur, sait lire `DOOMSND.DLS` une fois son lecteur DLS activé : essai fait à part,
+  très proche de Kex.
+- La musique de Kex est mono, et un filtre adoucit les 20 ambiances.
+- Kex applique une réverbération dans 33 cartes, près de la moitié des secteurs. Nous n'en avons aucune.
+
+**Choix de l'utilisateur** : musique mono comme Kex ; volumes propres à DOOM 64 (musique 50 %, sons 85 %) ; place des sons comme Kex. Un réglage rend chaque fois ce que fait UZDoom.
+
+**Mise à jour d'UZDoom disponible** : 7 commits jusqu'à `8c5fe895cb`. L'un d'eux (`62d974f0ad`) corrige **notre arrêt rare au lancement** (`0xc0000409`, dans `__dyn_tls_init`) : la donnée par fil d'exécution en cause était
+dans FluidSynth.
+
+| Étape | Contenu |
+|---|---|
+| Mise à jour | fusion d'UZDoom, avec la correction de l'arrêt au lancement |
+| 7.1a | instruments de `DOOMSND.DLS` et boucles des morceaux |
+| 7.1b | mono et filtre des ambiances |
+| 7.2 | volumes de Kex, réglettes propres à DOOM 64 |
+| 7.3 | place des sons, distance à plat, sons qui ne se coupent plus |
+| 7.4 | réverbération par secteur |
+
+### Mise à jour d'UZDoom avant la 7.1a (27/12/2026)
+
+**Fait** : fusion des 7 commits d'UZDoom jusqu'à `8c5fe895cb` (`trunk` avancé, puis fusionné dans `doom64`), sans conflit. SDL3 remplace SDL2 sous Linux et macOS ; sous Windows, une seule correction, dans FluidSynth
+(`62d974f0ad`).
+
+**L'arrêt rare au lancement ou à la fermeture** (15, 22, 24, 26 et 27/12 ; `0xc0000409` ou `0xc0000005`, dans `ntdll`) : les trois dernières traces gardées par Windows, relues avec les symboles, montrent toutes
+`private_data`, une variable par fil d'exécution de FluidSynth, préparée avant que la mémoire du programme soit prête. C'est exactement ce que la mise à jour corrige : la variable n'est plus créée qu'à sa première
+utilisation.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- 72 lancements par paquets de 8, puis 27 avec une fenêtre : tous réussis, aucune nouvelle trace. Avant la mise à jour : 1 trace pour 72 lancements.
+- Musique MIDI de DOOM 64 et de Doom II enregistrée : elle joue.
+- MAP01, MAP12 et les crédits en Vulkan, OpenGL et GLES ; sauvegarde et chargement.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Doom II, Strife, SVE et Unseen Evil identiques au pixel ; Doom, Heretic et CE : bruit habituel ; Hexen : la
+  classe du joueur est tirée au hasard, donc deux images possibles ; sélecteur et noms des mods OK.
+
+**Accord de l'utilisateur** (27/12/2026) : deux commits (la mise à jour, puis ces notes) et envoi demandés. **Mise à jour terminée.** Prochaine étape : 7.1a, sur son mot.

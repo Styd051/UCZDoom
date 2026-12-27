@@ -4279,6 +4279,53 @@ Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. 
 
 **Écarts voulus** : Échap ferme aussi la console, comme dans UZDoom ; pendant qu'on tape un nom de sauvegarde ou qu'on choisit une touche, « ² » va au menu.
 
+## Son et musique (phase 7, analyse du 27/12/2026)
+Lu dans l'exécutable, puis mesuré dans les vidéos de l'utilisateur. Complète « Sons (étape 2.5f) ».
+
+### Musique (départ `140193cf0`, préparation `1401933e0`, volume `1401938f0`, pause `140194f70` et `140195050`)
+- FMOD 2.0.0 joue lui-même les MIDI, avec les instruments de `DOOMSND.DLS` (54 instruments, banque 0, 33 échantillons mono à 22 050 Hz). Le morceau n est le lump `DM_START` + 1 + n.
+- **Boucle** : Kex relit le MIDI et cherche, dans toutes les pistes, `FF 7F 02 00 23` (début) et `FF 7F 04 00 20` (fin). Il garde le début **le plus tardif** et la fin **la plus tardive**, les convertit en
+  millisecondes avec le tempo, et donne ces deux points à FMOD. Sans marque de fin, ou si la fin vient avant le début, tout le morceau tourne en boucle.
+  - Dans l'IWAD, toutes les pistes d'un morceau ont les mêmes marques, un seul tempo, et aucune note n'est tenue au moment du saut. 20 morceaux bouclent depuis le début ; MUSFINAL depuis la pulsation 6 402 ;
+    MUSAMB16 (sans marque) et MUSINTRO (sans marque de fin) en entier ; MUSTITLE s'arrête à 19 968, avant la fin du fichier.
+- **Filtre** : un passe-bas de 12 dB par octave à 2 500 Hz (`FMOD_DSP_TYPE_MULTIBAND_EQ`) sur les morceaux 0 à 19, les ambiances. Pas sur 20 à 23 (MUSFINAL, MUSDONE, MUSINTRO, MUSTITLE), ni sur une musique qui n'est
+  pas un MIDI (OGG d'un mod).
+- **Volume** : `snd_musicvolume` × 0,5 × 1,1 ; 0,5 au départ. Sur la N64, déjà × 1,1.
+- **Mono** : mesuré, aucune différence entre la gauche et la droite (MUSAMB01, MUSFINAL).
+
+### Sons (départ `1401953d0` et `140194a50`, chaque tic `140195120`, distance `140195480`)
+- **Volume** : `snd_volume` × 0,5 × 0,85 × distance × facteur du son ; 0,85 au départ.
+- **Gauche et droite** : `128 − 160 × sinus` de l'angle, sur 128 ; tout d'un côté au-delà de 53°. La hauteur ne compte jamais.
+- 64 canaux dont 8 réservés, donc 56 ; un même son : cinq départs par tic, et au plus la moitié des canaux. Un son n'en coupe jamais un autre du même objet. Pas de limite par distance.
+- Les sons d'un secteur partent de son centre.
+- `snd_lowpassfilter`, `snd_lowpassgain` et `snd_lowpasscutofffreq` existent, mais rien ne les lit.
+
+### Réverbération (`140045d00`, `1400457f0`, `140045580`, réglage `snd_hardwarereverb`, activé au départ)
+Choisie au départ du son selon les drapeaux 1 et 2 du **secteur de sa source** ; le son entier passe par un groupe à lui, avec son effet (`FMOD_DSP_TYPE_SFXREVERB`). Sans source : aucune.
+
+| Secteur | Fiche | Durée | Rapport des aigus | Densité | Premier écho, suite |
+|---|---|---|---|---|---|
+| drapeau 1 | `1403ec990` | 1,75 s | 1,1 | 0,8 | 15 ms, 22 ms |
+| drapeau 2 | `1403ec958` | 3 s | 0,9 | 0,9 | idem |
+| 1 et 2 | `1403ec878` | 4 s | 1,1 | 0,5 | idem |
+
+Diffusion 1. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne donne pas à FMOD : il garde ceux de FMOD. Ce sont les champs de l'effet « reverb » d'OpenAL. Secteurs touchés : 3 055 avec le drapeau 1 et
+154 avec le 2, dans 33 cartes ; les deux ensemble, seulement dans DOOM64RR (15).
+
+### Six sources
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Instruments | `DOOMSND.DLS`, FMOD | ceux de la cartouche | `DOOMSND.SF2`, FluidSynth | `DOOMSND.SF2`, FluidSynth | aucun fichier d'instruments | musiques IT et OGG |
+| Boucle | globale, points les plus tardifs | par piste | par piste | marques non lues dans son lecteur MIDI | MIDI d'UZDoom | — |
+| Musique | mono, filtre à 2 500 Hz sur les ambiances | stéréo | stéréo | stéréo | UZDoom | UZDoom |
+| Volumes au départ | 0,5 et 0,85 | 80 sur 100 | 80 sur 100 | GZDoom | UZDoom | UZDoom |
+| Place d'un son | à plat, écart 160 | à plat, écart 96 | à plat, écart 96 | GZDoom | UZDoom | UZDoom |
+| Réverbération | par source, deux forces et un cumul | par source, envoi 16 ou 32, grande salle | par source, envoi 16 ou 32 | par zone, 1,9 et 2,8 s | par zone (`reverbs.txt`) | — |
+
+### Essai avec FluidSynth (hors du dépôt)
+Le lecteur DLS de FluidSynth 2.5.7, présent dans ZMusic mais désactivé, lit `DOOMSND.DLS` : 54 instruments sur 54. Même morceau, rendu par lui et enregistré dans Kex : enveloppes corrélées à 0,984 (MUSAMB01, 60 s) et
+0,997 (MUSFINAL, 14 s). Au réglage 0,5 de FluidSynth, Kex est à 0,92 à 0,94 de ce niveau. Au-dessus de 2 500 Hz, l'écart grandit pour MUSAMB01 (− 4,6 dB puis − 8,8) et pas pour MUSFINAL (− 1,3 et − 2,1) : le filtre est bien là.
+
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 
 - **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des
@@ -4308,7 +4355,6 @@ Dans Kex, la console s'ouvre aussi quand un menu est ouvert ; dans UZDoom, non. 
 - Choix de la ligne à « utiliser » (`P_UseLines` : dans RE, une ligne à special devant le joueur
   l'emporte sur un mur plus proche) — à voir avec les specials restants (la vitesse du 141 est
   réglée : voir « Plafonds »).
-- Musique : traitement des événements de boucle MIDI (`FF 7F`) et usage de DOOMSND.DLS — phase 7.
 - Effet exact de `p_fixlineskips` / `compat_collision` — phase 4.
 - Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UCZDoom ») ; grilles
   mélangées par la correction avant la phase 6. Reste ouvert, au choix de l'utilisateur : les
