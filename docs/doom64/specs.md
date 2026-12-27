@@ -883,14 +883,16 @@ feu 17).
   `2 − 10^(t / 120)`) → `$volume` du SNDINFO. Envoi de réverbération 16 / 32 selon les flags du
   secteur [RE] (phase 7).
 - Musique : 24 fichiers MIDI ; les numéros de programme sont des **instruments Doom 64 (non General
-  MIDI)**, joués avec `DOOMSND.DLS` ; chaque piste boucle avec les méta-événements `FF 7F 02 00 23`
-  (point de boucle) et `FF 7F 04 00 20 xx xx` (saut) [données] [EX].
+  MIDI)**, joués avec `DOOMSND.DLS` ; marques de boucle `FF 7F 02 00 23` (début) et `FF 7F 04 00 20 xx xx`
+  (fin) [données]. RE et EX : chaque piste boucle à part ; Kex : une seule boucle, du début le plus tardif
+  à la fin la plus tardive, et MUSTITLE en entier [Kex]. UCZDoom suit Kex (étape 7.1a, `sound/d64_music.cpp`,
+  FluidSynth) ; `d64_musicdls 0` : synthétiseur et boucles d'UZDoom.
 
 ## 16. Pièges pour UZDoom
 
 - BLOCKMAP sans 0 initial ; objet de type 0 = caméra ; flag `0x800` = bloque tout.
 - Éclairage additif × couleur (pas des niveaux de lumière Doom).
 - Cadence 30 Hz (UZDoom : 35 Hz).
-- MIDI non General MIDI + boucles par piste.
+- MIDI non General MIDI, avec ses propres marques de boucle (lues depuis l'étape 7.1a).
 - Deux textures « ? » dans le WAD.
 - `uint8_t special` dans `P_ActivateLine` / `P_ChangeSwitchTexture` d'UZDoom (tronque ≥ 256).

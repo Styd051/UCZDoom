@@ -55,6 +55,7 @@
 #include "v_draw.h"
 #include "v_font.h"
 #include "vm.h"
+#include "d64_music.h"
 #include "d64_sound.h"
 
 // EXTERNAL DATA DEFINITIONS -------------------------------------------------
@@ -191,7 +192,7 @@ static int FindMusic(const char* musicname)
 void S_Init()
 {
 	// Hook up the music player with the engine specific customizations.
-	static MusicCallbacks cb = { LookupMusic, FindMusic };
+	static MusicCallbacks cb = { LookupMusic, FindMusic, D64_PrepareSong };
 	S_SetMusicCallbacks(&cb);
 
 	// Must be up before I_InitSound.

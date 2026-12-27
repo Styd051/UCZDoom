@@ -4285,9 +4285,15 @@ Lu dans l'exécutable, puis mesuré dans les vidéos de l'utilisateur. Complète
 ### Musique (départ `140193cf0`, préparation `1401933e0`, volume `1401938f0`, pause `140194f70` et `140195050`)
 - FMOD 2.0.0 joue lui-même les MIDI, avec les instruments de `DOOMSND.DLS` (54 instruments, banque 0, 33 échantillons mono à 22 050 Hz). Le morceau n est le lump `DM_START` + 1 + n.
 - **Boucle** : Kex relit le MIDI et cherche, dans toutes les pistes, `FF 7F 02 00 23` (début) et `FF 7F 04 00 20` (fin). Il garde le début **le plus tardif** et la fin **la plus tardive**, les convertit en
-  millisecondes avec le tempo, et donne ces deux points à FMOD. Sans marque de fin, ou si la fin vient avant le début, tout le morceau tourne en boucle.
+  millisecondes avec le dernier tempo lu, et donne ces deux points à FMOD. Sinon, FMOD joue le morceau en entier et recommence : c'est le cas si une marque manque, si la fin ne vient pas après le début, ou si un
+  des points, ou la fin de la plus longue piste, dépasse la durée que FMOD donne au morceau.
+  - Sa lecture est simplifiée [code machine] : pas d'état courant (« running status ») ; les données d'un `FF 7F` inconnu et le dernier octet de `FF 54`, `FF 58` et `FF 59` sont lus comme des événements ; après une
+    piste dépassée de n octets, n octets de plus sont sautés ; tempo de départ 480 000. Un fichier qui a de telles données donne des temps beaucoup trop longs, donc aucune boucle.
   - Dans l'IWAD, toutes les pistes d'un morceau ont les mêmes marques, un seul tempo, et aucune note n'est tenue au moment du saut. 20 morceaux bouclent depuis le début ; MUSFINAL depuis la pulsation 6 402 ;
-    MUSAMB16 (sans marque) et MUSINTRO (sans marque de fin) en entier ; MUSTITLE s'arrête à 19 968, avant la fin du fichier.
+    MUSAMB16 (sans marque), MUSINTRO (sans marque de fin) et **MUSTITLE** en entier. MUSTITLE a pourtant ses marques (0 et 19 968) : Kex ne les retrouve pas, à cause des données d'éditeur (`FF 7F … 05 0F`) et de la
+    mesure (`FF 58`) du fichier.
+  - **Mesuré** dans les vidéos, en comparant le son de Kex avec lui-même : MUSFINAL revient après 53,329 s (ses marques : 53,329) ; MUSTITLE après 118,227 s (ses marques : 115,556 ; fichier entier : 118,142).
+    FMOD attend donc 85 ms de plus avant de recommencer un morceau entier (4 096 échantillons à 48 000 Hz).
 - **Filtre** : un passe-bas de 12 dB par octave à 2 500 Hz (`FMOD_DSP_TYPE_MULTIBAND_EQ`) sur les morceaux 0 à 19, les ambiances. Pas sur 20 à 23 (MUSFINAL, MUSDONE, MUSINTRO, MUSTITLE), ni sur une musique qui n'est
   pas un MIDI (OGG d'un mod).
 - **Volume** : `snd_musicvolume` × 0,5 × 1,1 ; 0,5 au départ. Sur la N64, déjà × 1,1.
@@ -4316,7 +4322,7 @@ Diffusion 1. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne d
 | Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
 | Instruments | `DOOMSND.DLS`, FMOD | ceux de la cartouche | `DOOMSND.SF2`, FluidSynth | `DOOMSND.SF2`, FluidSynth | aucun fichier d'instruments | musiques IT et OGG |
-| Boucle | globale, points les plus tardifs | par piste | par piste | marques non lues dans son lecteur MIDI | MIDI d'UZDoom | — |
+| Boucle | globale, points les plus tardifs ; MUSTITLE en entier | par piste | par piste | marques non lues dans son lecteur MIDI | MIDI d'UZDoom | — |
 | Musique | mono, filtre à 2 500 Hz sur les ambiances | stéréo | stéréo | stéréo | UZDoom | UZDoom |
 | Volumes au départ | 0,5 et 0,85 | 80 sur 100 | 80 sur 100 | GZDoom | UZDoom | UZDoom |
 | Place d'un son | à plat, écart 160 | à plat, écart 96 | à plat, écart 96 | GZDoom | UZDoom | UZDoom |
@@ -4325,6 +4331,17 @@ Diffusion 1. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne d
 ### Essai avec FluidSynth (hors du dépôt)
 Le lecteur DLS de FluidSynth 2.5.7, présent dans ZMusic mais désactivé, lit `DOOMSND.DLS` : 54 instruments sur 54. Même morceau, rendu par lui et enregistré dans Kex : enveloppes corrélées à 0,984 (MUSAMB01, 60 s) et
 0,997 (MUSFINAL, 14 s). Au réglage 0,5 de FluidSynth, Kex est à 0,92 à 0,94 de ce niveau. Au-dessus de 2 500 Hz, l'écart grandit pour MUSAMB01 (− 4,6 dB puis − 8,8) et pas pour MUSFINAL (− 1,3 et − 2,1) : le filtre est bien là.
+
+### Étape 7.1a dans UCZDoom : instruments et boucles (27/12/2026)
+**Fait** :
+- **Instruments** : le lecteur DLS de FluidSynth est activé (`enable-native-dls`, `libraries/ZMusic/thirdparty/CMakeLists.txt`). `DOOMSND.DLS`, pris à côté du WAD (sa place est déjà vérifiée au lancement), joue tous les
+  MIDI de DOOM 64, ceux des mods aussi, quel que soit le synthétiseur choisi dans les options d'UZDoom. Un `$mididevice` d'un mod reste prioritaire. Les OGG et les autres formats passent comme avant.
+- **Boucles** (`src/sound/d64_music.cpp`) : la règle de Kex ci-dessus, lecture simplifiée comprise. Le morceau est réécrit en mémoire avant d'être joué : une seule piste, les mêmes notes aux mêmes instants, et la boucle
+  sous une forme que ZMusic connaît (contrôleurs EMIDI 118 et 119). ZMusic n'est donc pas modifié, et les MIDI des autres jeux non plus.
+- Au retour, les notes s'arrêtent et chaque canal reprend l'instrument et les réglages qu'il avait à cet endroit la première fois : la deuxième fois sonne comme la première. Dans l'IWAD, cela ne change aucune note ;
+  l'effet exact de FMOD ne se voit que dans quelques morceaux de DOOM64RR, non comparés.
+- Un morceau joué en entier attend 85 ms avant de recommencer, comme FMOD.
+- `d64_musicdls` (1) : 0 rend le synthétiseur et les boucles d'UZDoom ; le morceau repart au début. `d64_songs [noms]` : où chaque morceau boucle.
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

@@ -42,10 +42,14 @@ SoundStream *S_CreateCustomStream(size_t size, int samplerate, int numchannels, 
 void S_StopCustomStream(SoundStream* stream);
 void S_PauseAllCustomStreams(bool on);
 
+struct MidiDeviceSetting;
+
 struct MusicCallbacks
 {
 	FString(*LookupFileName)(const char* fn, int &order);
 	int(*FindMusic)(const char* fn);
+	// [UCZDoom] May choose the device of a song without a $mididevice, and give another song to play in its place.
+	bool(*PrepareSong)(const uint8_t *data, size_t size, MidiDeviceSetting &device, TArray<uint8_t> &song) = nullptr;
 };
 void S_SetMusicCallbacks(MusicCallbacks* cb);
 

@@ -52,7 +52,8 @@ set(enable-ladspa OFF CACHE BOOL "" FORCE)
 set(enable-libinstpatch OFF CACHE BOOL "" FORCE)
 set(enable-libsndfile OFF CACHE BOOL "" FORCE)
 set(enable-midishare OFF CACHE BOOL "" FORCE)
-set(enable-native-dls OFF CACHE BOOL "" FORCE)
+# [UCZDoom] On: DOOM 64 comes with its instruments as a DLS file.
+set(enable-native-dls ON CACHE BOOL "" FORCE)
 set(enable-network OFF CACHE BOOL "" FORCE)
 set(enable-openmp OFF CACHE BOOL "" FORCE)
 set(enable-oss OFF CACHE BOOL "" FORCE)
@@ -67,3 +68,11 @@ set(enable-winmidi OFF CACHE BOOL "" FORCE)
 set(osal "cpp11" CACHE STRING "" FORCE)
 add_subdirectory(fluidsynth EXCLUDE_FROM_ALL SYSTEM)
 set_property(TARGET fluidsynth PROPERTY ENABLE_EXPORTS ON)
+
+if(MSVC)
+	# [UCZDoom] The DLS reader needs run-time type information, which ZMusic turns off.
+	get_target_property(fluid_options libfluidsynth-OBJ COMPILE_OPTIONS)
+	list(REMOVE_ITEM fluid_options "/GR-")
+	list(APPEND fluid_options "/wd4805") # a warning of that reader
+	set_target_properties(libfluidsynth-OBJ PROPERTIES COMPILE_OPTIONS "${fluid_options}")
+endif()

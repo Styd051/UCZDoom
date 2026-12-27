@@ -25,6 +25,7 @@
 #include "c_cvars.h"
 #include "cmdlib.h"
 #include "c_console.h"
+#include "d64_music.h"
 #include "d_main.h"
 #include "d_steam.h"
 #include "engineerrors.h"
@@ -928,6 +929,7 @@ int FIWadManager::IdentifyVersion (std::vector<FileSys::ResourceName>&wadfiles, 
 
 	// [UCZDoom] Some releases need more than the IWAD (DOOM 64: Doom64.kpf and DOOMSND.DLS of the
 	// Kex release). Like the original engine, refuse to start when one of them is missing.
+	D64_SetMusicBank("");
 	if (info.RequiredFiles.Size() > 0)
 	{
 		const FString &iwadpath = picks[pick].mFullPath;
@@ -937,6 +939,8 @@ int FIWadManager::IdentifyVersion (std::vector<FileSys::ResourceName>&wadfiles, 
 		for (auto &file : info.RequiredFiles)
 		{
 			if (!FileExists((folder + file).GetChars())) missing.AppendFormat("  %s\n", file.GetChars());
+			// The instruments of its music.
+			else if (file.Right(4).CompareNoCase(".dls") == 0) D64_SetMusicBank((folder + file).GetChars());
 		}
 		if (missing.IsNotEmpty())
 		{

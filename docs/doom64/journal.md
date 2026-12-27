@@ -5948,3 +5948,44 @@ utilisation.
   classe du joueur est tirée au hasard, donc deux images possibles ; sélecteur et noms des mods OK.
 
 **Accord de l'utilisateur** (27/12/2026) : deux commits (la mise à jour, puis ces notes) et envoi demandés. **Mise à jour terminée.** Prochaine étape : 7.1a, sur son mot.
+
+### Étape 7.1a — Instruments et boucles de la musique (27/12/2026)
+
+**Demande de l'utilisateur** : « Lancer la 7.1a ».
+
+**Avant / après** : la musique de DOOM 64 sortait avec les instruments d'UZDoom (`uzdoom.sf2`), et chaque morceau recommençait à la fin du fichier. Elle sort maintenant avec ceux du jeu (`DOOMSND.DLS`) et boucle comme
+dans Kex.
+
+**Revérifié avant de coder** (code machine de `140193cf0`, et vidéos de l'utilisateur) :
+- MUSFINAL boucle bien sur ses marques : 53,329 s mesurées dans la vidéo du 23/12, exactement le calcul.
+- **Erreur de l'analyse corrigée** : MUSTITLE a des marques, mais Kex ne les retrouve pas. Il recommence donc en entier : 118,227 s mesurées dans la vidéo du 22/12, au lieu de 115,556 s avec les marques. Kex lit les
+  données d'éditeur de ce fichier comme des notes, et s'y perd. Nous faisons pareil.
+- FMOD attend 85 ms avant de recommencer un morceau entier.
+
+**Fait** :
+- `src/sound/d64_music.cpp` / `.h` : banque du jeu, boucle de Kex, morceau réécrit en mémoire ; réglage `d64_musicdls` (1), commande `d64_songs`.
+- `music.cpp`, `s_music.h`, `s_doomsound.cpp` : le jeu peut choisir le synthétiseur d'un morceau et le remplacer. `i_music.cpp` : un fichier DLS est pris tel quel. `d_iwad.cpp` : dossier de la banque.
+- `libraries/ZMusic/thirdparty/CMakeLists.txt` : lecteur DLS de FluidSynth activé, avec les informations de type dont il a besoin.
+- Le plan parlait de `midisource_smf.cpp` : le morceau est plutôt réécrit chez nous, ce qui laisse ZMusic, et donc les autres jeux, comme ils étaient.
+
+**Problèmes rencontrés** :
+- La compilation du lecteur DLS échouait : ZMusic coupe les informations de type (`/GR-`). Remises pour FluidSynth seulement.
+- Au premier essai, les boucles étaient justes mais le son était celui d'UZDoom : son gestionnaire de banques, qui ne connaissait pas `DOOMSND.DLS`, prenait la sienne sans rien dire. Vu en comparant le son
+  enregistré au rendu attendu, puis corrigé.
+
+**Tests** :
+- Les 24 morceaux du jeu et 55 de DOOM64RR : morceau réécrit identique, à l'octet près, à une seconde écriture faite à part.
+- Son enregistré en jeu : mêmes instruments et même niveau que le rendu attendu ; retour de MUSFINAL après 53,329 s, de MUSDONE après 63,396 s, de MUSTITLE après 118,2 s. Le retour de MUSTITLE tombe au même endroit que dans
+  la vidéo de Kex, à 50 ms près ; MUSAMB01 suit la vidéo pendant 60 s (corrélation 0,93 à 0,99).
+- Autre synthétiseur choisi (OPL) : DOOM 64 garde sa banque. `$mididevice` d'un mod : respecté. `d64_musicdls` 0 puis 1. OGG de DOOM64RR. Dossier du jeu avec des accents et une apostrophe. Pause par le menu,
+  changement de carte, sauvegarde et chargement.
+- Sans `DOOMSND.DLS`, le jeu refuse de démarrer, comme avant (étape 1.7).
+- Compilation sans avertissement dans notre code ; `modcheck` OK ; aucune trace de plantage.
+- Non-régression : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Strife, SVE et Unseen Evil identiques au pixel ; Doom, Doom II, Heretic, Hexen et CE : bruit habituel (deux
+  lancements du même programme diffèrent autant). Musique de Doom II : la même onde qu'avant (corrélation 1,0000) ; Doom, Heretic, Hexen et Strife gardent la banque d'UZDoom. Sélecteur et noms des mods OK.
+
+**Pas encore comme Kex, prévu ensuite** : mono et filtre des ambiances (7.1b), volumes (7.2).
+
+**Test de l'utilisateur** (27/12/2026), à l'oreille : « Test OK ».
+
+**Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.1a terminée.** Prochaine étape : 7.1b.

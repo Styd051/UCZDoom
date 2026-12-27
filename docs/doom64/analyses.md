@@ -30,8 +30,8 @@ commit `b93aef4` (base de la branche `doom64`) et peuvent bouger avec les mises 
 - `MF5_COUNTSECRET`, options d'objets `MTF_SECRET`, `MTF_NOINFIGHTING`, `SpawnFlags` 32 bits ;
   specials 162-167 réservés « Doom64 » (`src/playsim/p_lnspec.cpp`).
 - `GameTicRate` (`src/common/utility/i_time.cpp`) : base pour la cadence 30 Hz.
-- FluidSynth (dans ZMusic) contient un chargeur DLS natif, désactivé
-  (`libraries/ZMusic/thirdparty/CMakeLists.txt`).
+- FluidSynth (dans ZMusic) contient un chargeur DLS natif, désactivé dans UZDoom, activé depuis
+  l'étape 7.1a (`libraries/ZMusic/thirdparty/CMakeLists.txt`).
 
 ### Ce qui manque (à ajouter)
 - Reconnaissance de l'IWAD Kex (`wadsrc_extra/static/iwadinfo.txt`, `src/d_iwad.cpp`) ; le MAPINFO de

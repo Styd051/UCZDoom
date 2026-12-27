@@ -764,6 +764,14 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 		MidiDeviceSetting* devp = MidiDevices.CheckKey(lumpnum);
 		int* mplay = ModPlayers.CheckKey(lumpnum);
 
+		// [UCZDoom] DOOM 64 plays its songs with its own instruments and loops.
+		MidiDeviceSetting gamedevice;
+		TArray<uint8_t> gamesong;
+		if (devp == nullptr && mus_cb.PrepareSong != nullptr && mus_cb.PrepareSong(m.bytes(), m.size(), gamedevice, gamesong))
+		{
+			devp = &gamedevice;
+		}
+
 		auto volp = MusicVolumes.CheckKey(lumpnum);
 		if (volp)
 		{
@@ -774,14 +782,15 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 		{
 			CheckReplayGain(musicname, devp ? (EMidiDevice)devp->device : MDEV_DEFAULT, devp ? devp->args.GetChars() : "");
 		}
-		auto mreader = GetMusicReader(reader);	// this passes the file reader to the newly created wrapper.
+		auto mreader = gamesong.Size() > 0 ? nullptr : GetMusicReader(reader);	// this passes the file reader to the newly created wrapper.
 		int mod_player = mplay? *mplay : *mod_preferred_player;
 		int scratch;
 
 		// This config var is only effective when opening a music stream so there's no need for active synchronization. Setting it here is sufficient.
 		// Ideally this should have been a parameter to ZMusic_OpenSong, but that would have necessitated an API break.
 		ChangeMusicSettingInt(zmusic_mod_preferredplayer, mus_playing.handle, mod_player, &scratch);
-		mus_playing.handle = ZMusic_OpenSong(mreader, devp ? (EMidiDevice)devp->device : MDEV_DEFAULT, devp ? devp->args.GetChars() : "");
+		if (gamesong.Size() > 0) mus_playing.handle = ZMusic_OpenSongMem(gamesong.Data(), gamesong.Size(), (EMidiDevice)devp->device, devp->args.GetChars());
+		else mus_playing.handle = ZMusic_OpenSong(mreader, devp ? (EMidiDevice)devp->device : MDEV_DEFAULT, devp ? devp->args.GetChars() : "");
 		if (mus_playing.handle == nullptr)
 		{
 			Printf("Unable to load %s: %s\n", mus_playing.name.GetChars(), ZMusic_GetLastError());

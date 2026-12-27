@@ -128,6 +128,9 @@ static const char *mus_NicePath(const char* str)
 
 static const char* mus_pathToSoundFont(const char* sfname, int type)
 {
+	// [UCZDoom] The instruments of a game are a file of its own, which the list of sound fonts does not hold.
+	if ((type & SF_SF2) && FString(sfname).Right(4).CompareNoCase(".dls") == 0 && FileExists(sfname)) return sfname;
+
 	auto info = sfmanager.FindSoundFont(sfname, type);
 	return info ? info->mFilename.GetChars() : nullptr;
 }
