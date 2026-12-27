@@ -1,7 +1,7 @@
 /*
 ** d64_music.cpp
 **
-** [UCZDoom] DOOM 64 music: instruments and loops.
+** [UCZDoom] DOOM 64 music: instruments, loops and level.
 **
 **---------------------------------------------------------------------------
 **
@@ -687,11 +687,26 @@ static bool IsFiltered(int song)
 //
 // D64_PrepareSong
 //
+// Level of the music: the Kex engine gives snd_musicvolume * 0.5 * 1.1 to FMOD
+// (1401938f0). The 0.5, which its sounds have too, is the general volume of
+// UZDoom, which starts at that value. The 1.1 is left, and for a MIDI song
+// what FMOD plays louder than FluidSynth with the same instruments: measured
+// on four songs, both volumes of the Kex engine at 1 (MUSAMB01 1.72, MUSFINAL
+// 1.67, MUSDONE 1.78, MUSTITLE 1.67).
+//
 //==========================================================================
 
-bool D64_PrepareSong(int lump, const uint8_t *data, size_t size, GameSong &song)
+static constexpr float LEVEL_Song = 1.1f, LEVEL_Midi = 1.1f * 1.71f;
+
+bool D64_PrepareSong(int lump, const uint8_t *data, size_t size, bool hasdevice, GameSong &song)
 {
-	if (!(gameinfo.flags & GI_DOOM64) || !d64_musicdls || MusicBank.IsEmpty()) return false;
+	if (!(gameinfo.flags & GI_DOOM64)) return false;
+
+	uint32_t start[8];
+	const bool midi = size >= sizeof(start) && (memcpy(start, data, sizeof(start)), ZMusic_IdentifyMIDIType(start, sizeof(start)) != MIDI_NOTMIDI);
+	song.Volume = midi ? LEVEL_Midi : LEVEL_Song;
+
+	if (hasdevice || !d64_musicdls || MusicBank.IsEmpty()) return false;
 	if (size < 14 || memcmp(data, "MThd", 4)) return false;		// OGG and others: as they are
 	if (!FileExists(MusicBank)) return false;
 

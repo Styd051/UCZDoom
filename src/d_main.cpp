@@ -3182,6 +3182,7 @@ void Mlook_ReleaseHandler()
 bool StrTable_ValidFilter(const char* str)
 {
 	if (gameinfo.gametype == GAME_Strife && (gameinfo.flags & GI_SHAREWARE) && !stricmp(str, "strifeteaser")) return true;
+	if (!stricmp(str, "doom64")) return !!(gameinfo.flags & GI_DOOM64);	// [UCZDoom] for example ifgame(doom64) in MENUDEF
 	return gameinfo.gametype == 0 || stricmp(str, GameNames[gameinfo.gametype]) == 0;
 }
 

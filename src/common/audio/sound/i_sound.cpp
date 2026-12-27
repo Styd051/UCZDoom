@@ -75,6 +75,30 @@ void I_CloseSound ();
 
 //==========================================================================
 //
+// [UCZDoom] I_SetGameVolumes
+//
+//==========================================================================
+
+static FFloatCVarRef *GameSfxVolume, *GameMusicVolume;
+
+void I_SetGameVolumes(FFloatCVarRef *sfx, FFloatCVarRef *music)
+{
+	GameSfxVolume = sfx;
+	GameMusicVolume = music;
+}
+
+float I_GetSfxVolume()
+{
+	return GameSfxVolume != nullptr ? **GameSfxVolume : *snd_sfxvolume;
+}
+
+float I_GetMusicVolume()
+{
+	return GameMusicVolume != nullptr ? **GameMusicVolume : *snd_musicvolume;
+}
+
+//==========================================================================
+//
 // CVAR snd_mastervolume
 //
 // Maximum volume of all audio
@@ -107,7 +131,7 @@ CUSTOM_CVAR (Float, snd_sfxvolume, 1.f, CVAR_ARCHIVE|CVAR_GLOBALCONFIG|CVAR_NOIN
 		self = 1.f;
 	else if (GSnd != NULL)
 	{
-		GSnd->SetSfxVolume (self * snd_mastervolume);
+		GSnd->SetSfxVolume (I_GetSfxVolume() * snd_mastervolume);
 	}
 }
 

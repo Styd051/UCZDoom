@@ -890,6 +890,9 @@ feu 17).
 - Musique, gauche et droite : position donnée par le morceau (CC 10) seulement, partage `√((1 ± p) / 2)` ;
   celle des instruments de la banque ne compte pas [Kex] ; elle compte sur la N64 [RE]. Filtre passe-bas de
   12 dB par octave à 2 500 Hz, sauf sur les morceaux 20 à 23 [Kex] ; `d64_musicfilter` (étape 7.1b).
+- Volumes : musique 0,5 et sons 0,85 au départ ; musique × 0,5 × 1,1, sons × 0,5 × 0,85 × distance × volume du
+  son [Kex]. RE et EX : 80 sur 100. UCZDoom : `d64_musicvolume` et `d64_soundvolume`, à part de ceux des autres
+  jeux ; le 0,5 commun est le volume général d'UZDoom, dont c'est la valeur de départ (étape 7.2).
 
 ## 16. Pièges pour UZDoom
 

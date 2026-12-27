@@ -1,0 +1,4 @@
+version 234
+
+// The Kex engine plays the sounds of its menus as loud as the others.
+snd_menuvolume 1

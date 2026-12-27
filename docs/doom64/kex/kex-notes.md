@@ -3987,7 +3987,7 @@ langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidé
 | `cl_engineFPS` | 60, 120, 144, 240, fréquence de l'écran, Max ; 60 | `vid_maxfps`, Max = 0 (sans limite) |
 | `r_fov` | 74 à 140, 0,66, 74 | `fov` = 2 × atan(4 / 3 × tan(v / 2)) : 90 à 149,5 |
 | `r_greenblood` | 0, 1 ; 0 | `d64_greenblood` |
-| `snd_musicvolume`, `snd_volume` | 0 à 1, 0,01 ; 0,5 et 0,85 (`default.cfg`) | `snd_musicvolume`, `snd_sfxvolume` |
+| `snd_musicvolume`, `snd_volume` | 0 à 1, 0,01 ; 0,5 et 0,85 (`default.cfg`) | `d64_musicvolume`, `d64_soundvolume` (étape 7.2) |
 | `cl_mbasesensitivity`, `cl_msensitivityx` | 0 à 0,8, 0,01, 0,5 ; 1 à 10, 0,09, 5 | `m_sensitivity_x`, `m_yaw`, cent pas chacun |
 | `cl_maccel`, `cl_mousesmooth` | 0 à 20, 0,2, 0 ; 1 à 4, 1 | `d64_mouseaccel`, `d64_mousesmooth` |
 | `g_language` | allemand, anglais, espagnol, français, italien | `language` |
@@ -4007,7 +4007,7 @@ langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidé
 | Options | Input, Sound, Display, Language, Video, Password | Control Pad, Control Stick, Volume, Display, Password | Controls, Setup, Sound, Display, Video, Password, Network, Region | options de GZDoom | options d'UZDoom et « Features » à lui | options d'UZDoom |
 | Réglette | un pas par tic, son à chaque pas | un pas par tic, son un pas sur deux | un pas par tic | GZDoom | UZDoom | UZDoom |
 | Luminosité | globale et ambiante | ambiante, 0 au départ | une, 0 à 100 | réglage à lui | — | — |
-| Volumes au départ | 0,5 et 0,85 | 80 sur 100 | réglables, plus un gain | GZDoom | UZDoom | UZDoom |
+| Volumes au départ | 0,5 et 0,85 | 80 sur 100 | 80 sur 100, plus un gain (0 à 2, 1 au départ) | musique 0,5, sons 1 (`doom64.ini`) | UZDoom | UZDoom |
 | Champ de vision | 74 à 140 | non | non | GZDoom | UZDoom | UZDoom |
 | Sang vert | oui | non | oui, avec la région du jeu | non | — | — |
 | Souris | générale, X, accélération, lissage | — | X, Y, accélération | GZDoom | UZDoom | UZDoom |
@@ -4017,7 +4017,7 @@ langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidé
 
 **Écarts voulus** :
 - une ligne en plus, « Toutes les options » (choix de l'utilisateur) ; « Controller » et « Video » ouvrent les écrans d'UZDoom (idem) ;
-- pas de SMAA ; volumes, souris, images par seconde, anticrénelage et langue sont communs à tous les jeux d'UZDoom : « Reset to Defaults » leur rend la valeur de départ d'UZDoom ;
+- pas de SMAA ; souris, images par seconde, anticrénelage et langue sont communs à tous les jeux d'UZDoom : « Reset to Defaults » leur rend la valeur de départ d'UZDoom ;
 - une valeur choisie ailleurs et absente de la liste est affichée telle quelle (500 images par seconde au départ) ;
 - UZDoom tourne la vue dès que la souris bouge : l'accélération et le lissage sont répartis sur chaque mouvement, avec le même total par pas ;
 - image réduite (`screenblocks` sous 10) : entourée des briques `CASFL97` du WAD, sans cadre. Kex ne réduit pas l'image.
@@ -4296,14 +4296,14 @@ Lu dans l'exécutable, puis mesuré dans les vidéos de l'utilisateur. Complète
     FMOD attend donc 85 ms de plus avant de recommencer un morceau entier (4 096 échantillons à 48 000 Hz).
 - **Filtre** : un passe-bas de 12 dB par octave à 2 500 Hz, résonance 0,707 (`FMOD_DSP_TYPE_MULTIBAND_EQ`), sur tous les MIDI sauf les morceaux 20 à 23 (MUSFINAL, MUSDONE, MUSINTRO, MUSTITLE). Pas sur une musique qui
   n'est pas un MIDI (OGG d'un mod). Le numéro est la place dans la section `DM_` : les morceaux d'un mod viennent à la fin et remplacent ceux du même nom, comme les textures (`14019bc60`).
-- **Volume** : `snd_musicvolume` × 0,5 × 1,1 ; 0,5 au départ. Sur la N64, déjà × 1,1.
+- **Volume** : `snd_musicvolume` × 0,5 × 1,1 ; 0,5 au départ. Sur la N64, déjà × 1,1. Niveaux mesurés : voir « Étape 7.2 dans UCZDoom ».
 - **Gauche et droite** (corrigé à la 7.1b : les notes disaient « mono ») : FMOD suit le contrôleur de position (CC 10) des morceaux, mais **pas** la position que la banque donne à 37 de ses 54 instruments. 21 morceaux
   gardent ce contrôleur au milieu : ils sont donc exactement au milieu. Les trois autres sont en stéréo : MUSDONE (de 54 à 104), MUSINTRO et MUSTITLE (un instrument qui va d'un côté à l'autre).
   - Partage entre les deux côtés : gauche `√((1 − p) / 2)`, droite `√((1 + p) / 2)`, avec p = (position − 64) / 64. Mesuré sur MUSDONE : − 0,071 à − 0,079 aux moments sans autre son ; calcul : − 0,0785 pour un
     instrument en 74. FluidSynth, qui suit un quart de cercle, donnerait − 0,123.
 
 ### Sons (départ `1401953d0` et `140194a50`, chaque tic `140195120`, distance `140195480`)
-- **Volume** : `snd_volume` × 0,5 × 0,85 × distance × facteur du son ; 0,85 au départ.
+- **Volume** : `snd_volume` × 0,5 × 0,85 × distance / 128 × facteur du son ; 0,85 au départ. FMOD place un son du milieu à 0,707 de chaque côté. Les sons des menus et ceux du joueur : distance 127, au milieu.
 - **Gauche et droite** : `128 − 160 × sinus` de l'angle, sur 128 ; tout d'un côté au-delà de 53°. La hauteur ne compte jamais.
 - 64 canaux dont 8 réservés, donc 56 ; un même son : cinq départs par tic, et au plus la moitié des canaux. Un son n'en coupe jamais un autre du même objet. Pas de limite par distance.
 - Les sons d'un secteur partent de son centre.
@@ -4334,7 +4334,7 @@ Diffusion 1. Les fiches ont aussi des volumes (0,32 ; 0,25 ; 1,26), que Kex ne d
 
 ### Essai avec FluidSynth (hors du dépôt)
 Le lecteur DLS de FluidSynth 2.5.7, présent dans ZMusic mais désactivé, lit `DOOMSND.DLS` : 54 instruments sur 54. Même morceau, rendu par lui et enregistré dans Kex : enveloppes corrélées à 0,984 (MUSAMB01, 60 s) et
-0,997 (MUSFINAL, 14 s). Au réglage 0,5 de FluidSynth, Kex est à 0,92 à 0,94 de ce niveau. Au-dessus de 2 500 Hz, l'écart grandit pour MUSAMB01 (− 4,6 dB puis − 8,8) et pas pour MUSFINAL (− 1,3 et − 2,1) : le filtre est bien là.
+0,997 (MUSFINAL, 14 s). Au réglage 0,5 de FluidSynth, Kex est à 0,92 à 0,98 de ce niveau, **avec ses deux volumes à 1** (corrigé à la 7.2 : l'analyse les croyait à leur valeur de départ). Au-dessus de 2 500 Hz, l'écart grandit pour MUSAMB01 (− 4,6 dB puis − 8,8) et pas pour MUSFINAL (− 1,3 et − 2,1) : le filtre est bien là.
 
 ### Étape 7.1a dans UCZDoom : instruments et boucles (27/12/2026)
 **Fait** :
@@ -4363,6 +4363,46 @@ Dans les bandes hautes, le son est surtout en bas de la bande : la mesure y est 
 - le filtre passe sur le son de FluidSynth, dans `FillStream` (`music.cpp`) ; `d64_musicfilter` (1), entendu tout de suite ; `d64_songs` montre le numéro de Kex et les morceaux filtrés.
 
 **Pas de réglage** pour la place des instruments : l'écart est petit (4 % pour la plupart) et `d64_musicdls 0` rend déjà tout ce que fait UZDoom.
+
+### Étape 7.2 dans UCZDoom : volumes (27/12/2026)
+Revérifié dans l'exécutable (`1401938f0`, `140193960`, `140194a50`, `1401953d0` ; constantes `1404231d0` = 0,5, `1404231f0` = 0,85, `140423200` = 1,1, `140423178` = 1 / 128), puis mesuré dans huit vidéos.
+
+**Réglages des vidéos** : les deux réglettes de l'utilisateur sont **à fond**, pas aux valeurs de départ. Trois preuves : l'image du menu « Sound » (vidéo du 22/12), son fichier `kexengine.cfg`, et le niveau mesuré. L'analyse de
+la phase 7 croyait la musique à 0,5 : elle se trompait d'un facteur 2.
+
+**Mesure des sons** : chaque son connu du WAD est cherché dans la bande-son, puis comparé à son fichier (rapport d'amplitude, de chaque côté).
+| Son | Facteur | Calcul, réglette à 1 | Kex (vidéos) | UCZDoom, réglette à 1, volume général 0,5 |
+|---|---|---|---|---|
+| 17, réglette | 0,557 | 0,1662 | 0,1661 | 0,1659 |
+| 18, déplacement | 1 | 0,2982 | 0,291 | 0,2950 |
+| 19, choix d'une valeur | 1 | 0,2982 | 0,285 | 0,2929 |
+| 1, choix d'une ligne | 0,557 | 0,1662 | 0,1632 (200 fois) | 0,1650 |
+| 24, ramassage d'un objet | 1 | 0,2982 | 0,296 | 0,298 |
+
+Les écarts des sons 18, 19 et 1 viennent des aigus : FMOD et OpenAL ne rendent pas tout à fait pareil un fichier de 22 050 Hz.
+
+**Mesure de la musique**, réglette à 1, contre FluidSynth à son réglage 0,5 : MUSAMB01 0,95 ; MUSFINAL 0,92 ; MUSDONE 0,98 ; MUSTITLE 0,92.
+
+**Ce qui revient au volume général** : le 0,5 que Kex met à la fois sur la musique et sur les sons est aussi le volume général de départ d'UZDoom (`snd_mastervolume`). Il prend donc sa place : avec les réglages de départ, les deux moteurs
+ont le même niveau. Un volume général à 1 donne deux fois plus fort, comme pour les autres jeux.
+
+**Fait** :
+- `d64_musicvolume` (0,5) et `d64_soundvolume` (0,85), gardés avec les réglages de DOOM 64 (`src/sound/d64_sound.cpp`). Dans DOOM 64, ils remplacent `snd_musicvolume` et `snd_sfxvolume`, qui restent aux autres jeux (`I_SetGameVolumes`,
+  `i_sound.cpp`).
+- **Sons** : rien de plus à régler. OpenAL place un son du milieu à 0,596 de chaque côté, FMOD à 0,707 : l'écart (0,84) est presque le 0,85 de Kex. À revoir à la 7.3, qui change la place des sons.
+- **Musique** : niveau donné avec le morceau (`GameSong::Volume`) : 1,1 comme Kex, et × 1,71 pour un MIDI, ce que FMOD joue de plus que FluidSynth avec la même banque. Un OGG de mod est à 1,1. Pas appliqué si le joueur active le gain
+  automatique d'UZDoom (`mus_usereplaygain`), qui a son propre niveau.
+- **Menus** : réglettes et « Reset to Defaults » du menu « Sound » ; dans les options d'UZDoom aussi, avec DOOM 64, « Volume des sons » et « Volume musique » commandent ces deux réglages (`ifgame(doom64)`, utilisable par un mod).
+- **Sons des menus** : même niveau que les autres, comme Kex : `snd_menuvolume` part de 1 dans DOOM 64 (`defcvars.txt`) au lieu de 0,6. Une valeur déjà enregistrée ne change pas.
+
+Résultat, à réglages égaux : musique de 0 à 0,3 dB de Kex sur les quatre morceaux, sons à 0,2 dB. Le volume propre de chacun des 113 sons du SNDINFO est celui de la table de Kex.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Départ | musique 0,5, sons 0,85 | 80 sur 100 | 80 sur 100 | musique 0,5, sons 1 | musique 1 (`defcvars.txt`) | UZDoom |
+| Calcul | × 0,5 × 1,1 et × 0,5 × 0,85 | × 1,1 et × 0,85 (`s_sound.c`) | × 1,125 et × 0,925, puis un gain de 0 à 2 (`i_audio.cc`) | GZDoom | UZDoom | UZDoom |
+| Volume propre à chaque son | table, 0,18 à 1 | dans la petite séquence de chaque son | idem | `$volume`, un par son | `$volume` | quelques `$volume` |
+| Sons des menus | comme les autres | idem | idem | volume des menus de GZDoom | UZDoom | UZDoom |
 
 ## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
 

@@ -35,6 +35,7 @@
 #include "files.h"
 
 struct FSoundChan;
+class FFloatCVarRef;
 
 enum EStartSoundFlags
 {
@@ -158,6 +159,11 @@ extern bool nosound;
 
 void I_InitSound ();
 void I_CloseSound();
+
+// [UCZDoom] A game can have volumes of its own in place of snd_sfxvolume and snd_musicvolume (nullptr: these two).
+void I_SetGameVolumes(FFloatCVarRef *sfx, FFloatCVarRef *music);
+float I_GetSfxVolume();
+float I_GetMusicVolume();
 
 extern ReverbContainer *DefaultEnvironments[26];
 

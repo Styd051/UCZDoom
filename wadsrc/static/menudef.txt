@@ -2733,8 +2733,16 @@ OptionMenu SoundOptions protected
 
 	Slider "$MODMNU_MASTERVOLUME",      "snd_mastervolume",    0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
 	StaticText " "
-	Slider "$SNDMNU_SFXVOLUME",         "snd_sfxvolume",       0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
-	Slider "$SNDMNU_MUSICVOLUME",       "snd_musicvolume",     0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
+	ifgame(doom64)	// [UCZDoom] volumes of its own
+	{
+		Slider "$SNDMNU_SFXVOLUME",     "d64_soundvolume",     0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
+		Slider "$SNDMNU_MUSICVOLUME",   "d64_musicvolume",     0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
+	}
+	else
+	{
+		Slider "$SNDMNU_SFXVOLUME",     "snd_sfxvolume",       0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
+		Slider "$SNDMNU_MUSICVOLUME",   "snd_musicvolume",     0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
+	}
 	Slider "$SNDMNU_FOOTSTEPVOLUME",    "snd_footstepvolume",  0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
 	StaticText " "
 	Slider "$SNDMNU_MENUVOLUME",        "snd_menuvolume",      0, 1, 0.01, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"

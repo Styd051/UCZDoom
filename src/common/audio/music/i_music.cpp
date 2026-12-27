@@ -65,10 +65,11 @@ CUSTOM_CVARD(Float, snd_musicvolume, 1.0f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CV
 	else
 	{
 		// Set general music volume.
-		ChangeMusicSetting(zmusic_snd_musicvolume, nullptr, self);
+		const float volume = I_GetMusicVolume();
+		ChangeMusicSetting(zmusic_snd_musicvolume, nullptr, volume);
 		if (GSnd != nullptr)
 		{
-			GSnd->SetMusicVolume(clamp<float>(self * relative_volume * snd_mastervolume, 0, 1));
+			GSnd->SetMusicVolume(clamp<float>(volume * relative_volume * snd_mastervolume, 0, 1));
 		}
 		// For music not implemented through the digital sound system,
 		// let them know about the change.

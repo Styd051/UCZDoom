@@ -53,6 +53,7 @@ struct GameSong
 {
 	MidiDeviceSetting Device;
 	TArray<uint8_t> Data;			// another song to play in its place, unless empty
+	float Volume = 1.f;				// its level, before the volumes which the player chose
 	void(*Process)(float *samples, int frames, int channels, int rate) = nullptr;	// changes the sound while it plays
 };
 
@@ -60,7 +61,7 @@ struct MusicCallbacks
 {
 	FString(*LookupFileName)(const char* fn, int &order);
 	int(*FindMusic)(const char* fn);
-	bool(*PrepareSong)(int lump, const uint8_t *data, size_t size, GameSong &song) = nullptr;	// [UCZDoom] for songs without a $mididevice; false: nothing to change
+	bool(*PrepareSong)(int lump, const uint8_t *data, size_t size, bool hasdevice, GameSong &song) = nullptr;	// [UCZDoom] hasdevice: the song has a $mididevice; true: play it with song.Device
 };
 void S_SetMusicCallbacks(MusicCallbacks* cb);
 

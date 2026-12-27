@@ -22,11 +22,53 @@
 ** with "$rolloff * custom 200 1700"; UZDoom then reads entry
 ** N * (distance - 200) / 1500 of the curve, a volume out of 127.
 **
+** Volumes: the Kex engine starts with its music at half and its sounds at 0.85
+** (snd_musicvolume and snd_volume of its default.cfg). DOOM 64 has these two
+** settings for itself, so that they leave those of the other games alone.
+**
 */
 
 #include "d64_sound.h"
+#include "c_cvars.h"
 #include "filesystem.h"
+#include "gi.h"
+#include "i_sound.h"
 #include "s_soundinternal.h"
+
+EXTERN_CVAR(Float, snd_sfxvolume)
+EXTERN_CVAR(Float, snd_musicvolume)
+
+//==========================================================================
+//
+// CVARs d64_soundvolume and d64_musicvolume
+//
+// They act through the callbacks of UZDoom's own volumes. The Kex engine
+// gives snd_volume * 0.5 * 0.85 * the volume of the sound to FMOD
+// (1401938f0, 140193960). The 0.5 is the general volume of UZDoom, which
+// starts at that value. The 0.85 is in OpenAL: FMOD plays a sound in the
+// middle at .707 on each side, OpenAL Soft at .596, which is .85 * .701.
+//
+//==========================================================================
+
+CUSTOM_CVAR(Float, d64_soundvolume, 0.85f, CVAR_ARCHIVE)
+{
+	if (self < 0.f) self = 0.f;
+	else if (self > 1.f) self = 1.f;
+	else if (gameinfo.flags & GI_DOOM64) snd_sfxvolume->Callback();
+}
+
+CUSTOM_CVAR(Float, d64_musicvolume, 0.5f, CVAR_ARCHIVE)
+{
+	if (self < 0.f) self = 0.f;
+	else if (self > 1.f) self = 1.f;
+	else if (gameinfo.flags & GI_DOOM64) snd_musicvolume->Callback();
+}
+
+void D64_SetVolumes()
+{
+	if (gameinfo.flags & GI_DOOM64) I_SetGameVolumes(&d64_soundvolume, &d64_musicvolume);
+	else I_SetGameVolumes(nullptr, nullptr);
+}
 
 static constexpr int D64_SOUND_MINDIST = 200;
 static constexpr int D64_SOUND_MAXDIST = 1700;

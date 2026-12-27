@@ -195,6 +195,8 @@ void S_Init()
 	static MusicCallbacks cb = { LookupMusic, FindMusic, D64_PrepareSong };
 	S_SetMusicCallbacks(&cb);
 
+	D64_SetVolumes();	// [UCZDoom]
+
 	// Must be up before I_InitSound.
 	if (!soundEngine)
 	{

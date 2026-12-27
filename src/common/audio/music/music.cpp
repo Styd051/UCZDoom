@@ -750,7 +750,7 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 	S_StopMusic(true);
 
 	// Just record it if volume is 0 or music was disabled
-	if (snd_musicvolume <= 0 || !mus_enabled)
+	if (I_GetMusicVolume() <= 0 || !mus_enabled)
 	{
 		mus_playing.loop = looping;
 		mus_playing.name = musicname;
@@ -770,9 +770,9 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 		MidiDeviceSetting* devp = MidiDevices.CheckKey(lumpnum);
 		int* mplay = ModPlayers.CheckKey(lumpnum);
 
-		// [UCZDoom] DOOM 64 plays its songs with its own instruments and loops.
+		// [UCZDoom] DOOM 64 plays its songs with its own instruments, loops and level.
 		GameSong game;
-		if (devp == nullptr && mus_cb.PrepareSong != nullptr && mus_cb.PrepareSong(lumpnum, m.bytes(), m.size(), game))
+		if (mus_cb.PrepareSong != nullptr && mus_cb.PrepareSong(lumpnum, m.bytes(), m.size(), devp != nullptr, game))
 		{
 			devp = &game.Device;
 		}
@@ -788,6 +788,7 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 		{
 			CheckReplayGain(musicname, devp ? (EMidiDevice)devp->device : MDEV_DEFAULT, devp ? devp->args.GetChars() : "");
 		}
+		if (volp || !mus_usereplaygain) mus_playing.musicVolume *= game.Volume;	// replay gain has a level of its own
 		auto mreader = game.Data.Size() > 0 ? nullptr : GetMusicReader(reader);	// this passes the file reader to the newly created wrapper.
 		int mod_player = mplay? *mplay : *mod_preferred_player;
 		int scratch;
@@ -831,7 +832,7 @@ bool S_ChangeMusic(const char* musicname, int order, bool looping, bool force)
 
 void S_RestartMusic ()
 {
-	if (snd_musicvolume <= 0) return;
+	if (I_GetMusicVolume() <= 0) return;
 	if (!mus_playing.LastSong.IsEmpty() && mus_enabled)
 	{
 		FString song = mus_playing.LastSong;

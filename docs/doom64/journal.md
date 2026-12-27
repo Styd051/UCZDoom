@@ -6019,6 +6019,41 @@ Corrigé dans `hw_cvars.cpp` : le point noir part de 0, et l'ordre ne compte plu
 **Non-régression** (après la correction) : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Strife, SVE et Unseen Evil identiques au pixel à la 7.1a ; Doom, Doom II, Heretic et CE :
 bruit habituel ; Hexen : classe tirée au hasard, et un éclair au moment de l'image. Musique de Doom II : la même onde qu'avant (corrélation 1,0000). Compilation sans avertissement, `modcheck` OK, sélecteur et noms des mods OK, aucune trace de plantage.
 
-**Test de l'utilisateur** (27/12/2026), à l'oreille : « tout semble fonctionne correctement, j'ai remarqué aucun bug pour le moment ». Prévenu que la musique n'est pas mono dans trois morceaux, comme Kex, il garde ce choix.
+**Test de l'utilisateur** (27/12/2026), à l'oreille : « tout semble fonctionne correctement, j'ai remarqué aucun bug pour le moment ». Prévenu que la musique n'est pas mono dans trois morceaux, comme Kex ; aucun vrai mono n'a été demandé.
 
 **Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.1b terminée.** Prochaine étape : 7.2 (volumes).
+
+### Étape 7.2 — Volumes propres à DOOM 64 (27/12/2026)
+
+**Demande de l'utilisateur** : « Lancer la 7.2 ». Son choix, fait avec le plan de la phase 7 : des volumes propres à DOOM 64, 50 % pour la musique et 85 % pour les sons, comme Kex.
+
+**Erreur de l'analyse, trouvée avant de coder** : les vidéos ont été filmées avec les deux réglettes de Kex **à 100 %**, pas à leur valeur de départ. Trois preuves : le menu « Sound » de la vidéo du 22/12, le fichier de réglages de
+son Kex, et le niveau mesuré des sons dans six vidéos. L'analyse croyait la musique à 50 % : elle se trompait d'un facteur 2.
+
+**Ce que la mesure montre** : à réglages égaux, nos sons étaient deux fois plus forts que ceux de Kex, et notre musique juste. Ce facteur 2 est le « 0,5 » que Kex met sur tout ce qu'il joue ; c'est aussi le volume général de
+départ d'UZDoom. Avec les réglages de départ, les deux moteurs ont donc maintenant le même niveau.
+
+**Fait** :
+- `d64_musicvolume` (0,5) et `d64_soundvolume` (0,85), gardés avec les réglages de DOOM 64 seulement ; `snd_musicvolume` et `snd_sfxvolume` restent aux autres jeux et ne font plus rien dans DOOM 64.
+- Niveau des morceaux dans `d64_music.cpp` : celui de Kex pour les MIDI (× 1,88) et pour les OGG des mods (× 1,1).
+- Menu « Sound », « Reset to Defaults » et options sonores d'UZDoom : dans DOOM 64, ils commandent ces deux réglages. `ifgame(doom64)` existe maintenant dans les listes de menus, aussi pour les mods.
+- Sons des menus au niveau des autres, comme Kex : `snd_menuvolume` part de 1 dans DOOM 64 (`filter/doom64/defcvars.txt`).
+- Écart de Kex avec la N64 (80 sur 100 pour les deux) gardé : Kex est la référence.
+
+**Tests** :
+- Sons enregistrés et comparés à cinq sons de Kex, dans ses vidéos : 0,1 à 0,2 dB d'écart. Les 113 volumes de notre SNDINFO comparés à la table de Kex : aucune différence.
+- Musique comparée aux vidéos : MUSAMB01 0,0 dB ; MUSFINAL et MUSTITLE − 0,2 dB ; MUSDONE + 0,3 dB. OGG de DOOM64RR : 0,275 fois le fichier, comme le calcul.
+- Réglettes et « Reset to Defaults » avec de vrais messages de clavier, dans les deux menus ; bornes (3 devient 1, − 2 devient 0) ; musique coupée à 0 puis relancée ; `$mididevice` d'un mod ; `d64_musicdls 0` ; gain automatique
+  d'UZDoom ; redémarrage du moteur sonore ; sauvegarde, autre carte et chargement.
+- Doom II : ses sons ne suivent que `snd_sfxvolume` ; sa musique est la même onde qu'avant, à l'échantillon près (corrélation 1,0000) ; volume de ses menus toujours à 0,6.
+- Un oubli corrigé pendant les tests : la fonction qui reconnaît le jeu dans les menus n'est pas celle que j'avais complétée d'abord ; les options d'UZDoom montraient encore ses propres volumes.
+- Compilation sans avertissement, `modcheck` OK, sélecteur et noms des mods OK, aucune nouvelle trace de plantage.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), Doom II, Strife, SVE et Unseen Evil identiques au pixel à la 7.1b ; Doom, Doom II en mode rapide, Heretic et CE :
+bruit habituel ; Hexen : classe tirée au hasard.
+
+**À savoir pour le test à l'oreille** : le volume général de l'utilisateur est à 100 %, donc deux fois celui de départ. Pour entendre exactement la même chose que son Kex : volume général à 50 %, les deux réglettes de DOOM 64 à 100 %.
+
+**Test de l'utilisateur** (27/12/2026), à l'oreille : « Test OK ».
+
+**Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.2 terminée.** Prochaine étape : 7.3 (place des sons).

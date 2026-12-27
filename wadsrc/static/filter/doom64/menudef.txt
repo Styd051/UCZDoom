@@ -286,8 +286,8 @@ ListMenu "Doom64SoundMenu"
 	LineSpacing 20
 	StaticTextCentered 160, 20, "$M_SOUND"
 	Position 102, 64
-	Doom64Slider "$M_MUSIC_VOLUME", "m", "snd_musicvolume", 0, 1, 0.01
-	Doom64Slider "$M_SOUND_VOLUME", "s", "snd_sfxvolume", 0, 1, 0.01
+	Doom64Slider "$M_MUSIC_VOLUME", "m", "d64_musicvolume", 0, 1, 0.01
+	Doom64Slider "$M_SOUND_VOLUME", "s", "d64_soundvolume", 0, 1, 0.01
 	TextItem "$M_RESET_DEFAULTS", "r", "Doom64ResetMenu"
 	TextItem "$M_RETURN", "r", "Doom64Back"
 }
