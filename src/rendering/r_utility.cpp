@@ -54,6 +54,7 @@
 #include "v_video.h"
 #include "vm.h"
 #include "a_dynlight.h"
+#include "d64_demo.h"
 #include "d64_view.h"
 
 const float MY_SQRT2    = float(1.41421356237309504880); // sqrt(2)
@@ -507,6 +508,7 @@ bool P_NoInterpolation(player_t const *player, AActor const *actor)
 		&& player - players == consoleplayer
 		&& actor == player->mo
 		&& !demoplayback
+		&& !D64_IsDemo()	// [UCZDoom] nor in a demo of DOOM 64: the view only follows the demo
 		&& !(player->cheats & (CF_TOTALLYFROZEN | CF_FROZEN))
 		&& player->playerstate == PST_LIVE
 		&& player->mo->reactiontime == 0

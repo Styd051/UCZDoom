@@ -6375,3 +6375,29 @@ Heretic, Hexen et CE : bruit habituel. Sélecteur et noms des mods OK.
 **Test de l'utilisateur** (28/12/2026), en jeu : « tout semble fonctionner correctement pour moi jusqu'à présent », avec un bogue trouvé dans les démos, plus ancien que cette étape (la souris fait bouger la vue), corrigé à part, ci-dessous.
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés, après la correction de la souris. **D.6 terminée.** Prochaine étape : D.7 (les démos dans la boucle du titre).
+
+### La souris bougeait la vue pendant une démo (bogue de l'utilisateur, 28/12/2026)
+
+**Bogue trouvé par l'utilisateur** : pendant une démo, bouger la souris de gauche à droite tourne la vue. Ni la Nintendo 64 ni Kex ne le font.
+
+**Cause** : UZDoom ajoute le mouvement de la souris à l'image sans attendre le tic suivant, sauf pendant ses propres démos ; il ne savait pas que les nôtres en étaient. La partie n'était pas touchée : les démos restaient synchronisées. En reproduisant le bogue, un second défaut est apparu, de même cause et
+présent même sans toucher la souris : la vue d'une démo tournait par à-coups, 30 fois par seconde.
+
+**Vérifié dans Kex** : il a la même idée qu'UZDoom (`g_pollinputbetweenframes`, `14013a760`), et la coupe pendant une démo ; le tic non plus ne lit ni touches, ni souris, ni stick. RE, Doom64EX et DZDoom : même résultat (tableau des démos, notes Kex). DOOM 64 CE et Unseen Evil n'ont pas de démo.
+
+**Fait** : une démo de DOOM 64 compte comme une démo pour l'image (`P_NoInterpolation`, `r_utility.cpp`), et rien n'est retenu de la souris ni de la manette tant qu'elle dure (`G_AddViewAngle`, `G_AddViewPitch`, `g_game.cpp`).
+
+**Vérifications** :
+- mod de test qui remplit la même variable que la souris, démo 1, environ 400 images : avant, 406 images déplacées sur 406, et 33 tics de rotation sur 33 par à-coups ; après, 0 et 0 ;
+- partie normale : la vue répond toujours tout de suite ; carte automatique déplacée avec « utiliser » tenu, comme avant ;
+- les quatre démos : même relevé que celui de la D.6, octet pour octet, donc toujours aucun écart avec Kex ; démo 2 à sa vitesse, avec et sans mouvement : relevés identiques ;
+- vraies touches pendant une démo : Ctrl ne fait rien, la flèche gauche ramène au titre.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; quatre cartes de DOOM 64 (900 tics) identiques au pixel. Unseen Evil et CE identiques ; Doom, Doom II, Heretic et Hexen : bruit habituel. Strife et SVE : le garde du départ n'est pas toujours au même pas de sa marche ; sur trois autres essais de
+Strife, un est identique à avant. Sélecteur et noms des mods OK.
+
+**Pas essayé par moi** : la vraie souris, que je ne bouge pas à la place de l'utilisateur, et la manette.
+
+**Test de l'utilisateur** (28/12/2026), avec sa souris : « tout fonctionne correctement », la vue ne bouge plus pendant une démo.
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés.

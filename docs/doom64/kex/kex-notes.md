@@ -4523,6 +4523,9 @@ Les quatre n'utilisent que la croix et les boutons. Le stick ne donne que −1, 
 - `140141290`, à chaque tic : un mot lu, boutons traduits (table `14053fee0`, dans l'ordre ci-dessus), START termine ; puis le tic normal `14017f4c0`. Après le dernier mot, la partie continue sans touches.
 - `140141120` dessine la partie, puis « Demo » (`$g_demo_mode`) centré en y 10, rouge (192, 0, 0). Ni santé, ni munitions, ni messages (`14017f280`).
 - Champ de vision de départ, 74 (`140189330`). Pas de vibration ni de succès.
+- **Rien d'autre ne bouge la vue.** Le tic (`14017f4c0`) saute la lecture des touches (`140180b20`), de la souris (`140180fb0`) et du stick (`140181410`) quand le drapeau de démo est mis. Kex lit aussi les touches et la souris à chaque image, pour que la vue réponde
+  tout de suite (`g_pollinputbetweenframes`, 1 au départ, `14013a760`) : là encore, sauf pendant une démo. La place et l'angle de la vue sont toujours adoucis entre deux tics (`cl_interpolation`), donc une démo tourne en douceur.
+  UZDoom a la même idée (`P_NoInterpolation`, `LocalViewAngle`) ; il ne savait pas que nos démos en étaient : la souris bougeait l'image, et la vue tournait 30 fois par seconde, par à-coups. Corrigé le 28/12/2026, après la D.6.
 
 **Ce que le drapeau de démo change dans la simulation**, rien d'autre :
 - **Le bruit du stick** (`1401801e0`) : la N64 prend par erreur la hauteur du stick comme vitesse de rotation. Le joueur ne tourne à la vitesse de course que si « courir » est tenu, s'il n'avance ni ne recule, **et** si cette hauteur n'est pas
@@ -4554,6 +4557,7 @@ Lues en mémoire seulement ; rien n'en est gardé. « Doom 64 (USA) » et « Doo
 | Démos d'origine | jouées | jouées | non : attend son format `DM64` | trois démos refaites pour GZDoom | aucune | aucune |
 | Fin | START ; ensuite, sans touches | START ou 4 000 mots | son propre marqueur | — | — | — |
 | Bruit du stick | reproduit, en démo | d'origine | — | — | — | — |
+| Souris et manette pendant une démo | pas lues | les boutons de la démo remplacent ceux de la manette | remplacées par la démo | la vue ne les suit pas (`!demoplayback`, comme UZDoom) | — | — |
 | Calculs | entiers | entiers | entiers | ceux de GZDoom | nombres à virgule d'UZDoom | idem |
 | Collisions | d'origine, erreurs comprises | d'origine | corrigées | GZDoom | UZDoom | UZDoom |
 | Hasard | table de Doom, à 0 | idem | celui de Boom | GZDoom | UZDoom | UZDoom |

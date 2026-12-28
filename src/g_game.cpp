@@ -973,7 +973,7 @@ static int LookAdjust(int look)
 
 void G_AddViewPitch (int look, bool mouse)
 {
-	if (gamestate == GS_TITLELEVEL)
+	if (gamestate == GS_TITLELEVEL || D64_IsDemo())	// [UCZDoom] nothing but the demo turns the player
 	{
 		return;
 	}
@@ -1015,7 +1015,7 @@ void G_AddViewPitch (int look, bool mouse)
 
 void G_AddViewAngle (int yaw, bool mouse)
 {
-	if (gamestate == GS_TITLELEVEL)
+	if (gamestate == GS_TITLELEVEL || D64_IsDemo())	// [UCZDoom] nothing but the demo turns the player
 	{
 		return;
 

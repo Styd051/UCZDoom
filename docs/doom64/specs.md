@@ -834,7 +834,7 @@ feu 17).
 - Campagnes au menu (`m_choose_campaign`) : « DOOM 64 » (MAP01) et « The Lost Levels » (MAP34).
 - **Démos** [données] [Ghidra] (étape D.1, `d64_demo.cpp`) : `DEMO1LMP` à `DEMO4LMP`, sur MAP03, MAP09, MAP17 et MAP32, « I Own Doom! ». 13 mots de configuration des boutons, 1 de sensibilité, puis un mot par tic ;
   le premier est sauté. Rotation à la vitesse de course seulement si le joueur n'avance ni ne recule et si le stick n'est pas à 0 en hauteur. « Demo » rouge centré en y 10, ni santé, ni munitions, ni messages, champ de vision de
-  départ. Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. `d64_playdemo <1 à 4>`, ou `d64_playdemo <lump> <carte>`. Elles sont
+  départ. Ni la souris ni la manette ne bougent la vue, qui tourne en douceur. Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. `d64_playdemo <1 à 4>`, ou `d64_playdemo <lump> <carte>`. Elles sont
   synchronisées avec Kex jusqu'au dernier tic (étape D.5) ; elles entreront dans la boucle du titre à la D.7. Mesure (D.2) : `d64_demotrace <fichier>` écrit l'état du jeu à chaque tic, à comparer avec la console et Kex ; `d64_demofast 1` joue sans image.
 - **Statistiques** [code machine, vidéo] (étape 6.4b, `doom64_statscreen.zs`) : un écran, sur l'image EVIL et la musique MUSDONE. Kills, Items et
   Secrets montent de 4 par tic, 61 tics entre deux lignes ; le temps vient avec la fin des secrets ; 61 tics plus tard, la carte suivante et son
