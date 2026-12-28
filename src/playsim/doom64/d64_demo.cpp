@@ -40,6 +40,7 @@
 #include "c_dispatch.h"
 #include "d64_random.h"
 #include "d64_title.h"
+#include "d64_trace.h"
 #include "d64_wipe.h"
 #include "d_event.h"
 #include "d_player.h"
@@ -50,8 +51,10 @@
 #include "g_levellocals.h"
 #include "g_mapinfo.h"
 #include "gi.h"
+#include "i_interface.h"
 #include "m_swap.h"
 #include "p_setup.h"
+#include "p_tick.h"
 #include "printf.h"
 #include "vm.h"
 
@@ -59,6 +62,9 @@ void G_NewInit();
 
 // Writes in the console what each tic of a demo gives to the player, and where it takes them.
 CVAR(Bool, d64_debugdemo, false, 0)
+
+// Plays the demos without a picture, as fast as the computer can.
+CVAR(Bool, d64_demofast, false, 0)
 
 static const int DEMO_SKILL = 2;
 static const float DEMO_FOV = 90;	// 74 vertically
@@ -162,6 +168,7 @@ void D64_ShowDemo()
 	Demo.TurnHeld = 0;
 	Demo.Over = Demo.Left = false;
 	Demo.Playing = Demo.Starting = true;
+	D64_StartTrace();
 	D64_BorrowSkill(DEMO_SKILL);
 	G_InitNew(map.GetChars(), false);
 	Demo.Starting = false;
@@ -195,7 +202,19 @@ void D64_LeaveDemo()
 	if (!Demo.Playing || Demo.Starting) return;
 	Demo.Playing = Demo.Left = false;
 	Demo.Words.Reset();
+	D64_EndTrace();
 	D64_ReturnSkill();
+}
+
+void D64_TraceDemo(FLevelLocals *Level)
+{
+	if (Demo.Playing) D64_TraceTic(Level, Demo.Next - (NUM_DEMOBUTTONS + 1));
+}
+
+void D64_HurryDemo()
+{
+	while (d64_demofast && Demo.Playing && !Demo.Over && gameaction == ga_nothing && !paused && players[consoleplayer].playerstate != PST_REBORN
+		&& players[consoleplayer].playerstate != PST_ENTER) P_Ticker();
 }
 
 //==========================================================================
@@ -273,6 +292,7 @@ bool D64_ReadDemo()
 
 	player_t *player = &players[consoleplayer];
 	usercmd_t &cmd = player->cmd;
+	player->oldbuttons = cmd.buttons;
 	memset(&cmd, 0, sizeof(cmd));
 	cmd.forwardmove = forward;
 	cmd.sidemove = side;

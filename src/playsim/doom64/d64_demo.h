@@ -15,6 +15,8 @@
 
 #pragma once
 
+struct FLevelLocals;
+
 // A demo of DOOM64.WAD, 1 to 4, or the lump 'name' on a map, asked for as a game action. False if it cannot be read.
 bool D64_AskDemo(int number);
 bool D64_AskDemo(const char *name, int map);
@@ -25,6 +27,12 @@ bool D64_IsDemo();
 
 // A tic of the game: gives the player the next buttons of the demo, if there is one. False if it is over.
 bool D64_ReadDemo();
+
+// After the player has moved: writes the trace of this tic (d64_trace.cpp).
+void D64_TraceDemo(FLevelLocals *Level);
+
+// With d64_demofast, plays the rest of the demo at once, without a picture.
+void D64_HurryDemo();
 
 // Goes back to the title: once the demo is over, with the melt, or with the fade after a key.
 void D64_EndDemo(bool key = false);

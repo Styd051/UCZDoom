@@ -945,6 +945,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_switches.cpp
 	playsim/doom64/d64_things.cpp
 	playsim/doom64/d64_title.cpp
+	playsim/doom64/d64_trace.cpp
 	playsim/doom64/d64_view.cpp
 	playsim/doom64/d64_wipe.cpp
 	menu/doommenu.cpp

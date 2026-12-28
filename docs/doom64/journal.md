@@ -6182,3 +6182,43 @@ pris par un mod, aucune nouvelle trace de plantage.
 **Test de l'utilisateur** (28/12/2026) : « Test OK ».
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.1 terminée.** Prochaine étape : D.2 (les témoins).
+
+### Étape D.2 — Les témoins (28/12/2026)
+
+**Fait** :
+- **Console** : un script fait jouer les quatre démos à BizHawk, avec la première édition de la cartouche, et relève à chaque tic le hasard, le joueur, son arme, chaque chose et chaque secteur (2 005, 1 266, 2 090 et 3 155 mots).
+- **UCZDoom** : `d64_demotrace <fichier>` écrit le même relevé (`d64_trace.cpp`) ; `d64_demofast 1` joue une démo sans image, en une ou deux secondes.
+- **Kex** : un outil lit l'état de la partie dans sa mémoire, sans rien y écrire. Son relevé demande que l'utilisateur lance Kex une fois.
+- Une comparaison dit, pour chaque sorte de nombre, le premier tic qui diffère. Les outils et les relevés restent hors du dépôt.
+
+**Les témoins sont fiables** :
+- deux relevés de la console sont identiques à l'octet près (démos 1 et 2) ; avec ou sans l'écran-titre, les mêmes 2 004 tics ;
+- rien ne change entre les deux images d'un même tic ;
+- le mode sans image donne le même relevé que la vitesse normale (démos 2 et 4), sauf l'animation du ciel, qui dépend de ce qui est à l'écran et ne sert pas au jeu.
+
+**Point de départ**, en mots de la démo avant le premier écart avec la console :
+
+| Démo | Mots | Hasard | Place exacte du joueur | À 1 unité près | À 16 unités près | Angle | Santé |
+|---|---|---|---|---|---|---|---|
+| 1 | 2 005 | 2 | 48 | 161 | 517 | 1 941 | 444 |
+| 2 | 1 266 | 2 | 46 | 139 | 329 | 564 | 351 |
+| 3 | 2 090 | 2 | 65 | 136 | 308 | 2 016 | 1 077 |
+| 4 | 3 155 | 2 | 56 | 119 | 194 | 1 357 | 276 |
+
+**Premiers écarts trouvés**, à corriger aux étapes suivantes :
+- le hasard repart de 0 après le chargement de la carte ; chez nous avant, donc il commence entre 12 et 64 ;
+- notre joueur commence avec 8 tics de réaction, pendant lesquels il ne peut pas bouger ; sur la console, 0 ;
+- la vitesse du joueur diffère dès son premier pas (4,3277 et 4,3293 unités) : calculs à virgule ;
+- la destination de téléport tombe sur le sol ; sur la console, elle reste à sa hauteur.
+
+**Relevé de Kex** (lancé par l'utilisateur le 28/12/2026, 8 513 tics, aucun lu à moitié) :
+- **Kex et la console font la même chose** à chaque tic des démos 1 à 3 : hasard, joueur, monstres, secteurs. Restent des détails sans effet (notes).
+- **Démo 4** : pareil jusqu'au mot 1 996. Là, le joueur franchit deux lignes-pièges d'un coup : la console lance les fléchettes une fois, Kex deux. Kex ne vérifie pas leur place, ce qui, sur la console, efface par accident la liste des
+  lignes franchies. La suite diffère, mais les deux arrivent à la sortie au même mot, 3 155. Kex décide.
+- Mesuré contre Kex, le tableau ci-dessus est le même.
+
+**À savoir** : dans les démos 1, 2 et 3, le joueur meurt vers la fin (mots 1 941, 1 190 et 2 016), sur la console comme dans Kex. La démo 4 finit par la sortie de MAP32.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; DOOM 64 (4 × 900 tics), SVE et Unseen Evil identiques au pixel à la 7.4 ; CE : 284 pixels à 2 niveaux près ; les autres jeux : bruit habituel ; sélecteur et noms des mods OK.
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.2 terminée.** Prochaine étape : D.3 (les mouvements du joueur).

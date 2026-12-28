@@ -1437,6 +1437,7 @@ void G_Ticker ()
 	case GS_LEVEL:
 	case GS_TITLELEVEL:
 		P_Ticker ();
+		D64_HurryDemo();	// [UCZDoom]
 		break;
 
 	case GS_DEMOSCREEN:

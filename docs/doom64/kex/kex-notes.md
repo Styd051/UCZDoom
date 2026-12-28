@@ -4512,7 +4512,7 @@ la moitié basse (gauche-droite, puis haut-bas). Ordre de la configuration : dro
 | 1 | MAP03 | 2 003, 66,8 s | START |
 | 2 | MAP09 | 1 264, 42,1 s | START |
 | 3 | MAP17 | 2 088, 69,6 s | START |
-| 4 | MAP32 | 3 985 | pas de START |
+| 4 | MAP32 | 3 154 sur 3 985, 105,1 s | sortie de la carte |
 
 Les quatre n'utilisent que la croix et les boutons. Le stick ne donne que −1, 0 ou 1.
 
@@ -4557,6 +4557,38 @@ Lues en mémoire seulement ; rien n'en est gardé. « Doom 64 (USA) » et « Doo
 | Calculs | entiers | entiers | entiers | ceux de GZDoom | nombres à virgule d'UZDoom | idem |
 | Collisions | d'origine, erreurs comprises | d'origine | corrigées | GZDoom | UZDoom | UZDoom |
 | Hasard | table de Doom, à 0 | idem | celui de Boom | GZDoom | UZDoom | UZDoom |
+
+### Les témoins (étape D.2, 28/12/2026)
+Le même relevé, tic par tic, est pris dans trois jeux : hasard, joueur, arme, chaque chose, chaque secteur. Le premier nombre qui diffère dit où regarder.
+
+**Console** (première édition de la cartouche, BizHawk, script hors du dépôt), adresses vérifiées à l'exécution :
+- index de `P_Random` en `8005A18C`, de `M_Random` en `8005A188` (RE les note dans l'autre sens) ; tic `80063134` ; carte `80063238` ; joueur `80063240` ; démo en cours `800633A8` ; début et place de la démo `8005A180`, `8005A184` ;
+  touches `80063148` ;
+- liste des choses : tête en `800A6288`, suivante à + 0x1C, fiche de 0x94 octets dans l'ordre de RE (`doomdef.h`) ;
+- secteurs : pointeur en `800A5E88`, nombre en `800A5EE8`, fiche de 0x78 octets. Les adresses de RE pour les données de carte (`p_setup.c`) ne sont pas les bonnes ;
+- un tic toutes les deux images ; deux relevés sont identiques à l'octet près.
+
+**Kex** (`DOOM64_x64.exe`, toujours chargé en `140000000`), lu en mémoire sans rien y écrire :
+- tic `14075b1f0`, augmenté en dernier ; place dans la démo `14053ffd8` ; carte `140543428` ; index `140668124` et `140668134` ;
+- joueur en `14075b220` ; tête des choses en `140542160`, suivante à + 0x30 ; secteurs `140669030`, nombre `140669018`, fiche de 0xa8 octets ;
+- chose : place 0x00, drapeaux 0x18, joueur 0x20, cible 0x58, angle 0x68, sol et plafond 0x78, rayon et hauteur 0x80, vitesse 0x88, type 0x94, tics 0xa0, état 0xa8, santé 0xb0, direction 0xb4, pas 0xb8, réaction 0xbc, seuil 0xc0,
+  opacité 0xc4, tid 0xe0.
+
+**UCZDoom** : `d64_demotrace <fichier>` écrit ce relevé pendant une démo (`d64_trace.cpp`) ; `d64_demofast 1` joue la démo sans image, en une ou deux secondes.
+
+**Démarrage** : la console lit les deux premiers mots avant que le monde ne bouge, d'où le mot que Kex saute. Le hasard repart de 0 **après** le chargement de la carte (`P_Start` ; Kex `14017eb30`), et reste à 0 tant que rien ne se passe.
+
+**Kex est la console** : dans les démos 1 à 3 (5 357 tics), le hasard, le joueur, les secteurs et toutes les choses sont les mêmes à chaque tic, aux détails près ci-dessous. Dans la démo 4, jusqu'au mot 1 996.
+
+**Où Kex diffère de la console** (il décide) :
+- **Fléchettes sans cible** (`P_SpawnMissile` `1401639d0`) : Kex ne vérifie leur place que s'il y a une cible ; la console, toujours. Or cette vérification vide la liste des lignes que le joueur vient de franchir. Dans MAP32, au mot
+  1 997, le joueur franchit deux lignes-pièges d'un coup : un seul lancer sur la console, deux dans Kex. La suite de la démo 4 n'est donc pas la même, mais les deux arrivent à la sortie de la carte au même mot, 3 155.
+- Joueur mort : il tourne vers son tueur de 5° exactement par tic (`0x38E38E3`) ; sur la console, de `0x38E0000`.
+- Image du joueur au premier coup de fusil : 6 tics dans Kex, 12 sur la console. UCZDoom suit Kex.
+- Gouttes de sang : les mêmes tirages, dans un autre ordre, donc d'autres places. Yeux du joueur : balancement en avance d'un tic.
+- Une chose retirée reste un tic de plus dans la liste.
+
+**Fins** : START pour les démos 1 à 3 ; la démo 4 finit par la sortie de MAP32, au mot 3 155 (105 s). Dans les démos 1, 2 et 3, le joueur meurt vers la fin (mots 1 941, 1 190 et 2 016), sur la console comme dans Kex : ce n'est pas une désynchronisation. Seule la 4 le laisse vivant.
 
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 

@@ -283,6 +283,7 @@ void P_Ticker (void)
 		for (i = 0; i < MAXPLAYERS; i++)
 			if (Level->PlayerInGame(i))
 				P_PlayerThink(Level->Players[i]);
+		if (Level == primaryLevel) D64_TraceDemo(Level);	// [UCZDoom]
 
 		// [ZZ] call the WorldTick hook
 		Level->localEventManager->WorldTick();
