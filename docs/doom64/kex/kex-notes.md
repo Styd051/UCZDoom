@@ -4688,8 +4688,8 @@ ce drapeau. `D64MissileHit`, fonction virtuelle de `Actor`, dit ce qu'un missile
 **Prouvé avant le code** : la règle ci-dessous, réécrite à part et rejouée sur les relevés de Kex des quatre démos, retrouve les 8 709 regards des monstres, les 1 760 traces de sang et de fumée des 91 coups de feu du joueur, au 1 / 65 536 près, et la porte ou
 l'interrupteur des 13 pressions sur « utiliser ». Sans exemple dans les démos, donc lus dans Kex seulement : poing, tronçonneuse, BFG, Unmaker, tirs des zombies et des marines.
 
-**Résultat** : avec cette règle dans le moteur, les quatre démos suivent Kex jusqu'à leur dernier tic : hasard, joueur, et chaque chose de la carte (place, hauteur, vitesse, santé, état). Restent deux nombres du joueur, sans effet sur la partie : son compteur de cible
-(`threshold`, 90 dans Kex, 100 chez nous) et, une fois mort, l'angle de sa vue.
+**Résultat** : avec cette règle dans le moteur, les quatre démos suivent Kex jusqu'à leur dernier tic : hasard, joueur, et chaque chose de la carte (place, hauteur, vitesse, santé, état). Restaient deux nombres du joueur, sans effet sur la partie : son compteur de cible
+et, une fois mort, l'angle de sa vue (étape D.6).
 
 **Vue** (`140179ed0`, `140179dd0`, `140179b40`) : d'abord le REJECT du WAD (utile dans 35 cartes sur 40), puis les NODES, depuis les yeux du monstre (hauteur moins son quart, `>> 2`) jusqu'à la chose. Dans chaque sous-secteur traversé, la ligne de chaque SEG, une seule fois :
 elle ne compte que si le regard la coupe, en unités entières, entre 4 et 65 536 / 65 536 de son trajet. Une ligne à une face, ou un passage fermé, arrête le regard. Sinon, si les sols ou les plafonds diffèrent, ce qu'on voit encore de la chose se resserre :
@@ -4729,6 +4729,26 @@ plafond arrière + 32, et pas de limite pour une ligne à une face ; plus le dé
 
 **Dans UCZDoom** : `d64_blocks.cpp` (cases, nœuds, trajet), `d64_shoot.cpp` (vue, visée, tir, bruit, « utiliser »), `D64_CheckUseHeight` (`d64_switches.cpp`). Le tir, la vue et le bruit suivent Kex dans toute carte DOOM 64 ; « utiliser » et le bruit, pour les joueurs avec `D64PHYSICS`. Les choses de mods
 qu'on peut utiliser (`Used`, `USESPECIAL`) marchent toujours. `d64_kexmoves 0` rend les calculs d'UZDoom.
+
+### Ce que la comparaison montrait encore (étape D.6, 28/12/2026)
+**Comparaison complète** des relevés des quatre démos : hauteur des sols et des plafonds, images, drapeaux, cibles, rayon et hauteur de chaque chose, yeux du joueur, arme et éclair à l'écran. Aucun écart pour les portes, les ascenseurs, les images et les tics des armes. Restaient trois
+écarts, invisibles en jeu.
+
+**Balancement** (`1401803f0`, `140166830`) : `((vx × vx) + (vy × vy)) >> 2` en entiers, 16 au plus. Yeux : hauteur de vue + `sinus[(temps × 409) & 8191] × (balancement / 2)`. Arme au repos : x = 1 + `cosinus[(temps × 128) & 8191] × balancement`, y = 32 + `sinus[(temps × 128) & 4095] × balancement`. Les
+cosinus de `sinetable.lmp` sont rangés 2 048 places après les sinus et ne leur sont pas exactement égaux. L'éclair est toujours à la place de l'arme. Rejoué sur les relevés de Kex : 8 473 balancements sur 8 505 (les 32 autres : le recul d'une arme vient après le calcul), 4 936 places de l'arme sur 4 936.
+
+**Joueur mort** (`140180510`) : sa vue tourne de `0x38E38E3` par tic (5° arrondis) vers son tueur, dont l'angle vient de la table de Doom ; 214 tics sur 214. Son compteur de cible (`threshold`) part de 90, comme celui des monstres (`14015ec10`) ; il ne descend jamais.
+
+**Six sources** :
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Balancement | entiers | idem | idem | GZDoom | le sien, à virgule | le sien, à virgule |
+| Vue du mort | 5° par tic, table | idem | idem | GZDoom | UZDoom, modifié | UZDoom, modifié |
+| Compteur | 90 | 90 | 90 | 100 | UZDoom | UZDoom |
+
+**Dans UCZDoom** : `D64SetBob`, `D64SetBobbedViewZ` et `DeathThink` (`doom64player.zs`), `A_D64WeaponReady` (`doom64shared.zs`), `D64Sine` et `D64Cosine` (`d64_move.cpp`). **Gardé d'UZDoom**, sans effet sur la partie : une fumée retient qui a tiré ; un joueur mort prend son tueur pour cible ; son arme, déjà
+sous l'écran, est retirée.
 
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 

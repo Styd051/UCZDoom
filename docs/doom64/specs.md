@@ -668,6 +668,8 @@ feu 17).
   Bruit d'un tir : une fois par secteur où se trouve le joueur. « Utiliser » : lignes dont la boîte touche
   celle du geste, de face, celles à special d'abord. Notes Kex, « La vue, les tirs, le bruit et
   « utiliser », nombre par nombre » ; UCZDoom : `d64_blocks.cpp`, `d64_shoot.cpp`, étape D.5.
+- **Balancement et vue du mort** [Ghidra] : les mêmes nombres (étape D.6). Vue et arme : sinus et cosinus
+  de `sinetable.lmp` ; mort : 5° arrondis (`0x38E38E3`) par tic vers le tueur.
 - Joueur [RE] [Ghidra] : commandes `0xE000` (marche) / `0x16000` (course), en avant comme de côté,
   poussée × 2 au sol seulement (pas de contrôle en l'air), friction `0xD200` au sol (soit 9,74
   unités par tic en marchant, 15,30 en courant), rotation au clavier en dix paliers, ni saut ni vue

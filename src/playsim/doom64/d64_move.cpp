@@ -1062,6 +1062,21 @@ DEFINE_ACTION_FUNCTION(AActor, D64KexMoves)
 	ACTION_RETURN_BOOL(D64_MovesExactly(self));
 }
 
+// From the table of the original, which has 8192 steps for a turn. Its cosines are not exactly its sines.
+DEFINE_ACTION_FUNCTION(AActor, D64Sine)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(step);
+	ACTION_RETURN_FLOAT(Real(Sine(unsigned(step) << 19)));
+}
+
+DEFINE_ACTION_FUNCTION(AActor, D64Cosine)
+{
+	PARAM_PROLOGUE;
+	PARAM_INT(step);
+	ACTION_RETURN_FLOAT(Real(Cosine(unsigned(step) << 19)));
+}
+
 // Kex engine 1401806e0: forwards, then to the side (1/65536 of a unit).
 DEFINE_ACTION_FUNCTION(AActor, D64Thrust)
 {

@@ -139,8 +139,13 @@ extend class Actor
 	// Moves of the player as the Kex engine computes them (src/playsim/doom64/d64_move.cpp):
 	// - D64KexMoves: true for a DOOM 64 player moved like this now (setting d64_kexmoves);
 	// - D64Thrust: the push of the keys, forwards and to the right, in 1/65536 of a unit a tic;
-	// - D64KickBack: the kick of a weapon, backwards.
+	// - D64KickBack: the kick of a weapon, backwards;
+	// - D64Sine, D64Cosine: from the table of the original, 8192 steps for a turn;
+	// - D64Cut: a number cut to 1/65536, as every product of the Kex engine.
 	native clearscope bool D64KexMoves();
+	native static clearscope double D64Sine(int step);
+	native static clearscope double D64Cosine(int step);
+	static clearscope double D64Cut(double value) { return floor(value * 65536) / 65536; }
 	native void D64Thrust(int forward, int side);
 	native void D64KickBack(int speed);
 
@@ -651,9 +656,18 @@ extend class Weapon
 			}
 			else
 			{
-				double an = ((Level.maptime * 128) & 8191) * (360. / 8192);
-				psp.x = 1 + player.bob * cos(an);
-				psp.y = WEAPONTOP + player.bob * abs(sin(an));
+				if (D64KexMoves())
+				{
+					int step = Level.maptime * 128;
+					psp.x = 1 + D64Cut(player.bob * D64Cosine(step));
+					psp.y = WEAPONTOP + D64Cut(player.bob * D64Sine(step & 4095));
+				}
+				else
+				{
+					double an = ((Level.maptime * 128) & 8191) * (360. / 8192);
+					psp.x = 1 + player.bob * cos(an);
+					psp.y = WEAPONTOP + player.bob * abs(sin(an));
+				}
 			}
 		}
 		A_WeaponReady(flags | WRF_NOBOB);

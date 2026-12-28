@@ -51,6 +51,7 @@ class Doom64Player : DoomPlayer
 		Player.ViewHeight 56;
 		Player.UseRange 64;
 		ReactionTime 0;
+		DefThreshold 90;
 		Player.ForwardMove 2, 2;
 		Player.SideMove 2, 2;
 		BloodType "Doom64Blood";
@@ -269,20 +270,23 @@ class Doom64Player : DoomPlayer
 	//
 	// Bobbing (Kex 1401803f0, DOOM64-RE, Doom64EX): from the speed of the
 	// player itself, a quarter of its square (UZDoom's movebob setting, 0.25 by
-	// default), at most 16.
+	// default), at most 16; in the whole numbers of the Kex engine (D64Cut).
 	//
 	//===========================================================================
 
 	void D64SetBob()
 	{
-		player.bob = min((Vel.X * Vel.X + Vel.Y * Vel.Y) * player.GetMoveBob(), MAXBOB);
+		double bob = D64KexMoves() ? D64Cut((D64Cut(Vel.X * Vel.X) + D64Cut(Vel.Y * Vel.Y)) * player.GetMoveBob())
+			: (Vel.X * Vel.X + Vel.Y * Vel.Y) * player.GetMoveBob();
+		player.bob = min(bob, MAXBOB);
 	}
 
 	// Eye height with the bobbing (one swing every 20 tics), under the ceiling of the sector.
 	void D64SetBobbedViewZ()
 	{
-		double angle = Level.maptime * 409 * (360. / 8192.);
-		player.viewz = pos.Z + player.viewheight + player.bob / 2 * sin(angle);
+		int step = Level.maptime * 409;
+		double swing = D64KexMoves() ? D64Cut(D64Cut(player.bob / 2) * D64Sine(step)) : player.bob / 2 * sin(step * (360. / 8192.));
+		player.viewz = pos.Z + player.viewheight + swing;
 		double top = CurSector.ceilingplane.ZAtPoint(pos.XY) - 4;
 		if (player.viewz > top)
 		{
@@ -349,7 +353,8 @@ class Doom64Player : DoomPlayer
 	//===========================================================================
 	//
 	// Death (Kex 140180510, as DOOM64-RE): the view sinks by 1 every tic down
-	// to 8 units and turns 5 degrees per tic to the killer; a taunt from
+	// to 8 units and turns 5 degrees per tic to the killer (0x38E38E3 of 2^32
+	// for a turn, and the angles of the Kex engine); a taunt from
 	// Doom64.kpf every 1800 tics; the player is reborn only once the view is
 	// down, with the fire or use button.
 	//
@@ -404,8 +409,9 @@ class Doom64Player : DoomPlayer
 
 		if (player.attacker && player.attacker != self)
 		{ // Watch the killer; the damage flash fades only while looking at it.
-			double toKiller = AngleTo(player.attacker);
+			double toKiller = D64AngleTo(player.attacker);
 			double diff = deltaangle(Angle, toKiller);
+			double step = D64KexMoves() ? 0x38E38E3 * (360. / 4294967296.) : 5;
 			if (abs(diff) < 5)
 			{
 				Angle = toKiller;
@@ -420,7 +426,7 @@ class Doom64Player : DoomPlayer
 			}
 			else
 			{
-				Angle += (diff < 0) ? -5 : 5;
+				Angle += (diff < 0) ? -step : step;
 			}
 		}
 		else

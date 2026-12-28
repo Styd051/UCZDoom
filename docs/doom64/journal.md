@@ -6351,3 +6351,27 @@ regards des monstres, les 1 760 traces de sang et de fumée des 91 coups de feu,
 **Test de l'utilisateur** (28/12/2026), en jeu : « tout fonctionne correctement jusqu'à présent ».
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.5 terminée.** Prochaine étape : D.6 (le compteur de cible du joueur et l'angle de sa vue une fois mort).
+
+### Étape D.6 — Le reste de la comparaison (28/12/2026)
+
+**Vérifiée avant de coder** : tout ce que contiennent les relevés des quatre démos a été comparé avec Kex, et plus seulement les places et le hasard : hauteur des sols et plafonds, images, drapeaux et cibles des choses, yeux du joueur, arme et éclair à l'écran. Portes, ascenseurs, images et tics des
+armes : aucun écart. Restaient trois écarts, invisibles en jeu, relus dans Kex, RE, Doom64EX et DZDoom, et à titre indicatif dans DOOM 64 CE et Unseen Evil (tableau dans les notes Kex, « Ce que la comparaison montrait encore »). Règle rejouée sur les relevés de Kex : 4 936 places de l'arme et 214 vues
+du joueur mort, toutes justes ; 8 473 balancements sur 8 505, les autres étant suivis du recul d'une arme.
+
+**Fait** :
+- **balancement** de la vue et de l'arme en entiers, avec les sinus et les cosinus de `Doom64.kpf` (écart d'avant : 1 / 4 000 d'unité au plus) ; le réglage `movebob` marche toujours ;
+- **vue du joueur mort** : 5° arrondis comme Kex, vers le tueur, avec la table d'angles (écart d'avant : 0,03° au plus) ;
+- **compteur de cible** du joueur à 90 au lieu de 100 ;
+- `d64_kexmoves 0` rend le balancement et la vue du mort d'avant.
+
+**Les démos contre Kex** : **plus aucun écart**, du premier au dernier tic, dans les quatre démos : hasard, joueur vivant ou mort, chaque chose, sols et plafonds, yeux, arme. **Gardé d'UZDoom**, sans effet sur la partie : une fumée retient qui a tiré, pour les messages de mort des mods ; un joueur mort prend son
+tueur pour cible ; son arme, déjà sous l'écran, est retirée. Kex, lui, garde en mémoire un moment ce qui vient de disparaître.
+
+**Vérifications** : `movebob` à 0, 0,25 et 0,5 ; mort et renaissance, marche et course comme avant ; `d64_kexmoves 0` : quatre cartes, 900 tics, identiques au pixel.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur. MAP01, MAP02 et MAP05 (900 tics) identiques au pixel ; MAP12, où un monstre tue le joueur pendant l'essai, change de moins d'un pixel : c'est sa vue de mort, maintenant celle de Kex. Strife, SVE et Unseen Evil identiques ; Doom, Doom II,
+Heretic, Hexen et CE : bruit habituel. Sélecteur et noms des mods OK.
+
+**Test de l'utilisateur** (28/12/2026), en jeu : « tout semble fonctionner correctement pour moi jusqu'à présent », avec un bogue trouvé dans les démos, plus ancien que cette étape (la souris fait bouger la vue), corrigé à part, ci-dessous.
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés, après la correction de la souris. **D.6 terminée.** Prochaine étape : D.7 (les démos dans la boucle du titre).
