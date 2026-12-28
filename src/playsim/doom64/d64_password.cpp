@@ -58,8 +58,7 @@
 #include "printf.h"
 #include "vm.h"
 
-// The fourth demo of DOOM 64 can be shown (g_unlockhecticdemo of the Kex engine). UZDoom does
-// not play the demos of the N64 yet.
+// The title loop also shows the fourth demo of DOOM 64 (g_unlockhecticdemo of the Kex engine).
 CVAR(Bool, d64_unlockhecticdemo, false, CVAR_ARCHIVE)
 
 EXTERN_CVAR(Bool, d64_unlockfeatures)

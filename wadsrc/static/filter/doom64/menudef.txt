@@ -126,6 +126,8 @@ ListMenu "Doom64DevelopmentMenu"
 	TextItem "Warp to finale", "w", "Doom64Finale"
 	TextItem "Enable Features", "e", "Doom64UnlockFeatures"
 	TextItem "Enable Lost Levels", "e", "Doom64UnlockLostLevels"
+	TextItem "Enable Hectic Demo", "e", "Doom64UnlockHecticDemo"
+	TextItem "Test Demos", "t", "Doom64TestDemos"
 	TextItem "Return", "r", "Doom64Back"
 }
 

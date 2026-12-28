@@ -4127,7 +4127,7 @@ puis ouvrent « Development » (étape 6.7b).
 - une nouvelle partie remet aussi la place au début : dans Kex, elle reste au 16ᵉ point d'un mot vide ;
 - la carte 0 et les cartes absentes (mods) sont des mots faux ;
 - au moins 1 de santé : un mot fabriqué peut dire 0 ;
-- `d64_unlockhecticdemo` est retenu, mais sans effet : UZDoom ne lit pas les démos de la N64 ;
+- `d64_unlockhecticdemo` est retenu ; sans effet jusqu'à la D.7, qui montre la 4ᵉ démo dans la boucle du titre ;
 - pas de ligne « Password » en réseau.
 
 ### Étape 6.7b dans UCZDoom : le menu caché « Development » (25/12/2026)
@@ -4158,7 +4158,7 @@ Fiche `140541b10`, remplie par `14002ec50` ; liste des cartes `14014e6c0`, valeu
 | Change Map | gauche, droite, sans boucler, son 19 ; **MAP33 comprise** (« Title ») ; la même place que dans « Features ». Entrée : son 1, armes de départ, triches effacées, **fondu** (écran 11), pas la fonte |
 | Warp to finale | son 1, fondu, puis le défilé tout de suite (action 5), sans texte |
 | Enable Features, Enable Lost Levels, Enable Hectic Demo | les trois réglages |
-| Test Demos | la première démo |
+| Test Demos | son 1, fondu, puis la démo suivante de la boucle du titre (`14014e650`) : la première, si la boucle n'a pas été quittée en route |
 
 | Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
@@ -4172,7 +4172,7 @@ Fiche `140541b10`, remplie par `14002ec50` ; liste des cartes `14014e6c0`, valeu
 (`AActor::isFrozen`), `d64_cast fade`.
 
 **Écarts voulus** :
-- douze lignes : sans les cinq qui parlent du moteur Kex (choix de l'utilisateur), ni « Enable Hectic Demo » et « Test Demos », puisque les démos de la N64 ne sont pas lues ;
+- quatorze lignes : sans les cinq qui parlent du moteur Kex (choix de l'utilisateur). « Enable Hectic Demo » et « Test Demos » sont venues à la D.7. Kex montre aussi quatorze lignes à la fois : les nôtres tiennent toutes, sans « More… » ;
 - un joueur mort reste mort avec « Demigod Mode » ;
 - « Show FPS » est l'affichage d'UZDoom.
 
@@ -4216,7 +4216,7 @@ Lu dans l'exécutable, puis comparé à une vidéo de Kex faite par l'utilisateu
 **Mesuré chez nous** : 150 tics pour chaque avertissement, 1 512 tics de MAP33, 900 tics de titre ; MAP33 filmée à côté de la vidéo de Kex : mêmes plans et mêmes combats au même moment.
 
 **Écarts voulus** :
-- sans les démos de la N64, pas encore lues, la boucle est MAP33, titre, MAP33… comme sur la N64 ;
+- les démos ne sont entrées dans la boucle qu'à l'étape D.7 (« La boucle du titre », plus bas) ;
 - les films de marques (dossier `movies`) ne sont pas montrés : UZDoom ne lit pas ce format, et ils ne font pas partie des trois fichiers demandés ;
 - ni icône ni nom de profil de Bethesda ;
 - pendant la carte-titre, la touche de capture d'écran prend la capture au lieu de quitter ;
@@ -4753,6 +4753,53 @@ cosinus de `sinetable.lmp` sont rangés 2 048 places après les sinus et ne leur
 
 **Dans UCZDoom** : `D64SetBob`, `D64SetBobbedViewZ` et `DeathThink` (`doom64player.zs`), `A_D64WeaponReady` (`doom64shared.zs`), `D64Sine` et `D64Cosine` (`d64_move.cpp`). **Gardé d'UZDoom**, sans effet sur la partie : une fumée retient qui a tiré ; un joueur mort prend son tueur pour cible ; son arme, déjà
 sous l'écran, est retirée.
+
+### La boucle du titre (étape D.7, 28/12/2026)
+Lu dans l'exécutable, mesuré dans la vidéo de l'utilisateur du 25/12/2026 (quatre démos), et vérifié avec DOOM64RR, qui s'en sert.
+
+**Écrans** : la boucle principale (`14013a1d0`) change d'écran quand un tic rend 2 (fondu) ou 3 (fonte), ou quand un départ demande lui-même l'écran 11 (fondu).
+| Écran | Départ, fin, dessin, tic | Rôle |
+|---|---|---|
+| 1 | `14017eb30`, `14017ee20`, `14017f280`, `14017f4c0` | une carte |
+| 2 | `140140ce0` | charge la carte en cours, puis écran 1 |
+| 8 | `14013d150` … `14013d4b0` | titre |
+| 10 | `140141030`, `140141040`, `140141120`, `140141480` | une démo |
+| 14 | `140141490` | choisit la démo et charge sa carte (`140140e00`), puis fondu et écran 10 |
+
+- **Place dans la boucle** : `140727d8a`, 0 à 4. Remise à 0 à la fin de MAP33, après 900 tics de titre, et après la dernière démo ; pas quand on quitte une démo par une touche.
+- **Ordre** : MAP33, démos 1 à 3, la 4ᵉ si `g_unlockhecticdemo`, titre ; puis démos et titre. MAP33 ne revient qu'après les crédits.
+- **Noir** : l'écran 14 n'a pas de dessin. Son fondu de 26 tics se voit donc comme du noir, en plus de la fin de la transition d'avant ; aussi avant le titre, quand la dernière démo finit par START. Dans la vidéo : 33 à 51 tics de
+  noir avant une démo, 21 avant le titre après la 4ᵉ, qui finit par la sortie de la carte.
+- **Sortie de la carte** pendant une démo (`14017f330`) : le titre, ou les démos si c'est MAP33. Jamais la démo suivante.
+- **Joueur mort** : une fois à terre, tirer ou utiliser le fait renaître (`140180510`, état 2) ; le tic suivant rend 3 vers l'écran 2. La même carte recommence donc comme une carte ordinaire, le drapeau de démo toujours mis : ni touches, ni
+  « Demo », ni affichage, jusqu'à la sortie de la carte ou une touche. Aucune des quatre démos ne le fait.
+- **DOOM64RR** en dépend : sa MAP03, « Exordium », raconte l'histoire du mod avec des caméras. Une macro y écrase le joueur au premier tic ; la première pression de la démo 1, au tic 69, fait repartir la carte, qui dure alors
+  5 261 tics (2 min 55), puis sort vers le titre. Son lisez-moi l'annonce : l'histoire vient après MAP33, puis toutes les 30 secondes de titre.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Boucle | MAP33, démos, titre, puis démos, titre | MAP33, démos, crédits, puis MAP33 | titre, crédits, démos, MAP33 | MAP33, trois démos refaites, crédits | la carte seule | la carte seule |
+| 4ᵉ démo | si débloquée, à chaque tour | une seule fois après le mot de passe | si débloquée | aucune | — | — |
+| Sortie de la carte pendant une démo | le titre | la suite | pas de règle trouvée | celle de GZDoom | — | — |
+| Une touche | le titre | le titre | le titre | le titre | le menu | le menu |
+| Réglages du joueur pendant une démo | pas de réglage de ce genre | — | ceux de la démo (`G_SaveDefaults`) | ceux de la démo, comme GZDoom | — | — |
+
+**Réglages du joueur** (propres à UZDoom), essayés sur les démos 1 et 4 : visée automatique, `sv_smartaim`, `sv_dropstyle` et nombre de cadavres ne changent rien. « Ne jamais changer d'arme », les options de compatibilité, les monstres
+rapides ou absents, les munitions infinies et la gravité les désynchronisent.
+
+**Fait** :
+- `D64_AskFirstDemo`, `D64_AskNextDemo`, `D64_RestartDemoMap` (`d64_demo.cpp`), `D64_AskTitleDemos` (`d64_title.cpp`), `D64_KeepBlack` (`d64_wipe.cpp`) ; réglage `d64_titledemos` (1 : Kex ; 0 : MAP33 et titre seulement).
+- `D64_BorrowSettings` : pendant MAP33 et les démos, les réglages de la partie prennent leur valeur de départ, sauf ceux des mods. Ils sont changés comme par un script : UZDoom n'enregistre donc pas ces valeurs, même si le jeu est fermé
+  en pleine démo. « Ne jamais changer d'arme » est ignoré pendant une démo.
+- « Enable Hectic Demo » et « Test Demos » du menu « Development ».
+
+**Mesuré chez nous** : 29 à 41 tics de noir aux mêmes moments ; un tour complet donne aux quatre démos l'état de `d64_playdemo`, tic par tic.
+
+**Écarts voulus** :
+- une démo sans START finit avec son dernier mot ; Kex laisserait la carte tourner sans touches ;
+- sans aucune démo à lire, MAP33 revient après le titre ; Kex remontrerait le titre ;
+- « Test Demos » repart de la première démo quand la boucle est finie ; Kex irait au titre ;
+- un mod qui change les armes ou les monstres par ZScript peut fausser les démos.
 
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 

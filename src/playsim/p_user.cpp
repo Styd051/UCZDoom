@@ -62,6 +62,7 @@
 #include "serialize_obj.h" // IWYU pragma: keep
 #include "serializer_doom.h"
 #include "vm.h"
+#include "d64_demo.h"
 #include "d64_move.h"
 #include "d64_scroll.h"
 
@@ -1086,7 +1087,7 @@ DEFINE_ACTION_FUNCTION(_PlayerInfo, GetUserName)
 DEFINE_ACTION_FUNCTION(_PlayerInfo, GetNeverSwitch)
 {
 	PARAM_SELF_STRUCT_PROLOGUE(player_t);
-	ACTION_RETURN_BOOL(self->userinfo.GetNeverSwitch());
+	ACTION_RETURN_BOOL(self->userinfo.GetNeverSwitch() && !D64_IsDemo());	// [UCZDoom] a demo has its own weapons
 }
 
 DEFINE_ACTION_FUNCTION(_PlayerInfo, GetClassicFlight)

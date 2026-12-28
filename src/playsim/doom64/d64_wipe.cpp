@@ -85,6 +85,7 @@ static const int MELT_TICS = 80;		// before the fade starts
 static const float MELT_SPEED = 1.5f;	// of 'p', a tic
 static const int MELT_ALPHA = 16;
 static const int FADE_STEP = 10;
+static const int FADE_TICS = 255 / FADE_STEP + 1;
 
 static bool LastPicture;
 static gamestate_t DrawnState = GS_STARTUP;	// of the picture on the screen
@@ -205,6 +206,15 @@ static void PressConsoleKey()
 	D_PostEvent(&ev);
 }
 
+// Until 'tic', counted from 'start'. A late picture shows the tic of its time.
+static void WaitForTic(uint64_t start, int &tic)
+{
+	uint64_t passed;
+	while ((passed = I_msTime() - start) * WIPE_TICRATE < uint64_t(tic) * 1000)
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	tic = max(tic, int(passed * WIPE_TICRATE / 1000));
+}
+
 //==========================================================================
 //
 // Shows the transition from what is on the screen. For the tests: stops at
@@ -253,13 +263,7 @@ static void PlayTransition(bool melt, int stoptic = -1, bool consolekey = false)
 		if (tic == stoptic) ShowPicture(tex, max(light, 0));	// in both buffers, for the picture saved
 		if (light < 0 || tic == stoptic) break;
 		tic++;
-		if (stoptic >= 0) continue;
-
-		// A late picture shows the tic of its time.
-		uint64_t passed;
-		while ((passed = I_msTime() - start) * WIPE_TICRATE < uint64_t(tic) * 1000)
-			std::this_thread::sleep_for(std::chrono::milliseconds(1));
-		tic = max(tic, int(passed * WIPE_TICRATE / 1000));
+		if (stoptic < 0) WaitForTic(start, tic);
 	}
 }
 
@@ -347,6 +351,23 @@ bool D64_LeaveScreen(bool melt, bool dropkeys)
 
 	NoWipe = 1;	// the next screen comes at once
 	return true;
+}
+
+// The Kex engine loads a demo on a screen of its own, which then fades out: only black is seen (140141490).
+void D64_KeepBlack()
+{
+	{
+		FTransitionPicture picture;
+		const uint64_t start = I_msTime();
+		for (int tic = 0; tic < FADE_TICS;)
+		{
+			ReadKeys();
+			ShowPicture(picture.tex, 0);
+			tic++;
+			WaitForTic(start, tic);
+		}
+	}
+	DropKeys();
 }
 
 //==========================================================================

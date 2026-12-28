@@ -123,6 +123,7 @@ class Doom64StatusBar : BaseStatusBar
 		Super.Draw(state == HUD_StatusBar ? HUD_Fullscreen : state, TicFrac);
 		if (Doom64Title.InDemo())
 		{
+			if (!Doom64Title.IsDemoShown()) return;
 			BeginStatusBar();
 			DrawString(mBigFont, StringTable.Localize("$g_demo_mode"), (159, 10), DI_TEXT_ALIGN_CENTER | DI_NOSHADOW, Font.FindFontColor("Doom64Red"));
 			return;

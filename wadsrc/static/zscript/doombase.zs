@@ -130,6 +130,7 @@ struct Doom64Features
 	native static ui String, String GetLevel();		// label of the line, name of the level
 	native static ui void Warp();
 	native static ui void ShowCast();
+	native static ui bool TestDemos();		// false if there is none
 }
 
 // [UCZDoom] The menus of DOOM 64 (d64_menus.cpp).
@@ -146,6 +147,7 @@ struct Doom64Title
 	native static ui void KeyInCredits(int key);	// InputEvent.Key_*
 	native static ui void EndCredits();
 	native static clearscope bool InDemo();	// the player is moved by a demo (d64_demo.cpp)
+	native static clearscope bool IsDemoShown();	// not once its map runs alone
 }
 
 // [UCZDoom] The menu "Password" of DOOM 64 (d64_password.cpp).

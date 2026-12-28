@@ -794,8 +794,8 @@ feu 17).
   alternance), et ainsi de suite. Touches de rotation et flèches : un huitième de tour ; autre touche de jeu : mort, puis le suivant. Le menu l'arrête.
   Commande `d64_cast`. Détail et sons : `kex/kex-notes.md`, « Étape 6.5b ».
 - **Démarrage et titre** [code machine, vidéo] (étape 6.8a, `doom64_startup.zs`, `d64_title.cpp`) : deux avertissements de 150 tics qu'aucune touche ne passe ; MAP33, toujours en « I Own Doom! », sans
-  affichage ; fonte ; titre avec « Start » seul en (130, 180) et la musique MUSTITLE. Après 900 tics sans autre menu : fondu, puis MAP33 de nouveau (dans Kex, les démos). Pendant MAP33, une touche (sauf Ctrl
-  et Alt) ou un bouton mène au titre. `d64_titlemap 0` : pas de MAP33 ; `cl_nointros 1` ou `-nointro` : le titre tout de suite. Détail : `kex/kex-notes.md`, « Étape 6.8a ».
+  affichage ; fonte ; titre avec « Start » seul en (130, 180) et la musique MUSTITLE. Entre MAP33 et le titre, puis après 900 tics de titre sans autre menu : les démos (étape D.7). Pendant MAP33, une touche (sauf Ctrl
+  et Alt) ou un bouton mène au titre. `d64_titlemap 0` : pas de MAP33 ; `d64_titledemos 0` : pas de démos ; `cl_nointros 1` ou `-nointro` : le titre tout de suite. Détail : `kex/kex-notes.md`, « Étape 6.8a ».
 - **Crédits** [code machine, vidéo] (étape 6.8b, `doom64_credits.zs`, `d64_title.cpp`) : ligne « Credits » des options, au titre seulement ; écran de 640 × 480, une ligne tous les 16, qui part de y 480 et monte de 1 par
   tic, grande police centrée, titres rouges, rôles jaunes (192, 192, 0), noms blancs ; logos à 80 / 255 derrière, qui se remplacent en 60 tics ; sortie du noir en 15 ; musique MUSAMB01. À la fin, MAP33 ; une
   touche : le titre. Texte écrit par nous : `d64creds.txt`, qu'un mod remplace (lump `D64CREDS`) ; commande `d64_credits`. Détail : `kex/kex-notes.md`, « Étape 6.8b ».
@@ -835,7 +835,7 @@ feu 17).
 - **Démos** [données] [Ghidra] (étape D.1, `d64_demo.cpp`) : `DEMO1LMP` à `DEMO4LMP`, sur MAP03, MAP09, MAP17 et MAP32, « I Own Doom! ». 13 mots de configuration des boutons, 1 de sensibilité, puis un mot par tic ;
   le premier est sauté. Rotation à la vitesse de course seulement si le joueur n'avance ni ne recule et si le stick n'est pas à 0 en hauteur. « Demo » rouge centré en y 10, ni santé, ni munitions, ni messages, champ de vision de
   départ. Ni la souris ni la manette ne bougent la vue, qui tourne en douceur. Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. `d64_playdemo <1 à 4>`, ou `d64_playdemo <lump> <carte>`. Elles sont
-  synchronisées avec Kex jusqu'au dernier tic (étape D.5) ; elles entreront dans la boucle du titre à la D.7. Mesure (D.2) : `d64_demotrace <fichier>` écrit l'état du jeu à chaque tic, à comparer avec la console et Kex ; `d64_demofast 1` joue sans image.
+  synchronisées avec Kex jusqu'au dernier tic (étape D.5) ; les réglages de la partie prennent leur valeur de départ pendant ce temps. Dans la boucle du titre (D.7) : démos 1 à 3, la 4ᵉ si elle est débloquée ; START mène à la suivante, après 26 tics de noir ; la sortie de la carte mène au titre ; un joueur mort qui veut renaître fait repartir la carte seule, sans touches. Mesure (D.2) : `d64_demotrace <fichier>` écrit l'état du jeu à chaque tic, à comparer avec la console et Kex ; `d64_demofast 1` joue sans image.
 - **Statistiques** [code machine, vidéo] (étape 6.4b, `doom64_statscreen.zs`) : un écran, sur l'image EVIL et la musique MUSDONE. Kills, Items et
   Secrets montent de 4 par tic, 61 tics entre deux lignes ; le temps vient avec la fin des secrets ; 61 tics plus tard, la carte suivante et son
   mot de passe. Tirer ou utiliser : tout montrer, puis continuer. Pas d'écran si la carte ou le cluster de la suivante a `nointermission`.
@@ -843,8 +843,8 @@ feu 17).
 - **Mots de passe** [Ghidra] [RE] [vidéo] (`d64_password.cpp`) : 16 signes, mêmes que sur la N64 ; format dans `kex/kex-notes.md`, « Étape 6.4b ».
   Commande `d64_password` : celui de la carte suivante ; `d64_password <mot>` : ce qu'il contient.
   Menu « Password » [code machine, vidéo] (étape 6.7a, `doom64_password.zs`, dans Options) : grille de 32 signes depuis (84, 60), 16 places en y 160 ; clavier, souris, manette. Le mot est lu au 16ᵉ signe :
-  la partie commence, ou « Invalid Password ». Le mot de la dernière carte finie y reste jusqu'à une nouvelle partie. Trois mots secrets débloquent la 4ᵉ démo (`d64_unlockhecticdemo`, sans effet pour
-  l'instant), ou tout. Un mot vers MAP01 débloque « Features », un mot vers une Lost Level les Lost Levels. Détail : `kex/kex-notes.md`, « Étape 6.7a ».
+  la partie commence, ou « Invalid Password ». Le mot de la dernière carte finie y reste jusqu'à une nouvelle partie. Trois mots secrets débloquent la 4ᵉ démo (`d64_unlockhecticdemo`),
+  ou tout. Un mot vers MAP01 débloque « Features », un mot vers une Lost Level les Lost Levels. Détail : `kex/kex-notes.md`, « Étape 6.7a ».
   Menu caché « Development » [code machine, vidéo] (étape 6.7b, `doom64_development.zs`), ouvert par les deux mots secrets qui débloquent tout : God, Demigod (santé 10 au lieu de la mort), Noclip,
   « Freeze Playloop » (tout s'arrête sauf le joueur), « Lock Monsters » (sauvegardé), images par seconde, armes, choix de la carte (MAP33 comprise, par un fondu), défilé, « Features » et Lost Levels.
   Détail : `kex/kex-notes.md`, « Étape 6.7b ».

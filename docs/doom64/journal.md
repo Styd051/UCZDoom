@@ -6401,3 +6401,37 @@ Strife, un est identique à avant. Sélecteur et noms des mods OK.
 **Test de l'utilisateur** (28/12/2026), avec sa souris : « tout fonctionne correctement », la vue ne bouge plus pendant une démo.
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés.
+
+### Étape D.7 — Les démos dans la boucle du titre (28/12/2026)
+
+**Vérifiée avant de coder** : Kex (écrans, choix de la démo, fin d'une carte, joueur mort), vidéo de l'utilisateur du 25/12 (noirs mesurés), RE, Doom64EX, DZDoom, et à titre indicatif DOOM 64 CE et Unseen Evil (tableau dans les notes Kex, « La boucle du titre »).
+
+**Trouvé en vérifiant** :
+- **DOOM64RR se sert de cette boucle.** Sa MAP03 est une histoire filmée, faite pour venir après MAP33. Le joueur y meurt au premier tic, et la première touche de la démo fait repartir la carte : dans Kex, elle se joue alors seule jusqu'au bout. Chez nous, la démo s'arrêtait là ;
+- **des réglages du joueur désynchronisent les démos** : compatibilité, monstres rapides, munitions infinies, gravité, « ne jamais changer d'arme ».
+
+**Fait** :
+- boucle de Kex : avertissements, MAP33, démos 1 à 3, la 4ᵉ si elle est débloquée, titre, puis de nouveau les démos après 30 secondes. START mène à la démo suivante par la fonte ; la sortie de la carte, au titre ; une touche, au titre par le fondu ;
+- 26 tics de noir avant chaque démo, comme Kex ;
+- joueur mort qui veut renaître : la carte repart seule, sans touches ni « Demo » ;
+- réglages de la partie remis à leur valeur de départ pendant MAP33 et les démos, puis rendus ; ceux du joueur restent dans le fichier de configuration, même si le jeu est fermé en pleine démo ;
+- menu « Development » : « Enable Hectic Demo » et « Test Demos » ;
+- réglage `d64_titledemos` (1 : Kex ; 0 : MAP33 et titre seulement).
+
+**Vérifications** :
+- tours complets de la boucle, 4ᵉ démo bloquée puis débloquée, deux tours de suite : ordre de Kex, et chaque démo dans le même état que `d64_playdemo`, tous les 50 tics ; pareil avec les réglages changés avant la boucle ;
+- les quatre démos : relevé égal à celui de la D.6 à chaque tic, donc toujours aucun écart avec Kex ;
+- réglages rendus après la boucle, difficulté comprise ; jeu fermé pendant une démo : le fichier garde les réglages du joueur ;
+- DOOM64RR : MAP33, histoire entière (5 261 tics), titre, 30 secondes, histoire de nouveau ;
+- boucle filmée à vitesse réelle avec de courtes démos de test : 29 tics de noir entre deux démos, 41 avant le titre ; console laissée ouverte pendant les changements ; crédits, puis MAP33, puis démos ;
+- vraie touche pendant une démo de la boucle : titre, puis démo 1 après l'attente ;
+- menu « Development » : 14 lignes, comme Kex en montre à la fois dans la vidéo ; les deux lignes essayées au clavier ;
+- `d64_titledemos 0`, `d64_titlemap 0`, `d64_wipe 0`, `-nointro`.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; quatre cartes de DOOM 64 (900 tics) identiques au pixel. CE identique ; Doom, Doom II, Heretic, Hexen, Strife, SVE et Unseen Evil (32 pixels) : bruit habituel. Sélecteur et noms des mods OK.
+
+**Pas essayé** : la manette ; la boucle entière à vitesse réelle avec les vraies démos (plus de 6 minutes), laissée au test de l'utilisateur.
+
+**Test de l'utilisateur** (28/12/2026), en jeu : « tout semble fonctionner correctement jusqu'à présent ».
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.7 terminée**, et avec elle les démos d'origine (D.1 à D.7). Prochaine étape : phase 8, à revérifier et à découper avant tout code.

@@ -2003,6 +2003,7 @@ void D_DoAdvanceDemo (void)
 void D_StartTitle (bool melt)
 {
 	const bool black = D64_LeaveScreen(melt || (gamestate == GS_LEVEL && !D64_IsDemoLeft()), true);	// [UCZDoom] DOOM 64 transition
+	if (black && D64_IsLastDemo()) D64_KeepBlack();	// [UCZDoom]
 	playedtitlemusic = false;
 	gameaction = ga_nothing;
 	demosequence = -1;

@@ -26,9 +26,9 @@
 ** - the credits (Doom64CreditsScreen, doom64_credits.zs) come from the menu "Options", with
 **   the fade. A key leaves them as it leaves the map; at their end, the map comes.
 **
-** The Kex engine shows its demos, those of the N64, between the map and the title, and only
-** them the next times. They do not stay right yet (d64_demo.cpp): the map comes again
-** instead, as on the N64.
+** The original demos (d64_demo.cpp) come between the map and the title, and after the title
+** the next times; the map only comes again after the credits. Without them, it comes after
+** the title, as on the N64.
 **
 ** A mod with its own TITLEMAP or its own title page keeps what UZDoom does.
 **
@@ -70,12 +70,14 @@ void I_UpdateWindowTitle();
 // The title map of the Kex engine (false: only the title screen).
 CVAR(Bool, d64_titlemap, true, CVAR_ARCHIVE)
 
+// The original demos, after it and after the title screen, as the Kex engine shows them.
+CVAR(Bool, d64_titledemos, true, CVAR_ARCHIVE)
+
 static const char TITLE_PICTURE[] = "gfx/Doom64_HiRes.png";
 static const int TITLE_MAP = 33;
 static const int TITLE_SKILL = 2;
 
 static bool TitleMap;			// the level is the title map
-static int PlayerSkill = -1;	// that of the player, meanwhile
 
 bool D64_IsTitlePage()
 {
@@ -129,30 +131,21 @@ bool D64_DrawTitle(FTextureID page)
 //
 //==========================================================================
 
+static bool IsTitleLoop()
+{
+	return D64_IsTitlePage() && !netgame && !multiplayer && !P_CheckMapData("TITLEMAP");
+}
+
 static const level_info_t *FindTitleMap()
 {
-	if (!d64_titlemap || !D64_IsTitlePage() || netgame || multiplayer || P_CheckMapData("TITLEMAP")) return nullptr;
+	if (!d64_titlemap || !IsTitleLoop()) return nullptr;
 	const level_info_t *info = FindLevelByNum(TITLE_MAP);
 	return info != nullptr && P_CheckMapData(info->MapName.GetChars()) ? info : nullptr;
 }
 
-static void SetSkill(int skill)
+bool D64_AskTitleDemos(bool melt)
 {
-	UCVarValue value;
-	value.Int = skill;
-	gameskill->ForceSet(value, CVAR_Int);
-}
-
-void D64_BorrowSkill(int skill)
-{
-	UnlatchCVars();
-	PlayerSkill = gameskill;
-	SetSkill(skill);
-}
-
-void D64_ReturnSkill()
-{
-	SetSkill(PlayerSkill);
+	return d64_titledemos && IsTitleLoop() && D64_AskFirstDemo(melt);
 }
 
 bool D64_AskTitleMap()
@@ -180,7 +173,7 @@ void D64_ShowTitleMap()
 	paused = 0;
 
 	D64_LeaveTitleMap();
-	D64_BorrowSkill(TITLE_SKILL);
+	D64_BorrowSettings(TITLE_SKILL);
 	TitleMap = true;
 	G_InitNew(map.GetChars(), true);
 }
@@ -200,7 +193,67 @@ void D64_LeaveTitleMap()
 	D64_LeaveDemo();
 	if (!TitleMap) return;
 	TitleMap = false;
-	D64_ReturnSkill();
+	D64_ReturnSettings();
+}
+
+//==========================================================================
+//
+// The title map and the demos do not follow the settings of the game: a demo
+// only holds buttons, and would go another way with fast monsters or with an
+// option of compatibility. They get their first values meanwhile. As they are
+// changed in an unsafe context, the configuration file keeps those of the
+// player, even if the program is closed now.
+//
+//==========================================================================
+
+struct FPlayerSetting
+{
+	FBaseCVar *Var;
+	FString Value;
+};
+static TArray<FPlayerSetting> PlayerSettings;
+static int PlayerSkill = -1;
+
+static void SetSkill(int skill)
+{
+	UCVarValue value;
+	value.Int = skill;
+	gameskill->ForceSet(value, CVAR_Int);
+}
+
+void D64_BorrowSettings(int skill)
+{
+	UnlatchCVars();
+	PlayerSkill = gameskill;
+	SetSkill(skill);
+
+	PlayerSettings.Clear();
+	decltype(cvarMap)::Iterator it(cvarMap);
+	decltype(cvarMap)::Pair *pair;
+	while (it.NextPair(pair))
+	{
+		FBaseCVar *var = pair->Value;
+		if (!(var->GetFlags() & CVAR_SERVERINFO) || (var->GetFlags() & (CVAR_LATCH | CVAR_MOD | CVAR_IGNORE))) continue;
+
+		const FString value = var->GetGenericRep(CVAR_String).String;
+		const FString first = var->GetGenericRepDefault(CVAR_String).String;
+		if (value.Compare(first) != 0) PlayerSettings.Push({ var, value });
+	}
+
+	UnsafeExecutionScope unsafe;
+	for (const FPlayerSetting &setting : PlayerSettings)
+	{
+		const FString first = setting.Var->GetGenericRepDefault(CVAR_String).String;
+		setting.Var->MarkUnsafe();
+		setting.Var->ForceSet(first.GetChars(), CVAR_String);
+	}
+}
+
+void D64_ReturnSettings()
+{
+	SetSkill(PlayerSkill);
+	for (const FPlayerSetting &setting : PlayerSettings) setting.Var->ForceSet(setting.Value.GetChars(), CVAR_String);
+	PlayerSettings.Clear();
 }
 
 //==========================================================================
@@ -215,7 +268,7 @@ bool D64_TickTitle(FTextureID page, int &tics)
 	if (gameaction != ga_nothing) return true;	// the menu was just closed, to leave
 
 	if (!D64_OpenStartMenu()) tics = int(gameinfo.titleTime * TICRATE);
-	else if (--tics <= 0 && !D64_AskTitleMap()) D_AdvanceDemo();
+	else if (--tics <= 0 && !D64_AskTitleDemos(false) && !D64_AskTitleMap()) D_AdvanceDemo();
 	return true;
 }
 

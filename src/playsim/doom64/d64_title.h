@@ -34,6 +34,9 @@ bool D64_TickTitle(FTextureID page, int &tics);
 bool D64_AskTitleMap();
 void D64_ShowTitleMap();	// game action ga_d64titlemap
 
+// Asks for the first of the original demos, with the melt or the fade, as a game action. False if there is none.
+bool D64_AskTitleDemos(bool melt);
+
 // Asks for the credits, as a game action.
 void D64_AskCredits();
 void D64_ShowCredits();	// game action ga_d64credits
@@ -44,12 +47,13 @@ bool D64_IsTitleMap();
 // True on the title screen of the Kex engine too.
 bool D64_IsTitleShown();
 
-// Once it is left, or a demo: gives its skill back to the player.
+// Once it is left, or a demo: gives their settings back to the player.
 void D64_LeaveTitleMap();
 
-// The skill of a map that is not a game of the player, and theirs again.
-void D64_BorrowSkill(int skill);
-void D64_ReturnSkill();
+// The skill of a map that is not a game of the player, with the first values of the settings of the game, and
+// theirs again.
+void D64_BorrowSettings(int skill);
+void D64_ReturnSettings();
 
 // True if the key is for the title.
 bool D64_TitleKey(const event_t *ev);

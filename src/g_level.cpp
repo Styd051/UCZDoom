@@ -1131,9 +1131,9 @@ void G_DoCompleted (void)
 
 	if (gamestate == GS_TITLELEVEL)
 	{
-		if (D64_IsTitleMap())	// [UCZDoom] then comes the title screen
+		if (D64_IsTitleMap())	// [UCZDoom] then come the demos and the title screen
 		{
-			D_StartTitle(true);
+			if (!D64_AskTitleDemos(true)) D_StartTitle(true);
 			return;
 		}
 		G_DoLoadLevel (nextlevel, startpos, false, false);

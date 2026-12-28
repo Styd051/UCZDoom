@@ -48,6 +48,7 @@
 */
 
 #include "d64_features.h"
+#include "d64_demo.h"
 
 #include "actor.h"
 #include "c_cvars.h"
@@ -164,6 +165,15 @@ DEFINE_ACTION_FUNCTION(_Doom64Features, ShowCast)
 	M_ClearMenus();
 	if (!netgame) D64_AskCast(true);
 	return 0;
+}
+
+// The next demo of the title loop, or the first one again (14014e650). False if there is none.
+DEFINE_ACTION_FUNCTION(_Doom64Features, TestDemos)
+{
+	PARAM_PROLOGUE;
+	const bool found = D64_AskNextDemo(false) || D64_AskNextDemo(false);
+	if (found) M_ClearMenus();
+	ACTION_RETURN_BOOL(found);
 }
 
 //==========================================================================

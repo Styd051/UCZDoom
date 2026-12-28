@@ -23,6 +23,9 @@
 // skip the next screen.
 bool D64_LeaveScreen(bool melt, bool dropkeys = false);
 
+// Once the screen is black: keeps it so for the time of a fade, as before each demo of the title loop.
+void D64_KeepBlack();
+
 // True while the last picture of a screen is drawn again for a transition:
 // without the console nor the menus, which are drawn over the transition.
 bool D64_DrawingLastPicture();

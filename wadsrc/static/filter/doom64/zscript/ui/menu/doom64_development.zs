@@ -80,6 +80,7 @@ class Doom64DevelopmentMenu : Doom64FeaturesMenu
 		if (order == 'Doom64ShowFps') return "vid_fps";
 		if (order == 'Doom64UnlockFeatures') return "d64_unlockfeatures";
 		if (order == 'Doom64UnlockLostLevels') return "d64_unlocklostlevels";
+		if (order == 'Doom64UnlockHecticDemo') return "d64_unlockhecticdemo";
 		return "";
 	}
 
@@ -97,6 +98,10 @@ class Doom64DevelopmentMenu : Doom64FeaturesMenu
 		{
 			MenuSound("menu/choose");
 			Doom64Features.ShowCast();
+		}
+		else if (order == 'Doom64TestDemos')
+		{
+			if (Doom64Features.TestDemos()) MenuSound("menu/choose");
 		}
 		else Super.Choose();
 	}

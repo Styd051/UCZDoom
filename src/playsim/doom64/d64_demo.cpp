@@ -21,6 +21,10 @@
 ** - MAP03, 09, 17 and 32, on "I Own Doom!", with the random numbers from their start;
 ** - the first word of the tics is skipped;
 ** - START ends the demo, with the melt. A key leaves it for the title, with the fade;
+** - in the title loop, the next demo then comes, after the time of a fade on a black screen.
+**   But the title comes if the player has left the map (14017f330);
+** - if the player is dead and would live again, the map starts again without the buttons, and
+**   runs alone until its exit. The four demos never do it, but the story of DOOM64RR does;
 ** - "Demo" is written at the top, and there is no status bar. The field of view is the
 **   first one, whatever the settings;
 ** - none of these demos uses the stick: it only gives -1, 0 or 1. But the N64 takes its
@@ -29,7 +33,8 @@
 ** At the end of the words, the Kex engine goes on without buttons; the demo ends here, as on
 ** the N64.
 **
-** A demo only stays right if the whole game counts as the N64 does. This one does not yet.
+** A demo only stays right if the whole game counts as the N64 does (d64_move.cpp,
+** d64_shoot.cpp) and if the settings of the player do not change it (D64_BorrowSettings).
 **
 */
 
@@ -59,6 +64,7 @@
 #include "vm.h"
 
 void G_NewInit();
+EXTERN_CVAR(Bool, d64_unlockhecticdemo)
 
 // Writes in the console what each tic of a demo gives to the player, and where it takes them.
 CVAR(Bool, d64_debugdemo, false, 0)
@@ -102,10 +108,26 @@ struct D64Demo
 	int TurnHeld = 0;
 	bool Playing = false;
 	bool Starting = false;	// its map is being loaded
-	bool Over = false;		// the title comes, maybe at the next tic only
+	bool Over = false;		// the next screen comes, maybe at the next tic only
 	bool Left = false;		// by a key
+	bool Loop = false;		// of the title loop: the next demo follows
+	bool Last = false;		// no other one follows
+	bool Alone = false;		// the map runs again without the buttons, after the death of the player
 };
 static D64Demo Demo;
+
+// The one asked for.
+struct D64NextDemo
+{
+	FString Name;
+	int Map = 0;
+	bool Loop = false;
+	bool Melt = false;
+	bool Alone = false;
+};
+static D64NextDemo NextDemo;
+
+static int LoopDemo;	// the last one started by the title loop, 0 if the first one comes
 
 //==========================================================================
 //
@@ -138,8 +160,10 @@ bool D64_AskDemo(const char *name, int map)
 	if (!(gameinfo.flags & GI_DOOM64) || netgame || multiplayer || info == nullptr || !P_CheckMapData(info->MapName.GetChars())
 		|| !ReadWords(name, words)) return false;
 
-	Demo.Name = name;
-	Demo.Map = map;
+	NextDemo.Name = name;
+	NextDemo.Map = map;
+	NextDemo.Loop = NextDemo.Alone = false;
+	NextDemo.Melt = gamestate == GS_LEVEL;
 	gameaction = ga_d64demo;
 	return true;
 }
@@ -149,30 +173,57 @@ bool D64_AskDemo(int number)
 	return number >= 1 && number <= int(countof(DEMO_MAPS)) && D64_AskDemo(FStringf("DEMO%dLMP", number).GetChars(), DEMO_MAPS[number - 1]);
 }
 
+// The title loop (Kex engine 140141490): demos 1 to 3, the fourth one once it is unlocked, then the title.
+bool D64_AskNextDemo(bool melt)
+{
+	const int count = d64_unlockhecticdemo ? 4 : 3;
+	if (LoopDemo >= count || !D64_AskDemo(LoopDemo + 1))
+	{
+		LoopDemo = 0;
+		return false;
+	}
+	LoopDemo++;
+	NextDemo.Loop = true;
+	NextDemo.Melt = melt;
+	return true;
+}
+
+bool D64_AskFirstDemo(bool melt)
+{
+	LoopDemo = 0;
+	return D64_AskNextDemo(melt);
+}
+
 void D64_ShowDemo()
 {
 	gameaction = ga_nothing;
+	const D64NextDemo next = NextDemo;
 	TArray<uint32_t> words;
-	const level_info_t *info = FindLevelByNum(Demo.Map);
-	if (info == nullptr || !ReadWords(Demo.Name.GetChars(), words)) return;
+	const level_info_t *info = FindLevelByNum(next.Map);
+	if (info == nullptr || (!next.Alone && !ReadWords(next.Name.GetChars(), words))) return;
 	const FString map = info->MapName;
 
-	D64_LeaveScreen(gamestate == GS_LEVEL);
+	if (D64_LeaveScreen(next.Melt, true) && next.Loop) D64_KeepBlack();
 	D64_LeaveTitleMap();
 	G_NewInit();
 	playeringame[consoleplayer] = true;
 
+	Demo.Name = next.Name;
+	Demo.Map = next.Map;
+	Demo.Loop = next.Loop;
+	Demo.Alone = next.Alone;
+	Demo.Last = false;
 	Demo.Words = std::move(words);
 	Demo.Next = FIRST_TIC;
 	Demo.Held = 0;
 	Demo.TurnHeld = 0;
 	Demo.Over = Demo.Left = false;
 	Demo.Playing = Demo.Starting = true;
-	D64_StartTrace();
-	D64_BorrowSkill(DEMO_SKILL);
+	if (!Demo.Alone) D64_StartTrace();
+	D64_BorrowSettings(DEMO_SKILL);
 	G_InitNew(map.GetChars(), false);
 	Demo.Starting = false;
-	C_HideConsole();	// the command comes from there
+	if (!Demo.Loop && !Demo.Alone) C_HideConsole();	// the command comes from there
 
 	usergame = false;
 	players[consoleplayer].FOV = players[consoleplayer].DesiredFOV = DEMO_FOV;
@@ -183,18 +234,54 @@ bool D64_IsDemo()
 	return Demo.Playing;
 }
 
+bool D64_IsDemoShown()
+{
+	return Demo.Playing && !Demo.Alone;
+}
+
 bool D64_IsDemoLeft()
 {
 	return Demo.Playing && Demo.Left;
 }
 
+bool D64_IsLastDemo()
+{
+	return Demo.Playing && Demo.Last;
+}
+
+static bool FinishDemo(const char *how)
+{
+	if (!Demo.Playing || Demo.Over || gameaction != ga_nothing) return false;
+	DPrintf(DMSG_NOTIFY, "%s: %s after %d tics\n", Demo.Name.GetChars(), how, int(Demo.Next - FIRST_TIC));
+	Demo.Over = true;
+	return true;
+}
+
 void D64_EndDemo(bool key)
 {
-	if (!Demo.Playing || Demo.Over || gameaction != ga_nothing) return;
-	DPrintf(DMSG_NOTIFY, "%s: %s after %d tics\n", Demo.Name.GetChars(), key ? "left" : "over", int(Demo.Next - FIRST_TIC));
-	Demo.Over = true;
+	if (!FinishDemo(key ? "left" : "over")) return;
 	Demo.Left = key;
 	gameaction = ga_titleloop;
+}
+
+// Its last button is START: the next one of the loop.
+static void EndButtons()
+{
+	if (!FinishDemo("over") || (Demo.Loop && D64_AskNextDemo(true))) return;
+	Demo.Last = Demo.Loop;
+	gameaction = ga_titleloop;
+}
+
+// The dead player asked to live again: the map starts again, but nobody plays (Kex engine 14017f4c0,
+// 140140ce0). DOOM64RR tells its story this way.
+void D64_RestartDemoMap()
+{
+	if (!FinishDemo("dead")) return;
+	NextDemo.Name = Demo.Name;
+	NextDemo.Map = Demo.Map;
+	NextDemo.Loop = false;
+	NextDemo.Melt = NextDemo.Alone = true;
+	gameaction = ga_d64demo;
 }
 
 void D64_LeaveDemo()
@@ -203,17 +290,17 @@ void D64_LeaveDemo()
 	Demo.Playing = Demo.Left = false;
 	Demo.Words.Reset();
 	D64_EndTrace();
-	D64_ReturnSkill();
+	D64_ReturnSettings();
 }
 
 void D64_TraceDemo(FLevelLocals *Level)
 {
-	if (Demo.Playing) D64_TraceTic(Level, Demo.Next - (NUM_DEMOBUTTONS + 1));
+	if (Demo.Playing && !Demo.Alone) D64_TraceTic(Level, Demo.Next - (NUM_DEMOBUTTONS + 1));
 }
 
 void D64_HurryDemo()
 {
-	while (d64_demofast && Demo.Playing && !Demo.Over && gameaction == ga_nothing && !paused && players[consoleplayer].playerstate != PST_REBORN
+	while (d64_demofast && Demo.Playing && !Demo.Over && !Demo.Alone && gameaction == ga_nothing && !paused && players[consoleplayer].playerstate != PST_REBORN
 		&& players[consoleplayer].playerstate != PST_ENTER) P_Ticker();
 }
 
@@ -246,11 +333,16 @@ bool D64_ReadDemo()
 {
 	if (!Demo.Playing) return true;
 	if (Demo.Over) return false;
+	if (Demo.Alone)
+	{
+		memset(&players[consoleplayer].cmd, 0, sizeof(usercmd_t));
+		return true;
+	}
 
 	const uint32_t word = Demo.Next < Demo.Words.Size() ? Demo.Words[Demo.Next] : PAD_START;
 	if (word & PAD_START)
 	{
-		D64_EndDemo();
+		EndButtons();
 		return false;
 	}
 	Demo.Next++;
@@ -341,4 +433,10 @@ DEFINE_ACTION_FUNCTION(_Doom64Title, InDemo)
 {
 	PARAM_PROLOGUE;
 	ACTION_RETURN_BOOL(D64_IsDemo());
+}
+
+DEFINE_ACTION_FUNCTION(_Doom64Title, IsDemoShown)
+{
+	PARAM_PROLOGUE;
+	ACTION_RETURN_BOOL(D64_IsDemoShown());
 }

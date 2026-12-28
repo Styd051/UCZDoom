@@ -1870,7 +1870,7 @@ void FLevelLocals::DoReborn (int playernum, bool force)
 	if (D64_IsDemo())	// [UCZDoom] a demo has only one life
 	{
 		players[playernum].playerstate = PST_DEAD;
-		D64_EndDemo();
+		D64_RestartDemoMap();
 		return;
 	}
 
