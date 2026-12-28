@@ -6306,3 +6306,48 @@ qui ne touche pas exactement comme dans Kex : étape D.5.
 **Test de l'utilisateur** (28/12/2026), en jeu : « Test OK ».
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.4 terminée.** Prochaine étape : D.5 (la vue des monstres et les tirs).
+
+### Étape D.5 — La vue, les tirs, le bruit et « utiliser » (28/12/2026)
+
+**Vérifiée avant de coder** dans Kex, RE, Doom64EX et DZDoom, et à titre indicatif dans DOOM 64 CE et Unseen Evil (tableau dans les notes Kex, « La vue, les tirs, le bruit et « utiliser », nombre par nombre »). La règle de Kex, réécrite à part et rejouée sur ses relevés, est juste pour les 8 709
+regards des monstres, les 1 760 traces de sang et de fumée des 91 coups de feu, et les 13 pressions sur « utiliser » des quatre démos.
+
+**Fait** :
+- **`d64_blocks.cpp`** (nouveau) : cases et nœuds du WAD, trajet d'un vecteur ; repris de `d64_move.cpp`, qui s'en sert pour le glissement du joueur ;
+- **`d64_shoot.cpp`** (nouveau) : vue des monstres (REJECT, NODES, SEGS), visée, tirs (repris de `d64_enemy.cpp`), bruit d'un tir, touche « utiliser » ;
+- **chargement** : lignes de chaque sous-secteur du WAD ;
+- **branchés dessus** : vue et souffle des explosions, zombies, sergents et marines, toutes les armes, visée des missiles du joueur, rayons du BFG, laser de l'Unmaker et ses morceaux, mur entre un Pain Elemental et son âme, `P_UseLines`, `FireWeapon` ;
+- **poing et tronçonneuse** : le joueur se tourne avec les angles de Kex ;
+- **plaques d'interrupteur** : hauteur comme Kex (elle suivait RE ; aucune carte du jeu ne change) ;
+- `d64_kexmoves 0` rend tout ce que faisait UZDoom.
+
+**Trouvé en codant, pas dans le plan** : dans Kex, le poing et la tronçonneuse du joueur ne frappent qu'à sa hauteur, 44 unités au-dessus de ses pieds ; sur la N64, ils visent un peu plus haut et plus bas. Kex fait foi. Un ennemi nettement plus bas ou plus haut que le joueur ne peut donc plus être frappé.
+
+**Les démos contre Kex**, premier mot qui diffère :
+
+| Démo | Mots | Place exacte, avant | maintenant | Hasard, avant | maintenant |
+|---|---|---|---|---|---|
+| 1 | 2 004 | 718 | **jamais** | 610 | **jamais** |
+| 2 | 1 265 | 405 | **jamais** | 264 | **jamais** |
+| 3 | 2 089 | 1 077 | **jamais** | 1 050 | **jamais** |
+| 4 | 3 155 | jamais | jamais | jamais | jamais |
+
+**Les quatre démos sont synchronisées jusqu'au dernier tic.** Pas seulement le joueur : à chaque tic, chaque monstre, missile, objet, goutte de sang et fumée a la place, la hauteur, la vitesse, la santé et l'état de Kex. Deux nombres du joueur diffèrent encore, sans effet : son compteur de cible
+(90 dans Kex, 100 chez nous) et, une fois mort, l'angle de sa vue (démos 1, 2 et 3, dans les dernières secondes). C'est tout ce qui reste pour la D.6.
+
+**Vérifications** :
+- les quatre démos jouées à leur vitesse, avec l'image : même relevé que sans image, sauf le hasard des effets visuels (`M_Random`) dans la démo 4, qui ne compte pas pour la partie ;
+- nos relevés rejoués par la même règle, avec des touches au hasard, toutes les armes et tous les monstres réveillés : 40 cartes et 8 cartes de DOOM64RR ; plus de 900 000 regards, 5 100 lasers, 930 coups de poing et de tronçonneuse, 750 coups d'armes à feu du joueur, 510 tirs de monstres, 270 missiles, 33 choses touchées par le
+  souffle du BFG : tous justes ;
+- « utiliser » : 146 lignes choisies et 3 700 pressions sans effet, comme la règle ; objet de mod qu'on peut utiliser : marche ;
+- bruit : secteurs réveillés comparés à la règle dans trois cartes ; second tir sans changer de secteur : rien, même après une sauvegarde rechargée ;
+- `d64_kexmoves 0` : quatre cartes, 900 tics, identiques au pixel à avant ;
+- partie normale : sauvegardes et chargements en plein combat ; temps de calcul de MAP52 de DOOM64RR : pas plus long qu'avec `d64_kexmoves 0`.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR, sans erreur ni message nouveau ; quatre cartes de DOOM 64 (900 tics) identiques au pixel. Strife, SVE et Unseen Evil identiques ; Doom, Doom II, Heretic, Hexen et CE : bruit habituel. Sélecteur et noms des mods OK.
+
+**Pas essayé** : le jeu en réseau, prévu à l'étape 8.c.
+
+**Test de l'utilisateur** (28/12/2026), en jeu : « tout fonctionne correctement jusqu'à présent ».
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.5 terminée.** Prochaine étape : D.6 (le compteur de cible du joueur et l'angle de sa vue une fois mort).

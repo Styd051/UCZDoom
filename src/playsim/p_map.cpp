@@ -62,6 +62,7 @@
 #include "d64_random.h"
 #include "d64_mobj.h"
 #include "d64_move.h"
+#include "d64_shoot.h"
 
 // State.
 
@@ -6026,6 +6027,8 @@ bool P_NoWayTraverse(AActor *usething, const DVector2 &start, const DVector2 &en
 
 void P_UseLines(player_t *player)
 {
+	if (D64_UseLines(player->mo)) return;	// [UCZDoom]
+
 	bool foundline = false;
 
 	// If the player is transitioning a portal, use the group that is at its vertical center.

@@ -592,6 +592,9 @@ public:
 	TArray<AActor *> Doom64BlockThings;		// last thing linked into each of them (empty: the map has no valid BLOCKMAP or NODES)
 	TArray<FDoom64Node> Doom64Nodes;		// the map's own nodes
 	TArray<int> Doom64SubsectorSectors;		// sector of each of their subsectors
+	TArray<unsigned> Doom64SubsectorStarts;	// first line of each of these subsectors, and one more (sight, d64_shoot.cpp)
+	TArray<int> Doom64SubsectorLines;		// the lines of their segs
+	int Doom64NoiseSectors[MAXPLAYERS] = {};	// sector where the shots of each player were last heard, + 1 (d64_shoot.cpp)
 	TArray<uint16_t> Doom64LineAngles;		// direction of each line, from the first of its segs
 	TArray<int> Doom64LineCrossed;			// when a fast player last ran each line before being past it
 	TArray<FDoom64Subsector> Doom64Subsectors;	// subsectors of the map's own nodes, for the automap (d64_automap.cpp)

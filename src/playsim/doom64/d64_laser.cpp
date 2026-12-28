@@ -23,15 +23,16 @@
 **   first piece every tic and moves its start 32 units along the shot; once
 **   the count reaches the length of the piece, the piece and its marker go and
 **   the next piece starts; after the last one, the end fades out (24 a tic).
-** The pieces keep the 16.16 fixed point numbers of the Kex engine. UZDoom
-** rebuilds the nodes of the maps, so the cuts are not exactly those of the Kex
-** engine, which uses the nodes stored in the map.
+** The pieces keep the 16.16 fixed point numbers of the Kex engine, and are cut
+** by the nodes stored in the map, or by those of UZDoom with the setting
+** d64_kexmoves off.
 **
 */
 
 #include <cmath>
 
 #include "d64_laser.h"
+#include "d64_move.h"
 #include "actor.h"
 #include "dthinker.h"
 #include "g_levellocals.h"
@@ -167,11 +168,30 @@ struct D64LaserBuild
 	TArray<int> next;
 };
 
-static void D64_LaserCrossBSP(FLevelLocals *Level, void *bspnode, D64LaserBuild &build, int index, PClassActor *markertype)
+// The nodes that cut it: a partition line and two children, down to a subsector.
+struct D64MapNodes
 {
-	while (bspnode != nullptr && !((size_t)bspnode & 1))
+	using Ref = unsigned;
+	FLevelLocals *Level;
+
+	Ref Root() const { return Level->Doom64Nodes.Size() == 0 ? 0x8000 : Level->Doom64Nodes.Size() - 1; }
+	const FDoom64Node *Get(Ref ref) const { return (ref & 0x8000) ? nullptr : &Level->Doom64Nodes[ref]; }
+};
+
+struct D64BuiltNodes
+{
+	using Ref = void *;
+	FLevelLocals *Level;
+
+	Ref Root() const { return Level->HeadNode(); }
+	const node_t *Get(Ref ref) const { return (ref == nullptr || ((size_t)ref & 1)) ? nullptr : (const node_t *)ref; }
+};
+
+template<class Nodes>
+static void D64_LaserCrossBSP(const Nodes &nodes, typename Nodes::Ref bspnode, D64LaserBuild &build, int index, PClassActor *markertype)
+{
+	while (const auto *node = nodes.Get(bspnode))
 	{
-		const node_t *node = (const node_t *)bspnode;
 		const D64LaserSegment seg = build.pieces[index];
 		const int ndx = node->dx / FRACUNIT;
 		const int ndy = node->dy / FRACUNIT;
@@ -210,7 +230,7 @@ static void D64_LaserCrossBSP(FLevelLocals *Level, void *bspnode, D64LaserBuild 
 		build.next.Push(build.next[index]);
 		build.next[index] = childindex;
 
-		D64_LaserCrossBSP(Level, node->children[s1], build, index, markertype);
+		D64_LaserCrossBSP(nodes, node->children[s1], build, index, markertype);
 		index = childindex;
 		bspnode = node->children[s2];
 	}
@@ -223,7 +243,7 @@ static void D64_LaserCrossBSP(FLevelLocals *Level, void *bspnode, D64LaserBuild 
 		FIXED2DBL(fixed_t((int64_t(seg.z1) + seg.z2) >> 1)));
 	if (markertype != nullptr)
 	{
-		seg.marker = Spawn(Level, markertype, middle, ALLOW_REPLACE);
+		seg.marker = Spawn(nodes.Level, markertype, middle, ALLOW_REPLACE);
 	}
 }
 
@@ -245,8 +265,9 @@ void D64_SpawnLaser(AActor *shooter, const DVector3 &start, const DVector3 &end,
 	seg.x2 = FLOAT2FIXED(end.X);
 	seg.y2 = FLOAT2FIXED(end.Y);
 	seg.z2 = FLOAT2FIXED(end.Z);
-	seg.sx = FLOAT2FIXED(angle.Cos() * 32);
-	seg.sy = FLOAT2FIXED(angle.Sin() * 32);
+	const DVector2 move = D64_Vector(Level, angle, 32);
+	seg.sx = FLOAT2FIXED(move.X);
+	seg.sy = FLOAT2FIXED(move.Y);
 	seg.sz = FLOAT2FIXED(slope * 32);
 	seg.dist = 0;
 	const int dx = (seg.x1 - seg.x2) >> FRACBITS;
@@ -258,7 +279,16 @@ void D64_SpawnLaser(AActor *shooter, const DVector3 &start, const DVector3 &end,
 	D64LaserBuild build;
 	build.pieces.Push(seg);
 	build.next.Push(-1);
-	D64_LaserCrossBSP(Level, Level->HeadNode(), build, 0, markertype);
+	if (D64_KexMoves(Level))
+	{
+		const D64MapNodes nodes = { Level };
+		D64_LaserCrossBSP(nodes, nodes.Root(), build, 0, markertype);
+	}
+	else
+	{
+		const D64BuiltNodes nodes = { Level };
+		D64_LaserCrossBSP(nodes, nodes.Root(), build, 0, markertype);
+	}
 
 	auto laser = Level->CreateThinker<DDoom64Laser>();
 	for (int i = 0; i >= 0; i = build.next[i])

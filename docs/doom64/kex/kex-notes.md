@@ -1149,8 +1149,8 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   `((P_Random & 7) + 1) × 3`, portée 2048, pente « maximale ».
 - **`P_LineAttack`** (`1401799d0`) :
   - départ à 12 unités au-dessus du milieu du tireur ;
-  - pente « maximale » : fenêtre ± 0,75 (avec la vue libre du joueur, pente tirée de son angle de
-    vue) ;
+  - pente « maximale » : fenêtre ± 0,75 ; pour le joueur, pente tirée de son angle de vue, donc 0
+    (corrigé à l'étape D.5) ;
   - portée 4096 = laser : position seulement.
 - **`PTR_ShootTraverse`** (`140179640`) :
   - ligne avec un special « tir » (`0x2000`) traversée : `P_UseSpecialLine` ;
@@ -1713,8 +1713,8 @@ Mother Demon, douleur de la Mother Demon.
 ### Questions restées ouvertes
 - Placement et échelle des armes à l'écran : la fonction de dessin n'a pas été trouvée (à régler
   par captures comparées).
-- Réglage qui fixe la visée automatique (`14054342c`) ; `Default.cfg` de `Doom64.kpf` lie
-  pourtant le clic droit à « jump », alors qu'aucun code de saut n'a été trouvé (clés MAPINFO
+- Réglage qui fixe la visée automatique (`14054342c`) : aucun, elle vaut toujours 1 (étape D.5) ;
+  `Default.cfg` de `Doom64.kpf` lie pourtant le clic droit à « jump », alors qu'aucun code de saut n'a été trouvé (clés MAPINFO
   `allowjump` / `allowfreelook` lues mais sans usage).
 - Avance et fondu exacts du laser (supposés égaux à EX : 64 unités par tic, −24).
 
@@ -4684,11 +4684,54 @@ victime, ou une fumée et le son 84 ; le feu de la Mother Demon lance le joueur 
 **Dans UCZDoom** : `d64_fixed.cpp` (nombres entiers, sinus, angles), `d64_move.cpp` (mouvements), `d64_enemy.cpp` (attaques). Toutes les choses avec `D64PHYSICS` ; un missile de mod qui rebondit, traverse ou suit le sol garde les mouvements d'UZDoom, comme les choses sans
 ce drapeau. `D64MissileHit`, fonction virtuelle de `Actor`, dit ce qu'un missile fait de plus à l'impact. `d64_kexmoves 0` rend les mouvements d'UZDoom.
 
+### La vue, les tirs, le bruit et « utiliser », nombre par nombre (étape D.5, 28/12/2026)
+**Prouvé avant le code** : la règle ci-dessous, réécrite à part et rejouée sur les relevés de Kex des quatre démos, retrouve les 8 709 regards des monstres, les 1 760 traces de sang et de fumée des 91 coups de feu du joueur, au 1 / 65 536 près, et la porte ou
+l'interrupteur des 13 pressions sur « utiliser ». Sans exemple dans les démos, donc lus dans Kex seulement : poing, tronçonneuse, BFG, Unmaker, tirs des zombies et des marines.
+
+**Résultat** : avec cette règle dans le moteur, les quatre démos suivent Kex jusqu'à leur dernier tic : hasard, joueur, et chaque chose de la carte (place, hauteur, vitesse, santé, état). Restent deux nombres du joueur, sans effet sur la partie : son compteur de cible
+(`threshold`, 90 dans Kex, 100 chez nous) et, une fois mort, l'angle de sa vue.
+
+**Vue** (`140179ed0`, `140179dd0`, `140179b40`) : d'abord le REJECT du WAD (utile dans 35 cartes sur 40), puis les NODES, depuis les yeux du monstre (hauteur moins son quart, `>> 2`) jusqu'à la chose. Dans chaque sous-secteur traversé, la ligne de chaque SEG, une seule fois :
+elle ne compte que si le regard la coupe, en unités entières, entre 4 et 65 536 / 65 536 de son trajet. Une ligne à une face, ou un passage fermé, arrête le regard. Sinon, si les sols ou les plafonds diffèrent, ce qu'on voit encore de la chose se resserre :
+`((ouverture − yeux) × 64 / (fraction >> 2)) × 256`. Ni direction, ni lumière. RE arrondit les places au milieu de 2 unités (`& ~0x1ffff | 0x10000`) ; Kex non : avec cet arrondi, deux des 8 709 regards seraient faux.
+
+**Trajet d'un tir** (`140161a80`) : les cases du BLOCKMAP traversées. Dans chacune, les choses tirables rangées là (la dernière arrivée d'abord), puis les lignes. Une chose est coupée par une diagonale de son carré, celle qui fait face au tir. Au plus 128 rencontres,
+prises ensuite de la plus proche à la plus lointaine. C'est aussi le trajet du glissement du joueur (D.3), avec les lignes seules.
+
+**Visée** (`140179540`, `140179370`) : depuis le milieu du tireur + 12, ou une hauteur donnée (roquette 42, plasma et BFG 32, Unmaker 40). Fenêtre de pente ± `0xC000` (0,75), resserrée par chaque ligne à deux faces dont les sols ou les plafonds diffèrent ; la première chose dans la fenêtre donne
+la pente, au milieu de ce qu'on en voit. Balles et missiles du joueur : devant lui, puis 5,625° à gauche, puis à droite, jusqu'à 1 024 unités.
+
+**Tir** (`1401799d0`, `140179640`) : à la pente visée ± 1 / 65 536. Sans pente, un monstre garde la fenêtre de ± 0,75 ; **le joueur, lui, ne frappe qu'à sa hauteur** : la pente vient alors de son angle de vue haut et bas, toujours 0 dans Kex (visée automatique `+0x231` du joueur : réglage de Doom64EX, fixé à 1 dans Kex). C'est
+le cas du poing et de la tronçonneuse : la chose doit passer à 44 unités au-dessus des pieds du joueur. Une ligne « tir » est lancée quand le tir la traverse. Fumée 4 unités avant le mur, à la hauteur du milieu de la fenêtre de départ ; aucune si une des trois textures du côté avant est `BLANK`, ni
+au-dessus d'un plafond de ciel, ni entre deux ciels. Sang ou fumée 10 unités avant une chose, puis les dégâts. La fumée courte du poing vient quand la portée du dernier tir est exactement 80 ; une fléchette qui touche ensuite un mur la prend aussi.
+
+**Poing** (`140166ba0`) : le joueur se tourne vers sa cible, avec la table d'angles de Doom. **Tronçonneuse** (`140166cb0`) : 4,5° par coup vers elle (`0x3333333`), puis 4,29° (`0x30c30c3`) d'un côté ou de l'autre.
+
+**Laser** (`140168b00`, `140167ba0`) : coupé en morceaux par les NODES du WAD. **Âme d'un Pain Elemental** (`14015c4b0`) : le trajet entre les deux ne doit couper aucune ligne à une face.
+
+**Bruit d'un tir** (`140166720`, `1401661f0`) : seulement si le secteur du joueur n'est pas celui de son dernier bruit (`+0x210`) : tirer, ouvrir une porte et tirer encore sans changer de secteur ne réveille personne derrière. Il passe une ligne si le sol avant est sous le plafond arrière, le sol arrière
+sous le plafond avant, et si le secteur arrière est ouvert (le secteur avant peut être fermé) ; deux lignes « bloque le son » l'arrêtent.
+
+**« Utiliser »** (`140160f30`) : pas un trajet. Les lignes regardées sont celles dont la boîte touche la boîte du geste (64 unités devant le joueur), vues de face. Une ligne à special l'emporte sur toutes les autres, même plus loin, même si le geste ne la coupe pas vraiment ; à défaut, la plus proche des lignes
+fermées. Il faut ensuite qu'elle soit « à utiliser » et que sa plaque soit entre les pieds et la tête du joueur ; sinon, le « oof » (son `0x5c`). Hauteur de la plaque, si la ligne a un drapeau d'interrupteur (`0xe000`) : avec `0x10000`, sol arrière − 32, ou sol avant + 32 pour une ligne à une face ; sinon
+plafond arrière + 32, et pas de limite pour une ligne à une face ; plus le décalage vertical du côté avant. Sur 667 places tirées au hasard près des lignes « utiliser » de dix cartes, Kex réussit 66 fois là où un trajet direct échoue, et jamais l'inverse.
+
+**Six sources** :
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Vue | REJECT, NODES, unités entières | idem, places arrondies à 2 unités | comme Kex | GZDoom | UZDoom | UZDoom |
+| Tir | entiers, BLOCKMAP, diagonale de la chose | idem | idem, visée verticale des monstres | balles de GZDoom | UZDoom | UZDoom |
+| Poing, tronçonneuse | à la hauteur du joueur seulement | fenêtre de ± 0,75 | visent en hauteur, comme les balles | GZDoom | UZDoom | UZDoom |
+| Mur `BLANK` | pas de fumée | seulement sous un ciel | comme Kex | réglage à lui | — | — |
+| « Utiliser » | boîte de 64, lignes à special d'abord, de face | idem, portée 70, murs de dos aussi | trajet, première ligne à special | GZDoom | UZDoom | UZDoom |
+| Bruit | une fois par secteur du joueur | idem | à chaque tir | GZDoom | UZDoom | UZDoom |
+
+**Dans UCZDoom** : `d64_blocks.cpp` (cases, nœuds, trajet), `d64_shoot.cpp` (vue, visée, tir, bruit, « utiliser »), `D64_CheckUseHeight` (`d64_switches.cpp`). Le tir, la vue et le bruit suivent Kex dans toute carte DOOM 64 ; « utiliser » et le bruit, pour les joueurs avec `D64PHYSICS`. Les choses de mods
+qu'on peut utiliser (`Used`, `USESPECIAL`) marchent toujours. `d64_kexmoves 0` rend les calculs d'UZDoom.
+
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 
-- Choix de la ligne à « utiliser » (`P_UseLines` : dans RE, une ligne à special devant le joueur
-  l'emporte sur un mur plus proche) — à voir avec les specials restants (la vitesse du 141 est
-  réglée : voir « Plafonds »).
 - Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UCZDoom ») ; grilles
   mélangées par la correction avant la phase 6. Reste ouvert, au choix de l'utilisateur : les
   sprites non coupés par les murs voisins.

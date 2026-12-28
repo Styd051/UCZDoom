@@ -694,8 +694,9 @@ void MapLoader::LoadDoom64Subsectors(MapData *map)
 //
 // MapLoader :: LoadDoom64Blocks
 //
-// The map's own NODES and BLOCKMAP, for the moves of the Kex engine
-// (d64_move.cpp): the sector under a point, and the lines tried in each
+// The map's own NODES and BLOCKMAP, for the moves and the shots of the Kex
+// engine (d64_move.cpp, d64_shoot.cpp): the sector under a point, the lines
+// which may hide something in each subsector, and the lines tried in each
 // block. A line left out of the BLOCKMAP stops nobody there. The direction of
 // a line comes from the segs which start with it, as in the Kex engine
 // (140176fc0). A map without valid ones keeps the moves of UZDoom.
@@ -720,6 +721,7 @@ void MapLoader::LoadDoom64Blocks(MapData *map)
 	const unsigned numsegs = segdata.Size() / sizeof(mapseg64_t);
 
 	Level->Doom64BlockThings.Clear();
+	for (int &sector : Level->Doom64NoiseSectors) sector = 0;
 	auto reject = [](const char *what) { Printf("%s: the moves of the player are those of UZDoom on this map\n", what); };
 
 	// The loader leaves out the lines of length 0.
@@ -765,6 +767,20 @@ void MapLoader::LoadDoom64Blocks(MapData *map)
 		Level->Doom64SubsectorSectors[i] = sector->sectornum;
 	}
 	if (numsubs == 0) return reject("Bad SSECTORS");
+
+	Level->Doom64SubsectorStarts.Clear();
+	Level->Doom64SubsectorLines.Clear();
+	for (unsigned i = 0; i < numsubs; i++)
+	{
+		Level->Doom64SubsectorStarts.Push(Level->Doom64SubsectorLines.Size());
+		const unsigned first = (uint16_t)LittleShort(subs[i].firstseg), count = (uint16_t)LittleShort(subs[i].numsegs);
+		for (unsigned j = first; j < first + count && j < numsegs; j++)
+		{
+			const int line = findline((uint16_t)LittleShort(segs[j].linedef));
+			if (line >= 0) Level->Doom64SubsectorLines.Push(line);
+		}
+	}
+	Level->Doom64SubsectorStarts.Push(Level->Doom64SubsectorLines.Size());
 
 	const int columns = numwords >= 4 ? LittleShort(words[2]) : 0, rows = numwords >= 4 ? LittleShort(words[3]) : 0;
 	const unsigned numblocks = columns > 0 && rows > 0 ? columns * rows : 0;

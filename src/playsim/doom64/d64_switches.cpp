@@ -101,9 +101,10 @@ bool D64_IsDoom64Line(const line_t *line)
 // D64_CheckUseHeight
 //
 // The centre of the switch plate (docs/doom64/specs.md, section 12) must be
-// between the feet of the player and 64 units above them; otherwise the
-// player hears "oof". Front side and sectors of the line, as in DOOM64-RE
-// (P_CheckUseHeight) and the Kex engine. Monsters are not checked.
+// between the feet and the head of the player; otherwise the player hears
+// "oof". Rule of the Kex engine (140160f30); DOOM64-RE (P_CheckUseHeight) puts
+// the plate of a two-sided line elsewhere when it has both flags. Monsters are
+// not checked.
 //
 //==========================================================================
 
@@ -113,25 +114,20 @@ bool D64_CheckUseHeight(AActor *user, line_t *line)
 
 	const uint32_t d64flags = line->GetLevel()->Doom64LineFlags[line->Index()];
 	const double rowoffset = line->sidedef[0]->GetTextureYOffset(side_t::mid);
+	const sector_t *back = line->backsector;
 	double centre;
-	switch (d64flags & (D64_ML_SWITCHX08 | D64_ML_CHECKFLOORHEIGHT))
+	if (!(d64flags & (D64_ML_SWITCHX02 | D64_ML_SWITCHX04 | D64_ML_SWITCHX08))) return true;	// no plate
+	if (d64flags & D64_ML_CHECKFLOORHEIGHT)
 	{
-	case D64_ML_SWITCHX08:
-		if (line->backsector == nullptr) return true;
-		centre = line->backsector->CenterCeiling() + rowoffset + 32;
-		break;
-	case D64_ML_CHECKFLOORHEIGHT:
-		if (line->backsector == nullptr) return true;
-		centre = line->backsector->CenterFloor() + rowoffset - 32;
-		break;
-	case D64_ML_SWITCHX08 | D64_ML_CHECKFLOORHEIGHT:
-		centre = line->frontsector->CenterFloor() + rowoffset + 32;
-		break;
-	default:
-		return true;	// no plate
+		centre = rowoffset + (back != nullptr ? back->CenterFloor() - 32 : line->frontsector->CenterFloor() + 32);
+	}
+	else
+	{
+		if (back == nullptr) return true;
+		centre = rowoffset + back->CenterCeiling() + 32;
 	}
 
-	if (centre >= user->Z() && centre <= user->Z() + 64) return true;
+	if (centre >= user->Z() && centre <= user->Top()) return true;
 	S_Sound(user, CHAN_VOICE, 0, "*usefail", 1, ATTN_IDLE);
 	return false;
 }

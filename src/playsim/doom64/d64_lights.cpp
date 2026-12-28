@@ -758,7 +758,8 @@ void D64_SerializeLevel(FSerializer &arc, FLevelLocals *Level)
 		("d64sidetextures", Level->Doom64SideTextures)
 		("d64skyindex", Level->Doom64SkyIndex)
 		("d64liquidscroll", Level->Doom64LiquidScroll)
-		("d64keyskulls", Level->Doom64KeySkulls);
+		("d64keyskulls", Level->Doom64KeySkulls)
+		.Array("d64noisesectors", Level->Doom64NoiseSectors, MAXPLAYERS);
 
 	// The sky effects start again when a game is loaded, as in the Kex engine, and nothing is frozen any more.
 	if (arc.isReading())

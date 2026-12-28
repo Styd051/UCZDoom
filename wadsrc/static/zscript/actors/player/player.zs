@@ -425,7 +425,7 @@ class PlayerPawn : Actor
 			stat = weapn.GetAtkState(!!player.refire);
 		}
 		player.SetPsprite(PSP_WEAPON, stat);
-		if (!weapn.bNoAlert)
+		if (!weapn.bNoAlert && !D64NoiseAlert())	// [UCZDoom]
 		{
 			SoundAlert (self, false);
 		}
@@ -455,7 +455,7 @@ class PlayerPawn : Actor
 		}
 
 		player.SetPsprite(PSP_WEAPON, stat);
-		if (!weapn.bNoAlert)
+		if (!weapn.bNoAlert && !D64NoiseAlert())	// [UCZDoom]
 		{
 			SoundAlert (self, false);
 		}

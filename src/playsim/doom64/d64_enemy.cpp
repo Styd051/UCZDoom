@@ -1,8 +1,8 @@
 /*
 ** d64_enemy.cpp
 **
-** [UCZDoom] Actions of DOOM 64 things: explosions, monster AI and hitscan
-** attacks (the last two are described further down).
+** [UCZDoom] Actions of DOOM 64 things: explosions, monster AI and attacks (the
+** last two are described further down; the shots are in d64_shoot.cpp).
 **
 ** Behaviour of the Kex engine (radius attack 140161360, barrel 14015c900,
 ** docs/doom64/kex/kex-notes.md, "Tonneau et explosions"), which is that of
@@ -49,7 +49,6 @@
 #include "p_checkposition.h"
 #include "p_maputl.h"
 #include "m_random.h"
-#include "r_sky.h"
 #include "d_player.h"
 #include "s_sound.h"
 #include "g_levellocals.h"
@@ -62,6 +61,7 @@
 #include "d64_laser.h"
 #include "d64_specials.h"
 #include "d64_random.h"
+#include "d64_shoot.h"
 #include "d64_things.h"
 
 using namespace D64Fixed;
@@ -101,7 +101,7 @@ static int D64_ExactRadiusAttack(AActor *spot, AActor *source, int damage, PClas
 
 				const int side = std::max(abs(Sub(Fix(mo->X()), x)), abs(Sub(Fix(mo->Y()), y)));
 				const int distance = std::max(0, Sub(side, Fix(mo->radius)) >> 16);
-				if (distance >= damage || !P_CheckSight(mo, spot, SF_IGNOREVISIBILITY | SF_IGNOREWATERBOUNDARY)) continue;
+				if (distance >= damage || !D64_CheckSight(mo, spot)) continue;
 
 				const int before = mo->health;
 				const int dealt = P_DamageMobj(mo, spot, source, damage - distance, NAME_None, DMG_EXPLOSION);
@@ -420,8 +420,7 @@ static bool D64_SeesTarget(AActor *self)
 //
 // Vision pass of the Kex engine (14017f4c0), before the things move: a living
 // monster (counted as a kill, not a corpse) on the last tic of its state
-// forgets its target, then sees it again if the sight check succeeds. The Kex
-// engine checks the sight with the REJECT and the BSP; UZDoom's check is used.
+// forgets its target, then sees it again if the sight check succeeds.
 //
 //==========================================================================
 
@@ -436,7 +435,7 @@ void D64_UpdateSight(FLevelLocals *Level)
 			continue;
 		}
 		mo->flags9 &= ~MF9_D64SEETARGET;
-		if (mo->target != nullptr && P_CheckSight(mo, mo->target, SF_IGNOREVISIBILITY | SF_IGNOREWATERBOUNDARY))
+		if (mo->target != nullptr && D64_CheckSight(mo, mo->target))
 		{
 			mo->flags9 |= MF9_D64SEETARGET;
 		}
@@ -851,309 +850,6 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64Chase)
 
 //==========================================================================
 //
-// Hitscan attacks of the Kex engine
-//
-// P_LineAttack 1401799d0, PTR_ShootTraverse 140179640, P_AimLineAttack
-// 140179540, PTR_AimTraverse 140179370, P_SpawnPuff 140163800, P_SpawnBlood
-// 1401638b0 (DOOM64-RE p_shoot.c and p_mobj.c, with the differences noted).
-// Written for UZDoom: no code is copied.
-//
-// The shot starts 12 units above the middle of the shooter and keeps a
-// vertical window, slope 0.75 above and below without a given slope, 1/65536
-// above and below a given one (the Kex engine has no other shot height). Each
-// two-sided line crossed narrows the window to its opening; the shot stops
-// on the first line whose opening closes it, or on the first shootable thing
-// inside it, hit in the middle of its visible part. A line with a "shoot"
-// special is activated when the shot crosses it. On a line, the puff is
-// placed 4 units before it, at the height of the middle of the first window;
-// there is none on the sky, nor on a side with a BLANK texture. A thing
-// bleeds 3 drops, or gets a puff if it does not bleed, 10 units before it.
-//
-//==========================================================================
-
-static void D64_SpawnPuff(AActor *shooter, PClassActor *pufftype, DVector3 pos, double range)
-{
-	if (pufftype == nullptr) return;
-	const int r1 = D64_Random();
-	const int r2 = D64_Random();
-	pos.Z += (r2 - r1) / 64.;
-	AActor *puff = Spawn(shooter->Level, pufftype, pos, ALLOW_REPLACE);
-	if (puff == nullptr) return;
-	puff->target = shooter;
-	puff->Vel.Z = 1;
-	puff->tics = std::max(1, puff->tics - (D64_Random() & 1));
-	if (range == 80 && puff->MeleeState != nullptr)
-	{
-		puff->SetState(puff->MeleeState);	// the fist (the chainsaw reaches 1/65536 farther)
-	}
-}
-
-static void D64_SpawnBlood(AActor *bleeder, DVector3 pos, int damage)
-{
-	PClassActor *bloodtype = bleeder->GetBloodType();
-	if (bloodtype == nullptr) return;
-	for (int i = 0; i < 3; i++)
-	{
-		int r1 = D64_Random(), r2 = D64_Random();
-		pos.Z += (r1 - r2) / 32.;
-		r1 = D64_Random(); r2 = D64_Random();
-		pos.X += (r1 - r2) / 16.;
-		r1 = D64_Random(); r2 = D64_Random();
-		pos.Y += (r1 - r2) / 16.;
-		AActor *blood = Spawn(bleeder->Level, bloodtype, pos, ALLOW_REPLACE);
-		if (blood == nullptr) continue;
-		blood->Vel.Z = 2;
-		blood->tics = std::max(1, blood->tics - (D64_Random() & 1));
-		if (damage < 9)
-		{
-			blood->SetState(blood->SpawnState + 2);	// small drops (DOOM64-RE: also from 9 to 12)
-		}
-	}
-}
-
-DEFINE_ACTION_FUNCTION(AActor, D64SpawnPuff)
-{
-	PARAM_SELF_PROLOGUE(AActor);
-	PARAM_CLASS(pufftype, AActor);
-	PARAM_FLOAT(x);
-	PARAM_FLOAT(y);
-	PARAM_FLOAT(z);
-	D64_SpawnPuff(self, pufftype, DVector3(x, y, z), 0);
-	return 0;
-}
-
-DEFINE_ACTION_FUNCTION(AActor, D64SpawnBlood)
-{
-	PARAM_SELF_PROLOGUE(AActor);
-	PARAM_FLOAT(x);
-	PARAM_FLOAT(y);
-	PARAM_FLOAT(z);
-	PARAM_INT(damage);
-	D64_SpawnBlood(self, DVector3(x, y, z), damage);
-	return 0;
-}
-
-static bool D64_BlankSide(FLevelLocals *Level, const line_t *line)
-{
-	const side_t *side = line->sidedef[0];
-	if (side == nullptr) return false;
-	const unsigned index = side->Index();
-	return index < Level->Doom64BlankSides.Size() && Level->Doom64BlankSides[index] != 0;
-}
-
-static constexpr double D64_NOSLOPE = DBL_MAX;
-
-// laserend, when given, makes the shot that of the Unmaker (Kex 140179640 with the range 4096): no
-// puff and no blood, and laserend gets where it stopped (10 units before the thing hit, 4 before
-// the wall, under a sky too), or keeps the shooter's position (its feet) when it hit nothing or
-// went over a sky ceiling.
-static AActor *D64_LineAttack(AActor *shooter, DAngle angle, double range, int damage, PClassActor *pufftype, double slope = D64_NOSLOPE, DVector3 *laserend = nullptr)
-{
-	FLevelLocals *Level = shooter->Level;
-	if (laserend != nullptr) *laserend = shooter->Pos();
-	const double shootz = shooter->Z() + shooter->Height / 2 + 12;
-	double topslope = 0.75, bottomslope = -0.75;
-	if (slope != D64_NOSLOPE)
-	{
-		topslope = slope + 1. / 65536;
-		bottomslope = slope - 1. / 65536;
-	}
-	const double aimslope = (topslope + bottomslope) / 2;
-	const DVector2 start = shooter->Pos().XY();
-	const DVector2 move = angle.ToVector(range);
-
-	FPathTraverse it(Level, start.X, start.Y, start.X + move.X, start.Y + move.Y, PT_ADDLINES | PT_ADDTHINGS);
-	intercept_t *in;
-	while ((in = it.Next()) != nullptr)
-	{
-		const double dist = range * in->frac;
-
-		if (in->isaline)
-		{
-			line_t *li = in->d.line;
-			if (li->special != 0 && (li->activation & SPAC_Impact))
-			{
-				P_ActivateLine(li, shooter, P_PointOnLineSide(start, li), SPAC_Impact);
-			}
-
-			const sector_t *front = li->frontsector;
-			const sector_t *back = li->backsector;
-			if (back != nullptr && dist > 0)
-			{
-				FLineOpening open;
-				P_LineOpening(open, nullptr, li, it.InterceptPoint(in));
-				if (front->floorplane.ZatPoint(li->v1) != back->floorplane.ZatPoint(li->v1))
-				{
-					bottomslope = std::max(bottomslope, (open.bottom - shootz) / dist);
-				}
-				if (front->ceilingplane.ZatPoint(li->v1) != back->ceilingplane.ZatPoint(li->v1))
-				{
-					topslope = std::min(topslope, (open.top - shootz) / dist);
-				}
-				if (bottomslope < topslope)
-				{
-					continue;	// the shot goes on
-				}
-			}
-
-			// the shot stops on this line
-			const double frac = in->frac - 4 / range;
-			const DVector3 pos(start + move * frac, shootz + aimslope * frac * range);
-			if (D64_BlankSide(Level, li) && laserend == nullptr)
-			{
-				return nullptr;
-			}
-			if (front->GetTexture(sector_t::ceiling) == skyflatnum)
-			{
-				if (pos.Z > front->ceilingplane.ZatPoint(pos.XY())) return nullptr;
-				if (back != nullptr && back->GetTexture(sector_t::ceiling) == skyflatnum)
-				{
-					if (laserend != nullptr) *laserend = pos;
-					return nullptr;
-				}
-			}
-			if (laserend != nullptr)
-			{
-				*laserend = pos;
-				return nullptr;
-			}
-			D64_SpawnPuff(shooter, pufftype, pos, range);
-			return nullptr;
-		}
-
-		AActor *th = in->d.thing;
-		if (th == shooter || !(th->flags & MF_SHOOTABLE) || dist <= 0)
-		{
-			continue;
-		}
-		double thingtopslope = (th->Top() - shootz) / dist;
-		if (thingtopslope < bottomslope)
-		{
-			continue;	// over it
-		}
-		double thingbottomslope = (th->Z() - shootz) / dist;
-		if (thingbottomslope > topslope)
-		{
-			continue;	// under it
-		}
-		thingtopslope = std::min(thingtopslope, topslope);
-		thingbottomslope = std::max(thingbottomslope, bottomslope);
-
-		const double frac = in->frac - 10 / range;
-		const DVector3 pos(start + move * frac, shootz + (thingtopslope + thingbottomslope) / 2 * frac * range);
-		if (laserend != nullptr)
-		{
-			*laserend = pos;
-		}
-		else if (th->flags & MF_NOBLOOD)
-		{
-			D64_SpawnPuff(shooter, pufftype, pos, range);
-		}
-		else
-		{
-			D64_SpawnBlood(th, pos, damage);
-		}
-		if (damage > 0)
-		{
-			P_DamageMobj(th, shooter, shooter, damage, NAME_Hitscan);
-		}
-		return th;
-	}
-	return nullptr;
-}
-
-//==========================================================================
-//
-// D64_AimLineAttack
-//
-// Aim of the Kex engine (P_AimLineAttack 140179540, PTR_AimTraverse
-// 140179370, which are DOOM64-RE's): from 12 units above the middle of the
-// shooter (or zheight above its feet when given), a vertical window of slope
-// 0.75 above and below, narrowed by the openings of the two-sided lines
-// crossed; a one-sided line or a closed opening stops it (blockfrac, when
-// given, gets the fraction of the range where it stopped, else -1). Returns
-// the slope to the middle of the visible part of the first shootable thing
-// inside it (stored in linetarget when given), or 0 if there is none.
-//
-//==========================================================================
-
-static double D64_AimLineAttack(AActor *shooter, DAngle angle, double range, AActor **linetarget = nullptr, double zheight = 0, double *blockfrac = nullptr)
-{
-	if (linetarget != nullptr) *linetarget = nullptr;
-	if (blockfrac != nullptr) *blockfrac = -1;
-	FLevelLocals *Level = shooter->Level;
-	const double shootz = (zheight != 0) ? shooter->Z() + zheight : shooter->Z() + shooter->Height / 2 + 12;
-	double topslope = 0.75, bottomslope = -0.75;
-	const DVector2 start = shooter->Pos().XY();
-	const DVector2 move = angle.ToVector(range);
-
-	FPathTraverse it(Level, start.X, start.Y, start.X + move.X, start.Y + move.Y, PT_ADDLINES | PT_ADDTHINGS);
-	intercept_t *in;
-	while ((in = it.Next()) != nullptr)
-	{
-		const double dist = range * in->frac;
-
-		if (in->isaline)
-		{
-			line_t *li = in->d.line;
-			const sector_t *front = li->frontsector;
-			const sector_t *back = li->backsector;
-			if (back == nullptr)
-			{
-				if (blockfrac != nullptr) *blockfrac = in->frac;
-				return 0;
-			}
-			FLineOpening open;
-			P_LineOpening(open, nullptr, li, it.InterceptPoint(in));
-			if (open.bottom >= open.top)
-			{
-				if (blockfrac != nullptr) *blockfrac = in->frac;
-				return 0;
-			}
-			if (dist > 0)	// a line under the shooter's centre does not narrow the window
-			{
-				if (front->floorplane.ZatPoint(li->v1) != back->floorplane.ZatPoint(li->v1))
-				{
-					bottomslope = std::max(bottomslope, (open.bottom - shootz) / dist);
-				}
-				if (front->ceilingplane.ZatPoint(li->v1) != back->ceilingplane.ZatPoint(li->v1))
-				{
-					topslope = std::min(topslope, (open.top - shootz) / dist);
-				}
-			}
-			if (topslope <= bottomslope)
-			{
-				if (blockfrac != nullptr) *blockfrac = in->frac;
-				return 0;
-			}
-			continue;
-		}
-
-		AActor *th = in->d.thing;
-		if (th == shooter || !(th->flags & MF_SHOOTABLE) || dist <= 0)
-		{
-			continue;
-		}
-		double thingtopslope = (th->Top() - shootz) / dist;
-		if (thingtopslope < bottomslope)
-		{
-			continue;	// over it
-		}
-		double thingbottomslope = (th->Z() - shootz) / dist;
-		if (thingbottomslope > topslope)
-		{
-			continue;	// under it
-		}
-		thingtopslope = std::min(thingtopslope, topslope);
-		thingbottomslope = std::max(thingbottomslope, bottomslope);
-		if (linetarget != nullptr) *linetarget = th;
-		return (thingtopslope + thingbottomslope) / 2;
-	}
-	return 0;
-}
-
-//==========================================================================
-//
 // A_D64PosAttack
 //
 // The Zombieman's shot (Kex engine 14015b3a0): attack sound, turn to the
@@ -1258,52 +954,6 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64PlayAttack)
 	const int damage = ((D64_Random() % 5) + 1) * 3;
 	D64_LineAttack(self, angle, MISSILERANGE, damage, pufftype, slope);
 	return 0;
-}
-
-//==========================================================================
-//
-// Hitscan of the DOOM 64 weapons
-//
-// D64BulletSlope: P_BulletSlope of the Kex engine (140167180, as DOOM64-RE
-// and Doom64EX): the slope to the first thing in front of the player within
-// 1024 units (D64_AimLineAttack), else 5.625 degrees to its left, else to its
-// right; 0 when there is none. The Kex engine always aims this way (its
-// auto-aim has no setting).
-// D64LineAttack: the hitscan of the Kex engine (D64_LineAttack) for the
-// weapons: from 12 units above the middle of the shooter, inside the window
-// of slope 0.75 above and below, or at the slope given; returns the thing hit.
-// The fist puff (Melee state) is for a range of exactly 80, as P_SpawnPuff
-// 140163800 (the chainsaw reaches 1/65536 farther).
-//
-//==========================================================================
-
-DEFINE_ACTION_FUNCTION(AActor, D64BulletSlope)
-{
-	PARAM_SELF_PROLOGUE(AActor);
-	const DAngle an = self->Angles.Yaw;
-	AActor *target;
-	double slope = D64_AimLineAttack(self, an, 1024, &target);
-	if (target == nullptr)
-	{
-		slope = D64_AimLineAttack(self, an + DAngle::fromBam(0x4000000u), 1024, &target);
-		if (target == nullptr)
-		{
-			slope = D64_AimLineAttack(self, an - DAngle::fromBam(0x4000000u), 1024, &target);
-		}
-	}
-	ACTION_RETURN_FLOAT(slope);
-}
-
-DEFINE_ACTION_FUNCTION(AActor, D64LineAttack)
-{
-	PARAM_SELF_PROLOGUE(AActor);
-	PARAM_ANGLE(angle);
-	PARAM_FLOAT(range);
-	PARAM_INT(damage);
-	PARAM_CLASS(pufftype, AActor);
-	PARAM_BOOL(aimed);
-	PARAM_FLOAT(slope);
-	ACTION_RETURN_OBJECT(D64_LineAttack(self, angle, range, damage, pufftype, aimed ? slope : D64_NOSLOPE));
 }
 
 //==========================================================================
@@ -1474,7 +1124,7 @@ DEFINE_ACTION_FUNCTION(AActor, D64FireLaser)
 	const int damage = ((D64_Random() & 7) + 1) * 10;
 	DVector3 end;
 	AActor *hit = D64_LineAttack(self, angle, 4096, damage, nullptr, slope, &end);
-	const DVector3 start = self->Pos() + DVector3(self->Angles.Yaw.ToVector(30), 40);
+	const DVector3 start = self->Pos() + DVector3(D64_Vector(self->Level, self->Angles.Yaw, 30), 40);
 	D64_SpawnLaser(self, start, end, angle, slope, markertype, pufftype);
 	ACTION_RETURN_BOOL(hit != nullptr);
 }
@@ -1809,21 +1459,8 @@ static void D64_PainShootSkull(AActor *self, PClassActor *spawntype, unsigned an
 		return;
 	}
 
-	bool blocked = !(D64_MovesExactly(soul) ? D64_MoveTo(soul, soul->Pos().XY()) : P_TryMove(soul, soul->Pos().XY(), false));
-	if (!blocked)
-	{
-		FPathTraverse trav(self->Level, self->X(), self->Y(), soul->X(), soul->Y(), PT_ADDLINES);
-		intercept_t *in;
-		while ((in = trav.Next()) != nullptr)
-		{
-			if (in->isaline && in->d.line->backsector == nullptr)
-			{
-				blocked = true;
-				break;
-			}
-		}
-	}
-	if (blocked)
+	if (!(D64_MovesExactly(soul) ? D64_MoveTo(soul, soul->Pos().XY()) : P_TryMove(soul, soul->Pos().XY(), false))
+		|| D64_WallBetween(self, soul))
 	{
 		P_DamageMobj(soul, self, self, 10000, NAME_None);
 		D64_RadiusAttack(soul, soul, 128, spawntype, self->GetClass());

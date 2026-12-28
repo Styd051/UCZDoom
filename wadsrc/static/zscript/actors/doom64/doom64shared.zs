@@ -168,13 +168,19 @@ extend class Actor
 	native void A_D64SPosAttack(class<Actor> pufftype = "BulletPuff");
 	native void A_D64PlayAttack(class<Actor> pufftype = "BulletPuff");
 
-	// Hitscan of the DOOM 64 weapons (d64_enemy.cpp): D64BulletSlope is the aim
+	// Hitscan of the DOOM 64 weapons (d64_shoot.cpp): D64BulletSlope is the aim
 	// of the player's bullets (the first thing in front within 1024 units, else
 	// 5.625 degrees to the left, else to the right; 0 if none); D64LineAttack
 	// shoots from 12 units above the middle of the shooter, inside the window of
 	// slope 0.75 above and below, or at the slope given when aimed, and returns
-	// the thing hit.
+	// the thing hit; a player who does not aim only strikes level (d64_kexmoves).
+	// D64AngleTo is the angle to another thing, D64SawTurn turns the player
+	// towards what the chainsaw cuts, D64NoiseAlert makes the noise of a shot
+	// (false if it must be that of UZDoom).
 	native double D64BulletSlope();
+	native double D64AngleTo(Actor other);
+	native void D64SawTurn(Actor cut);
+	native bool D64NoiseAlert();
 	native Actor D64LineAttack(double angle, double range, int damage, class<Actor> pufftype = "BulletPuff", bool aimed = false, double slope = 0);
 
 	// Missiles of the DOOM 64 weapons (d64_enemy.cpp): D64SpawnPlayerMissile aims
@@ -767,7 +773,7 @@ extend class Weapon
 		if (hit != null)
 		{
 			A_StartSound(hitsound, CHAN_WEAPON, CHANF_OVERLAP);
-			angle = AngleTo(hit);
+			angle = D64AngleTo(hit);
 		}
 	}
 
@@ -787,15 +793,22 @@ extend class Weapon
 			return;
 		}
 		A_StartSound(hitsound, CHAN_WEAPON, CHANF_OVERLAP);
-		double target = AngleTo(hit);
-		double delta = deltaangle(angle, target);
-		if (delta >= 0)
+		if (D64KexMoves())
 		{
-			angle = (delta <= 4.5) ? angle + 4.5 : target - 90. / 21;
+			D64SawTurn(hit);
 		}
 		else
 		{
-			angle = (delta < -4.5) ? target + 90. / 21 : angle - 4.5;
+			double target = AngleTo(hit);
+			double delta = deltaangle(angle, target);
+			if (delta >= 0)
+			{
+				angle = (delta <= 4.5) ? angle + 4.5 : target - 90. / 21;
+			}
+			else
+			{
+				angle = (delta < -4.5) ? target + 90. / 21 : angle - 4.5;
+			}
 		}
 		bJustAttacked = true;
 	}

@@ -220,10 +220,11 @@ un terminateur : Kex force son lot à 0 et garde le reste. Format vérifié sur 
   avant → arrière seulement). Les lignes traversées sont collectées pendant le déplacement
   (64 au maximum) [Ghidra].
 - **Utiliser** : portée **64** dans Kex [Ghidra, `140160f30`] (70 dans RE ; la 2.5a avait retenu
-  70, corrigé à la phase 3), ligne la plus proche ; pour une plaque d'interrupteur, la hauteur du
-  joueur est vérifiée (`P_CheckUseHeight`, RE et Kex) : le centre de la plaque (plafond arrière +
-  Y + 32, sol arrière + Y − 32, ou sol avant + Y + 32 selon les drapeaux `0x18000`, côté avant)
-  doit être entre les pieds du joueur et 64 unités au-dessus, sinon « oof ». 21 interrupteurs ne
+  70, corrigé à la phase 3) ; parmi les lignes dont la boîte touche celle du geste, vues de face, une
+  ligne à special d'abord, sinon la plus proche des lignes fermées (étape D.5) ; pour une plaque
+  d'interrupteur, la hauteur du joueur est vérifiée : le centre de la plaque (avec `0x10000`, sol
+  arrière + Y − 32, ou sol avant + Y + 32 pour une ligne à une face ; sinon plafond arrière + Y + 32)
+  doit être entre les pieds et la tête du joueur, sinon « oof ». 21 interrupteurs ne
   sont pas atteignables depuis le sol juste devant eux : il faut d'abord qu'un sol bouge [données].
 - **Tirer** : toute ligne « tir » traversée par un tir instantané.
 - Monstres sans THINGTRIGGER : seulement use+1, cross+4/10/39/125, shoot+2.
@@ -661,6 +662,12 @@ feu 17).
   de chaque case, en carré), en morceaux égaux de 16 unités au plus. Un secteur qui bouge revoit tout
   ce qui est dans ses cases. Fléchette : sang, ou fumée et son 84, là où elle touche. Notes Kex, « Les
   monstres et les missiles, nombre par nombre » ; UCZDoom : étape D.4, choses avec `D64PHYSICS`.
+- **Vue, tirs, bruit, « utiliser »** [Ghidra] : les mêmes nombres. Vue : REJECT, puis NODES et SEGS, en
+  unités entières, yeux aux trois quarts de la hauteur. Tir : cases du BLOCKMAP, une chose est touchée
+  par la diagonale de son carré ; le poing et la tronçonneuse ne frappent qu'à la hauteur du joueur.
+  Bruit d'un tir : une fois par secteur où se trouve le joueur. « Utiliser » : lignes dont la boîte touche
+  celle du geste, de face, celles à special d'abord. Notes Kex, « La vue, les tirs, le bruit et
+  « utiliser », nombre par nombre » ; UCZDoom : `d64_blocks.cpp`, `d64_shoot.cpp`, étape D.5.
 - Joueur [RE] [Ghidra] : commandes `0xE000` (marche) / `0x16000` (course), en avant comme de côté,
   poussée × 2 au sol seulement (pas de contrôle en l'air), friction `0xD200` au sol (soit 9,74
   unités par tic en marchant, 15,30 en courant), rotation au clavier en dix paliers, ni saut ni vue
@@ -825,8 +832,8 @@ feu 17).
 - Campagnes au menu (`m_choose_campaign`) : « DOOM 64 » (MAP01) et « The Lost Levels » (MAP34).
 - **Démos** [données] [Ghidra] (étape D.1, `d64_demo.cpp`) : `DEMO1LMP` à `DEMO4LMP`, sur MAP03, MAP09, MAP17 et MAP32, « I Own Doom! ». 13 mots de configuration des boutons, 1 de sensibilité, puis un mot par tic ;
   le premier est sauté. Rotation à la vitesse de course seulement si le joueur n'avance ni ne recule et si le stick n'est pas à 0 en hauteur. « Demo » rouge centré en y 10, ni santé, ni munitions, ni messages, champ de vision de
-  départ. Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. `d64_playdemo <1 à 4>`, ou `d64_playdemo <lump> <carte>`. Elles ne restent pas encore
-  synchronisées (étapes D.4 à D.6), et ne sont donc pas dans la boucle du titre (D.7). Mesure (D.2) : `d64_demotrace <fichier>` écrit l'état du jeu à chaque tic, à comparer avec la console et Kex ; `d64_demofast 1` joue sans image.
+  départ. Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. `d64_playdemo <1 à 4>`, ou `d64_playdemo <lump> <carte>`. Elles sont
+  synchronisées avec Kex jusqu'au dernier tic (étape D.5) ; elles entreront dans la boucle du titre à la D.7. Mesure (D.2) : `d64_demotrace <fichier>` écrit l'état du jeu à chaque tic, à comparer avec la console et Kex ; `d64_demofast 1` joue sans image.
 - **Statistiques** [code machine, vidéo] (étape 6.4b, `doom64_statscreen.zs`) : un écran, sur l'image EVIL et la musique MUSDONE. Kills, Items et
   Secrets montent de 4 par tic, 61 tics entre deux lignes ; le temps vient avec la fin des secrets ; 61 tics plus tard, la carte suivante et son
   mot de passe. Tirer ou utiliser : tout montrer, puis continuer. Pas d'écran si la carte ou le cluster de la suivante a `nointermission`.

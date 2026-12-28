@@ -919,6 +919,7 @@ set (PCH_SOURCES
 	maploader/postprocessor.cpp
 	maploader/doom64.cpp
 	playsim/doom64/d64_automap.cpp
+	playsim/doom64/d64_blocks.cpp
 	playsim/doom64/d64_checkmaps.cpp
 	playsim/doom64/d64_colors.cpp
 	playsim/doom64/d64_copies.cpp
@@ -940,6 +941,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_password.cpp
 	playsim/doom64/d64_random.cpp
 	playsim/doom64/d64_scroll.cpp
+	playsim/doom64/d64_shoot.cpp
 	playsim/doom64/d64_sky.cpp
 	playsim/doom64/d64_specials.cpp
 	playsim/doom64/d64_statscreen.cpp

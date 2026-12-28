@@ -56,6 +56,7 @@
 #include "r_utility.h"
 #include "vm.h"
 
+#include "d64_blocks.h"
 #include "d64_demo.h"
 #include "d64_fixed.h"
 #include "d64_mobj.h"
@@ -63,6 +64,7 @@
 #include "d64_random.h"
 
 using namespace D64Fixed;
+using namespace D64Blocks;
 
 CVAR(Bool, d64_kexmoves, true, CVAR_ARCHIVE | CVAR_SERVERINFO)
 
@@ -70,22 +72,6 @@ bool P_CanCollideWith(AActor *tmthing, AActor *thing);
 void P_CollidedWith(AActor *const collider, AActor *const collidee);
 void PlayerLandedOnThing(AActor *mo, AActor *onmobj);
 bool P_ReflectOffActor(AActor *mo, AActor *blocking);
-
-static constexpr int BLOCKSHIFT = 23;	// blocks of 128 units
-
-// Behind this vector (1) or in front of it (0), in whole units.
-static int PointOnSide(int x, int y, int lx, int ly, int dx, int dy)
-{
-	if (dx == 0) return x <= lx ? dy > 0 : dy < 0;
-	if (dy == 0) return y <= ly ? dx < 0 : dx > 0;
-	return (Sub(x, lx) >> 16) * (dy >> 16) <= (Sub(y, ly) >> 16) * (dx >> 16);
-}
-
-static int PointOnLineSide(int x, int y, const line_t *line)
-{
-	const int lx = line->v1->fixX(), ly = line->v1->fixY();
-	return PointOnSide(x, y, lx, ly, line->v2->fixX() - lx, line->v2->fixY() - ly);
-}
 
 enum ESlope { HORIZONTAL, VERTICAL, POSITIVE, NEGATIVE };
 
@@ -164,31 +150,9 @@ void D64_MovePlayers(FLevelLocals *Level)
 //
 //==========================================================================
 
-static sector_t *PointInSector(const FLevelLocals *Level, int x, int y)
-{
-	const auto &nodes = Level->Doom64Nodes;
-	unsigned num = nodes.Size() == 0 ? 0x8000 : nodes.Size() - 1;
-	while (!(num & 0x8000))
-	{
-		const FDoom64Node &node = nodes[num];
-		num = node.children[PointOnSide(x, y, node.x, node.y, node.dx, node.dy)];
-	}
-	return const_cast<sector_t *>(&Level->sectors[Level->Doom64SubsectorSectors[num & 0x7fff]]);
-}
-
 sector_t *D64_PointInSector(const FLevelLocals *Level, const DVector2 &pos)
 {
 	return PointInSector(Level, Fix(pos.X), Fix(pos.Y));
-}
-
-static int BlockX(const FLevelLocals *Level, int x) { return Sub(x, Level->Doom64BlockmapOrigin[0] * UNIT) >> BLOCKSHIFT; }
-static int BlockY(const FLevelLocals *Level, int y) { return Sub(y, Level->Doom64BlockmapOrigin[1] * UNIT) >> BLOCKSHIFT; }
-
-// Its place in the lists, or -1 outside of the map.
-static int BlockIndex(const FLevelLocals *Level, int bx, int by)
-{
-	const int columns = Level->Doom64BlockmapSize[0], rows = Level->Doom64BlockmapSize[1];
-	return bx >= 0 && by >= 0 && bx < columns && by < rows ? by * columns + bx : -1;
 }
 
 void D64_LinkThing(AActor *mo)
@@ -247,11 +211,6 @@ static bool PassesThrough(AActor *mo, AActor *thing)
 	if ((dmflags3 & DF3_NO_PLAYER_CLIP) && mo->player != nullptr && thing->player != nullptr && thing->player->mo == thing
 		&& mo->IsFriend(thing)) return true;
 	return (thing->flags & MF_SOLID) && !P_CanCollideWith(mo, thing);
-}
-
-static bool IsRemoved(const AActor *thing)
-{
-	return (thing->ObjectFlags & OF_EuthanizeMe) || (thing->flags9 & MF9_D64LATEREMOVE);
 }
 
 // A missile over or under this thing, or that of its own shooter, goes on. Else it stops, and may hurt it.
@@ -389,20 +348,6 @@ static void StartTest(AActor *mo, int x, int y)
 	mo->BlockingMobj = nullptr;
 	mo->BlockingLine = nullptr;
 }
-
-// The blocks touched by a thing around a place.
-struct FBlockBox
-{
-	int Left, Right, Bottom, Top;
-
-	FBlockBox(const FLevelLocals *Level, int left, int right, int bottom, int top)
-	{
-		Left = std::max(0, BlockX(Level, left));
-		Right = std::min(Level->Doom64BlockmapSize[0] - 1, BlockX(Level, right));
-		Bottom = std::max(0, BlockY(Level, bottom));
-		Top = std::min(Level->Doom64BlockmapSize[1] - 1, BlockY(Level, top));
-	}
-};
 
 // Finds what is there, for the player, a step of a monster or a missile just fired. False if something stops it; the heights
 // are then those found so far.
@@ -575,8 +520,7 @@ static bool MoveTo(AActor *mo, int x, int y)
 
 //==========================================================================
 //
-// The lines met by a corner of the player, the nearest first (Kex engine
-// 140161a80, 140161890 and 14017a020)
+// The nearest wall met by a corner of the player (Kex engine 14017a020)
 //
 //==========================================================================
 
@@ -587,22 +531,6 @@ static struct
 } Wall;
 
 static constexpr int NOWALL = UNIT + 1;
-
-// Which part of the vector is before the line, or -1 if it does not meet it.
-static int InterceptLine(const line_t *line, int x, int y, int dx, int dy)
-{
-	const int x1 = line->v1->fixX(), y1 = line->v1->fixY(), x2 = line->v2->fixX(), y2 = line->v2->fixY();
-	const int normalx = dy >> 8, normaly = -dx >> 8;
-	const int tox = Sub(x1, x) >> 8, toy = Sub(y1, y) >> 8;
-	const int side1 = Add(Mul(tox, normalx), Mul(toy, normaly));
-	const int side2 = Add(Mul(Sub(x2, x) >> 8, normalx), Mul(Sub(y2, y) >> 8, normaly));
-	if ((side1 < 0) == (side2 < 0)) return -1;
-
-	const int linex = Sub(x2, x1) >> 8, liney = Sub(y1, y2) >> 8;
-	const int before = Add(Mul(tox, liney), Mul(toy, linex));
-	const int after = Add(Mul(Sub(Add(x, dx), x1) >> 8, liney), Mul(Sub(Add(y, dy), y1) >> 8, linex));
-	return Div(before, Add(before, after));
-}
 
 // True if the player may go through this opening.
 static bool FitsThrough(const AActor *mo, const line_t *line)
@@ -618,76 +546,12 @@ static bool FitsThrough(const AActor *mo, const line_t *line)
 
 static void FindWall(const AActor *mo, int x, int y, int dx, int dy)
 {
-	FLevelLocals *Level = mo->Level;
-	const int orgx = Level->Doom64BlockmapOrigin[0] * UNIT, orgy = Level->Doom64BlockmapOrigin[1] * UNIT;
-	const int endx = Sub(Add(x, dx), orgx), endy = Sub(Add(y, dy), orgy);
-
-	// Not from the very edge of a block; the move is shortened as much.
-	constexpr int EDGE = (1 << BLOCKSHIFT) - 1;
-	if ((Sub(x, orgx) & EDGE) == 0) x += UNIT, dx -= UNIT;
-	if ((Sub(y, orgy) & EDGE) == 0) y += UNIT, dy -= UNIT;
-
-	const int startx = Sub(x, orgx), starty = Sub(y, orgy);
-	int bx = startx >> BLOCKSHIFT, by = starty >> BLOCKSHIFT;
-	const int lastx = endx >> BLOCKSHIFT, lasty = endy >> BLOCKSHIFT;
-	const int inx = startx >> 7, iny = starty >> 7;		// in blocks, 16.16
-
-	auto partial = [](int in, int step) { return step > 0 ? UNIT - (in & 0xffff) : step < 0 ? in & 0xffff : UNIT; };
-	const int stepx = (lastx > bx) - (lastx < bx), stepy = (lasty > by) - (lasty < by);
-	const int slopey = stepx != 0 ? Div(Sub(endy, starty), abs(Sub(endx, startx))) : 256 * UNIT;
-	const int slopex = stepy != 0 ? Div(Sub(endx, startx), abs(Sub(endy, starty))) : 256 * UNIT;
-	int crossy = Add(iny, Mul(partial(inx, stepx), slopey));
-	int crossx = Add(inx, Mul(partial(iny, stepy), slopex));
-
-	struct { int fraction; line_t *line; } met[128];
-	unsigned count = 0;
-	const int stamp = ++validcount;
-	for (int i = 0; i < 64; i++)
+	FPath path(mo->Level, x, y, dx, dy, false);
+	while (const FPath::FMeeting *met = path.Next())
 	{
-		const int block = BlockIndex(Level, bx, by);
-		if (block >= 0)
-		{
-			for (unsigned j = Level->Doom64BlockStarts[block]; j < Level->Doom64BlockStarts[block + 1]; j++)
-			{
-				line_t *line = &Level->lines[Level->Doom64BlockLines[j]];
-				if (line->validcount == stamp) continue;
-				line->validcount = stamp;
-				const int fraction = InterceptLine(line, x, y, dx, dy);
-				if (fraction >= 0 && count < countof(met)) met[count++] = { fraction, line };
-			}
-		}
-		if (bx == lastx && by == lasty) break;
-
-		if (crossy >> 16 == by)
-		{
-			crossy = Add(crossy, slopey);
-			bx += stepx;
-		}
-		else if (crossx >> 16 == bx)
-		{
-			crossx = Add(crossx, slopex);
-			by += stepy;
-		}
-	}
-
-	for (unsigned left = count; left > 0; left--)
-	{
-		unsigned nearest = 0;
-		for (unsigned i = 1; i < count; i++)
-		{
-			if (met[i].fraction < met[nearest].fraction) nearest = i;
-		}
-		if (met[nearest].fraction > UNIT) return;
-		if (!FitsThrough(mo, met[nearest].line))
-		{
-			if (met[nearest].fraction < Wall.Fraction)
-			{
-				Wall.Fraction = met[nearest].fraction;
-				Wall.Line = met[nearest].line;
-			}
-			return;
-		}
-		met[nearest].fraction = INT_MAX;
+		if (FitsThrough(mo, met->Line)) continue;
+		if (met->Fraction < Wall.Fraction) Wall = { met->Fraction, met->Line };
+		return;
 	}
 }
 
