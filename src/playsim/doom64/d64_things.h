@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include "tarray.h"
+
 class AActor;
 struct FLevelLocals;
 
@@ -23,6 +25,10 @@ struct FLevelLocals;
 // alpha; a fade in then gives back the flags MF_SHOOTABLE / MF_SPECIAL of
 // 'restore'; a thing faded out to 0 is removed. Macros wait for it.
 void D64_StartFade(AActor *mo, int amount, int alpha, int restore);
+
+// The things of this thing id, the oldest first, as in the list of the Kex engine.
+TArray<AActor *> D64_FindThings(FLevelLocals *Level, int tid);
+AActor *D64_FindTeleportDest(FLevelLocals *Level, int tid);
 
 // Specials (Kex engine 14017a910; true when they did something):
 bool D64_SpawnHeldThings(FLevelLocals *Level, int tid);		// 224

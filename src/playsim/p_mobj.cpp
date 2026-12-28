@@ -2431,7 +2431,7 @@ static double P_XYMovement (AActor *mo, DVector2 scroll)
 	double Oldfloorz = mo->floorz;
 	double oldz = mo->Z();
 
-	if (D64_MovesExactly(mo)) return D64_XYMovement(mo);	// [UCZDoom] a DOOM 64 player
+	if (D64_MovesExactly(mo)) return D64_XYMovement(mo);	// [UCZDoom] a DOOM 64 player or thing
 
 	double maxmove = (mo->waterlevel < 1) || (mo->flags & MF_MISSILE) ||
 					  (mo->player && mo->player->crouchoffset<-10) ? MAXMOVE : MAXMOVE/4;
@@ -3032,7 +3032,7 @@ static void P_ZMovement (AActor *mo, double oldfloorz)
 	double oldz = mo->Z();
 	double grav = mo->GetGravity();
 
-	if (D64_MovesExactly(mo))	// [UCZDoom] a DOOM 64 player
+	if (D64_MovesExactly(mo))	// [UCZDoom] a DOOM 64 player or thing
 	{
 		D64_ZMovement(mo);
 		return;
@@ -5070,7 +5070,7 @@ void AActor::Tick ()
 		// still have missiles that go straight up and down through actors without
 		// damaging anything.
 		// (for backwards compatibility this must check for lack of damage function, not for zero damage!)
-		if ((flags & MF_MISSILE) && Vel.X == 0 && Vel.Y == 0 && !IsZeroDamage())
+		if ((flags & MF_MISSILE) && Vel.X == 0 && Vel.Y == 0 && !IsZeroDamage() && !D64_MovesExactly(this))	// [UCZDoom]
 		{
 			VelFromAngle(MinVel);
 		}
@@ -5187,6 +5187,8 @@ void AActor::Tick ()
 
 			if (ObjectFlags & OF_EuthanizeMe)
 				return;		// actor was destroyed
+			if (flags9 & (MF9_D64LATEIMPACT | MF9_D64LATEREMOVE))
+				return;		// [UCZDoom] nor any countdown after a hit on the floor or the ceiling
 		}
 		else if (Z() <= floorz)
 		{
@@ -5651,7 +5653,7 @@ void ConstructActor(AActor *actor, const DVector3 &pos, bool SpawningMapThing)
 		// Check if there's something solid to stand on between the current position and the
 		// current sector's floor. For map spawns this must be delayed until after setting the
 		// z-coordinate.
-		if (!SpawningMapThing)
+		if (!SpawningMapThing && !D64_MovesExactly(actor))	// [UCZDoom] a DOOM 64 thing has the heights of the sector found above
 		{
 			P_FindFloorCeiling(actor, FFCF_ONLYSPAWNPOS);
 		}

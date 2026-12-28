@@ -79,6 +79,8 @@ struct TraceThing
 	int32_t MoveDir, MoveCount, ReactionTime, Threshold;
 	int32_t Tid;
 	int32_t Target;		// its place in the list, or -1
+	double Radius, Height;
+	uint32_t Id;
 };
 
 struct TraceSector
@@ -129,6 +131,7 @@ static uint32_t TraceFlags(const AActor *mo)
 		!!(mo->flags & MF_SOLID), !!(mo->flags & MF_SHOOTABLE), !!(mo->flags & MF_CORPSE), !!(mo->flags & MF_COUNTKILL),
 		!!(mo->flags & MF_MISSILE), !!(mo->flags9 & MF9_D64SEETARGET), !!(mo->flags & MF_JUSTATTACKED), !!(mo->flags & MF_JUSTHIT),
 		!!(mo->flags & MF_AMBUSH), !!(mo->flags & MF_SKULLFLY), mo->player != nullptr, !!(mo->flags & MF_NOGRAVITY),
+		!!(mo->flags & MF_NOBLOCKMAP), !!(mo->flags & MF_FLOAT), !!(mo->flags & MF_DROPOFF), !!(mo->flags & MF_NOCLIP), !!(mo->flags & MF_SPECIAL),
 	};
 	uint32_t flags = 0;
 	for (unsigned i = 0; i < countof(on); i++) flags |= on[i] << i;
@@ -149,7 +152,7 @@ void D64_TraceTic(FLevelLocals *Level, uint32_t word)
 		places[mo] = things.Push(mo);
 	}
 
-	TraceTic tic = { { 'T', 'I', 'C', '!' }, word, D64_RandomIndex(), D64_MRandomIndex(), int32_t(things.Size()), int32_t(Level->sectors.Size()) };
+	TraceTic tic = { { 'T', 'I', 'C', '2' }, word, D64_RandomIndex(), D64_MRandomIndex(), int32_t(things.Size()), int32_t(Level->sectors.Size()) };
 	File->Write(&tic, sizeof(tic));
 
 	player_t *player = Level->Players[0];
@@ -192,6 +195,9 @@ void D64_TraceTic(FLevelLocals *Level, uint32_t word)
 		thing.Tid = mo->tid;
 		const int *target = mo->target != nullptr ? places.CheckKey(mo->target) : nullptr;
 		thing.Target = target != nullptr ? *target : -1;
+		thing.Radius = mo->radius;
+		thing.Height = mo->Height;
+		thing.Id = mo->SpawnOrder;
 		File->Write(&thing, sizeof(thing));
 	}
 

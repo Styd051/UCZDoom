@@ -23,6 +23,8 @@
 #include "p_local.h"
 #include "p_spec.h"
 #include "p_maputl.h"
+#include <algorithm>
+
 #include "actor.h"
 #include "actorinlines.h"
 #include "d_player.h"
@@ -32,9 +34,36 @@
 #include "vm.h"
 
 #include "d64_macros.h"
+#include "d64_move.h"
 #include "d64_things.h"
 
 static FName NAME_D64Mo("mo"), NAME_D64Amount("amount"), NAME_D64Dest("dest"), NAME_D64Restore("restore"), NAME_D64RestoreNormal("restorenormal");
+
+//==========================================================================
+//
+// D64_FindThings, D64_FindTeleportDest
+//
+// UZDoom's hash of the thing ids gives the newest first.
+//
+//==========================================================================
+
+TArray<AActor *> D64_FindThings(FLevelLocals *Level, int tid)
+{
+	TArray<AActor *> things;
+	auto it = Level->GetActorIterator(tid);
+	while (AActor *mo = it.Next()) things.Push(mo);
+	std::sort(things.begin(), things.end(), [](const AActor *a, const AActor *b) { return a->SpawnOrder < b->SpawnOrder; });
+	return things;
+}
+
+AActor *D64_FindTeleportDest(FLevelLocals *Level, int tid)
+{
+	for (AActor *mo : D64_FindThings(Level, tid))
+	{
+		if (mo->IsKindOf(NAME_TeleportDest)) return mo;
+	}
+	return nullptr;
+}
 
 //==========================================================================
 //
@@ -126,15 +155,9 @@ bool D64_SpawnHeldThings(FLevelLocals *Level, int tid)
 bool D64_FadeOutThings(FLevelLocals *Level, int tid)
 {
 	bool done = false;
-	TArray<AActor *> list;
-	auto it = Level->GetActorIterator(tid);
-	AActor *mo;
-	while ((mo = it.Next()) != nullptr)
+	for (AActor *mo : D64_FindThings(Level, tid))
 	{
-		if (!mo->IsKindOf(NAME_TeleportDest)) list.Push(mo);
-	}
-	for (auto mo : list)
-	{
+		if (mo->IsKindOf(NAME_TeleportDest)) continue;
 		done = true;
 		mo->flags &= ~(MF_SPECIAL | MF_SHOOTABLE);
 		if (mo->flags9 & MF9_D64TRIGDEATH)
@@ -184,15 +207,9 @@ bool D64_AlertThings(FLevelLocals *Level, int tid, AActor *activator)
 	if (activator == nullptr || (activator->ObjectFlags & OF_EuthanizeMe)) return false;
 
 	bool done = false;
-	TArray<AActor *> list;
-	auto it = Level->GetActorIterator(tid);
-	AActor *mo;
-	while ((mo = it.Next()) != nullptr)
+	for (AActor *mo : D64_FindThings(Level, tid))
 	{
-		if (mo->SeeState != nullptr && !(mo->flags & MF_CORPSE)) list.Push(mo);
-	}
-	for (auto mo : list)
-	{
+		if (mo->SeeState == nullptr || (mo->flags & MF_CORPSE)) continue;
 		mo->target = activator;
 		mo->threshold = 0;
 		mo->SetState(mo->SeeState, true);
@@ -230,16 +247,12 @@ bool D64_SilentTeleport(FLevelLocals *Level, int tid, AActor *activator)
 {
 	if (activator == nullptr) return false;
 
-	auto it = Level->GetActorIterator(tid);
-	AActor *dest;
-	while ((dest = it.Next()) != nullptr)
-	{
-		if (dest->IsKindOf(NAME_TeleportDest)) break;
-	}
+	AActor *dest = D64_FindTeleportDest(Level, tid);
 	if (dest == nullptr) return false;
 
 	const DVector2 spot = dest->Pos().XY();
-	if (activator->player != nullptr)
+	const bool exact = D64_MovesExactly(activator);
+	if (activator->player != nullptr && !exact)
 	{
 		TArray<AActor *> victims;
 		auto ti = Level->GetThinkerIterator<AActor>();
@@ -257,9 +270,16 @@ bool D64_SilentTeleport(FLevelLocals *Level, int tid, AActor *activator)
 		}
 	}
 
-	activator->flags |= MF_TELEPORT;
-	P_TryMove(activator, spot, false);
-	activator->flags &= ~MF_TELEPORT;
+	if (exact)
+	{
+		D64_TeleportTo(activator, spot);
+	}
+	else
+	{
+		activator->flags |= MF_TELEPORT;
+		P_TryMove(activator, spot, false);
+		activator->flags &= ~MF_TELEPORT;
+	}
 	activator->SetZ(activator->floorz);
 	if (activator->player != nullptr)
 	{

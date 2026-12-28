@@ -656,6 +656,11 @@ feu 17).
   un seul pas par tic, puis glissement ; un objet ramassé par essai ; le joueur bouge en dernier dans
   le tic (notes Kex, « Le mouvement du joueur, nombre par nombre »). UCZDoom : `d64_move.cpp`, étape
   D.3 ; réglage `d64_kexmoves` (1 : Kex ; 0 : mouvements et ordre d'UZDoom), toujours Kex en démo.
+- **Mouvement des monstres et des missiles** [Ghidra] : les mêmes nombres. Pas des monstres : test de
+  place du joueur. Missiles, âmes en charge, cadavres et sang : leur propre test (lignes puis choses
+  de chaque case, en carré), en morceaux égaux de 16 unités au plus. Un secteur qui bouge revoit tout
+  ce qui est dans ses cases. Fléchette : sang, ou fumée et son 84, là où elle touche. Notes Kex, « Les
+  monstres et les missiles, nombre par nombre » ; UCZDoom : étape D.4, choses avec `D64PHYSICS`.
 - Joueur [RE] [Ghidra] : commandes `0xE000` (marche) / `0x16000` (course), en avant comme de côté,
   poussée × 2 au sol seulement (pas de contrôle en l'air), friction `0xD200` au sol (soit 9,74
   unités par tic en marchant, 15,30 en courant), rotation au clavier en dix paliers, ni saut ni vue

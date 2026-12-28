@@ -256,6 +256,8 @@ $volume	doom64/misc/spawn	0.557
 doom64/tracer/launch		SFX_105		// 73
 $volume	doom64/tracer/launch	0.707
 doom64/dart/launch			SFX_106		// 74
+doom64/dart/hit				SFX_116		// 84, on a wall
+$volume	doom64/dart/hit	0.557
 
 // Quake of line special 225 (step 4.6a): played from no place, it loops
 // (Kex sound table: from sample 4050 to 34470, sound/d64_sound.cpp) until the

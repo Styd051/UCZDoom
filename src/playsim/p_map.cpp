@@ -1318,7 +1318,7 @@ bool P_CanAttackHurt(AActor *victim, AActor *shooter)
 //
 //==========================================================================
 
-void P_DoMissileDamage(AActor* self, AActor* victim)
+int P_DoMissileDamage(AActor* self, AActor* victim)
 {
 	const bool ripper = (self->flags2 & MF2_RIP);
 
@@ -1360,8 +1360,15 @@ void P_DoMissileDamage(AActor* self, AActor* victim)
 	{
 		P_GiveBody(victim, -damage);
 	}
+	return damage;	// [UCZDoom]
 }
-DEFINE_ACTION_FUNCTION_NATIVE(AActor, DoMissileDamage, P_DoMissileDamage)
+
+static void DoMissileDamage(AActor* self, AActor* victim)
+{
+	P_DoMissileDamage(self, victim);
+}
+
+DEFINE_ACTION_FUNCTION_NATIVE(AActor, DoMissileDamage, DoMissileDamage)
 {
 	PARAM_SELF_PROLOGUE(AActor);
 	PARAM_OBJECT_NOT_NULL(victim, AActor);
@@ -7224,7 +7231,7 @@ bool P_ChangeSector(sector_t *sector, int crunch, double amt, int floorOrCeil, b
 			if (!n->visited)								// unprocessed thing found
 			{
 				n->visited = true; 							// mark thing as processed
-				if (D64_MovesExactly(n->m_thing)) break;	// [UCZDoom] below
+				if (D64_MovesExactly(n->m_thing) && !(n->m_thing->flags5 & MF5_MOVEWITHSECTOR)) break;	// [UCZDoom] below
 				if (!(n->m_thing->flags & MF_NOBLOCKMAP) ||	//jff 4/7/98 don't do these
 					(n->m_thing->flags5 & MF5_MOVEWITHSECTOR))
 				{
@@ -7236,11 +7243,15 @@ bool P_ChangeSector(sector_t *sector, int crunch, double amt, int floorOrCeil, b
 		}
 	} while (n);	// repeat from scratch until all things left are marked valid
 
-	// [UCZDoom] DOOM 64 players follow the floors near them as in the Kex engine.
-	for (int i = 0; i < MAXPLAYERS; i++)
+	// [UCZDoom] The DOOM 64 things follow the floors near them as in the Kex engine.
+	if (D64_KexMoves(sector->Level))
 	{
-		AActor *mo = sector->Level->PlayerInGame(i) ? sector->Level->Players[i]->mo : nullptr;
-		if (mo != nullptr && D64_MovesExactly(mo) && D64_IsNearSector(mo, sector) && !D64_ClipHeight(mo, instant)) P_DoCrunch(mo, &cpos);
+		TArray<AActor *> things;
+		D64_FindNearSector(sector, things);
+		for (AActor *mo : things)
+		{
+			if (!(mo->ObjectFlags & OF_EuthanizeMe) && !D64_ClipHeight(mo, instant)) P_DoCrunch(mo, &cpos);
+		}
 	}
 
 	if (floorOrCeil != 2) sector->CheckPortalPlane(floorOrCeil);	// check for portal obstructions after everything is done.

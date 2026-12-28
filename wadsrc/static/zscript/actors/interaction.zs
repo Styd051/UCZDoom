@@ -41,7 +41,7 @@ extend class Actor
 			// [UCZDoom] Things with D64PHYSICS are pushed as in DOOM 64 (doom64shared.zs).
 			if (bD64Physics)
 			{
-				D64ApplyKickback(inflictor, origin, damage, kickback, (flags & DMG_USEANGLE) ? angle : origin.AngleTo(self));
+				D64ApplyKickback(inflictor, origin, damage, kickback, (flags & DMG_USEANGLE) ? angle : origin.AngleTo(self), !!(flags & DMG_USEANGLE));
 				return;
 			}
 

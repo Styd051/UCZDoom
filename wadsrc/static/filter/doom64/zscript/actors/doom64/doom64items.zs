@@ -361,6 +361,7 @@ class Doom64Backpack : Backpack
 {
 	Default
 	{
+		Height 16;
 		+NOGRAVITY
 		+D64PHYSICS
 		+D64LATECALL

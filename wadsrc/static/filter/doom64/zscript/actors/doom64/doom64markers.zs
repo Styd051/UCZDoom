@@ -73,7 +73,8 @@ class Doom64DartLauncher : Doom64Decoration
 }
 
 // MT_PROJ_DART (special 202): radius 13, height 8, speed 16, damage (1 to 8)
-// x 4; it vanishes where it hits (no Death state, as in the Kex engine).
+// x 4; it vanishes where it hits (no Death state, as in the Kex engine), with
+// the blood of what it hit, or a puff and a sound (140162d00).
 class Doom64Dart : Doom64Missile
 {
 	Default
@@ -89,6 +90,17 @@ class Doom64Dart : Doom64Missile
 	Spawn:
 		DART A -1 Bright;
 		Stop;
+	}
+
+	override void D64MissileHit(Actor victim, int damage)
+	{
+		if (victim != null && !victim.bNoBlood)
+		{
+			victim.D64SpawnBlood(Pos, damage);
+			return;
+		}
+		A_StartSound("doom64/dart/hit", CHAN_BODY);
+		D64SpawnPuff("Doom64BulletPuff", Pos);
 	}
 }
 

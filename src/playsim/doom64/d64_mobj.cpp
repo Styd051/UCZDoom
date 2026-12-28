@@ -52,6 +52,7 @@
 #include "doomdata.h"
 #include "g_levellocals.h"
 #include "printf.h"
+#include "vm.h"
 #include "p_local.h"
 #include "m_random.h"
 
@@ -76,6 +77,20 @@ static void D64_AddLateCall(AActor *mo)
 
 //==========================================================================
 //
+// D64_DeferRemoval
+//
+// Removed at the end of the tic; until then nothing meets it any more.
+//
+//==========================================================================
+
+void D64_DeferRemoval(AActor *mo)
+{
+	mo->flags9 |= MF9_D64LATEREMOVE;
+	D64_AddLateCall(mo);
+}
+
+//==========================================================================
+//
 // D64_AdvanceState
 //
 //==========================================================================
@@ -86,8 +101,7 @@ bool D64_AdvanceState(AActor *mo)
 
 	if (next == nullptr)
 	{
-		mo->flags9 |= MF9_D64LATEREMOVE;
-		D64_AddLateCall(mo);
+		D64_DeferRemoval(mo);
 		return false;
 	}
 
@@ -145,8 +159,7 @@ bool D64_DeferMissileImpact(AActor *mo, AActor *hit)
 		auto &blank = mo->Level->Doom64BlankSides;
 		if (side < blank.Size() && (blank[side] & 4))
 		{
-			mo->flags9 |= MF9_D64LATEREMOVE;
-			D64_AddLateCall(mo);
+			D64_DeferRemoval(mo);
 			return true;
 		}
 	}
@@ -232,9 +245,19 @@ void D64_RunLateCalls(FLevelLocals *Level)
 			// A missile that hit something: damage to the thing hit, then explosion.
 			mo->flags9 &= ~(MF9_D64LATEIMPACT | MF9_D64LATEACTION);
 			AActor *hit = mo->tracer;
+			int damage = 0;
 			if (hit != nullptr && !(hit->ObjectFlags & OF_EuthanizeMe))
 			{
-				P_DoMissileDamage(mo, hit);
+				damage = P_DoMissileDamage(mo, hit);
+			}
+			// What else it does there (Kex engine 140162d00), but not on the floor or the ceiling.
+			if (!(mo->ObjectFlags & OF_EuthanizeMe) && mo->BlockingFloor == nullptr && mo->BlockingCeiling == nullptr)
+			{
+				IFVIRTUALPTR(mo, AActor, D64MissileHit)
+				{
+					VMValue params[] = { mo, hit != nullptr && (hit->ObjectFlags & OF_EuthanizeMe) ? nullptr : hit, damage };
+					VMCall(func, params, countof(params), nullptr, 0);
+				}
 			}
 			if (!(mo->ObjectFlags & OF_EuthanizeMe))
 			{

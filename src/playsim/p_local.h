@@ -244,7 +244,7 @@ extern TArray<spechit_t> portalhit;
 int	P_TestMobjLocation (AActor *mobj);
 int	P_TestMobjZ (AActor *mobj, bool quick=true, AActor **pOnmobj = NULL);
 bool P_CheckPosition(AActor *thing, const DVector2 &pos, bool actorsonly = false);
-void P_DoMissileDamage(AActor* inflictor, AActor* target);
+int P_DoMissileDamage(AActor* inflictor, AActor* target);	// [UCZDoom] returns the damage
 bool P_CanAttackHurt(AActor *victim, AActor *shooter);	// [UCZDoom] infighting rules of missiles (same species...)
 bool P_CheckPosition(AActor *thing, const DVector2 &pos, FCheckPosition &tm, bool actorsonly = false);
 AActor	*P_CheckOnmobj (AActor *thing);

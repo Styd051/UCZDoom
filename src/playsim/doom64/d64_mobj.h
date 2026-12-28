@@ -32,6 +32,9 @@ bool D64_AdvanceState(AActor *mo);
 // thinkers have run. Called each tic by P_Ticker.
 void D64_RunLateCalls(FLevelLocals *Level);
 
+// Makes the removal of a thing wait for the end of the tic.
+void D64_DeferRemoval(AActor *mo);
+
 // Called where a missile hits something while it moves: for a D64LATECALL
 // missile, keeps the thing hit and makes the impact (damage, then explosion)
 // wait for the end of the tic, and returns true; otherwise returns false.

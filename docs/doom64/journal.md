@@ -6263,3 +6263,46 @@ identiques ; Doom, Doom II, Heretic, Hexen et CE : bruit habituel. Sélecteur et
 **Test de l'utilisateur** (28/12/2026), en jeu : « tout semble fonctionner correctement jusqu'à présent », à part les démos, encore désynchronisées : c'est attendu avant les étapes D.4 à D.6.
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.3 terminée.** Prochaine étape : D.4 (les monstres et les missiles).
+
+### Étape D.4 — Les monstres et les missiles (28/12/2026)
+
+**Vérifiée avant de coder** dans Kex, RE, Doom64EX et DZDoom, et à titre indicatif dans DOOM 64 CE et Unseen Evil (tableau dans les notes Kex, « Les monstres et les missiles, nombre par nombre »). La règle de Kex, réécrite à part et rejouée sur ses relevés, est juste pour les 11 458
+mouvements de missiles, les 4 668 pas de monstres et les 189 041 mouvements de sang, de débris et de cadavres des quatre démos.
+
+**Fait** :
+- **`d64_fixed.cpp`** (nouveau) : nombres entiers et sinus de la D.3, table d'angles de Doom recalculée (2 049 valeurs égales à celles de Kex) ;
+- **`d64_move.cpp`** : missiles, âmes en charge, cadavres, sang et monstres volants ; pas des monstres ; secteurs qui bougent pour toutes les choses, dans l'ordre des cases ; téléport des monstres ;
+- **`d64_enemy.cpp`** : pas, angle vers la cible, départ des missiles, âmes, missiles guidés, feu et missiles de la Mother Demon, souffle des explosions, en entiers ;
+- **poussée des dégâts** en entiers, avancée de la D.6 ;
+- **oubli de la 4.3 réparé** : une fléchette laisse le sang de sa victime, ou une fumée et un bruit (son 84) là où elle touche. Ces tirages manquants décalaient tout le hasard de MAP32 ;
+- **fléchettes dans l'ordre de la carte** : UZDoom les donnait dans l'ordre inverse (`D64_FindThings`, aussi pour les téléports, les fondus et les réveils) ;
+- **feu de la Mother Demon** : disparaît sans tirer de nombre, comme dans Kex ;
+- **sac à dos** haut de 16 au lieu de 26 ; missile vertical sans l'élan qu'UZDoom ajoute ; plus de décompte de l'image après un choc au sol.
+
+**Les démos contre Kex**, premier mot qui diffère :
+
+| Démo | Mots | Place exacte, avant | maintenant | Hasard, avant | maintenant |
+|---|---|---|---|---|---|
+| 1 | 2 004 | 404 | 718 | 22 | 610 |
+| 2 | 1 265 | 406 | 405 | 264 | 264 |
+| 3 | 2 089 | 1 077 | 1 077 | 1 050 | 1 050 |
+| 4 | 3 155 | 291 | **jamais** | 182 | **jamais** |
+
+**La quatrième démo est synchronisée du début à la fin** : hasard, place, angle et santé sont ceux de Kex jusqu'à la sortie de MAP32, avec ses 21 roquettes et ses 312 fléchettes. Les trois autres s'écartent à un coup de feu
+qui ne touche pas exactement comme dans Kex : étape D.5.
+
+**Vérifications** :
+- nos relevés rejoués par la même règle : aucun mouvement faux dans nos quatre démos (7 577 tics) ;
+- **touches au hasard** : 40 cartes, 22 322 tics ; puis un seul type de monstre par carte, réveillé, pour les seize types (Mother Demon, Cyberdemon et marines compris) sur trois cartes, 33 600 tics : 200 813 pas et 28 660 mouvements de missiles, tous justes ; seuls signalés :
+  téléports, caméras de MAP33, et âmes touchées en pleine charge, poussées comme dans Kex ;
+- **DOOM64RR** : 18 cartes, 10 653 tics, justes ; tous ses monstres réveillés sur 8 cartes : 70 778 pas justes, dont 53 sur des lignes que son auteur a retirées du BLOCKMAP et qu'UZDoom refusait (MAP14, MAP20) ;
+- `d64_kexmoves 0` : quatre cartes, 900 tics, identiques au pixel à avant ;
+- partie normale : missiles entre monstres du même type et d'autres types, roquette, sauvegarde et chargement en plein combat, les huit essais de la D.3, temps de calcul inchangé sur MAP52 de DOOM64RR.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR, sans erreur ni message nouveau. Strife, SVE, CE et Unseen Evil identiques au pixel ; Doom, Doom II, Heretic et Hexen : bruit habituel. Sélecteur et noms des mods OK.
+
+**Pas essayé** : le jeu en réseau, prévu à l'étape 8.c.
+
+**Test de l'utilisateur** (28/12/2026), en jeu : « Test OK ».
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.4 terminée.** Prochaine étape : D.5 (la vue des monstres et les tirs).

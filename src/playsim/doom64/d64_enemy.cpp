@@ -56,11 +56,15 @@
 #include "actorinlines.h"
 #include "vm.h"
 
+#include "d64_fixed.h"
 #include "d64_mobj.h"
+#include "d64_move.h"
 #include "d64_laser.h"
 #include "d64_specials.h"
 #include "d64_random.h"
 #include "d64_things.h"
+
+using namespace D64Fixed;
 
 //==========================================================================
 //
@@ -70,12 +74,55 @@
 //
 //==========================================================================
 
+// In the whole numbers of the Kex engine, and in the order of its blocks: rows, then columns, then the last thing which came in
+// the block first.
+static int D64_ExactRadiusAttack(AActor *spot, AActor *source, int damage, PClassActor *spare1, PClassActor *spare2)
+{
+	FLevelLocals *Level = spot->Level;
+	const int x = Fix(spot->X()), y = Fix(spot->Y()), range = damage * UNIT;
+	const int orgx = Level->Doom64BlockmapOrigin[0] * UNIT, orgy = Level->Doom64BlockmapOrigin[1] * UNIT;
+	const int width = Level->Doom64BlockmapSize[0], height = Level->Doom64BlockmapSize[1];
+	const int left = std::max(0, Sub(Sub(x, orgx), range) >> 23), right = std::min(width - 1, Add(Sub(x, orgx), range) >> 23);
+	const int bottom = std::max(0, Sub(Sub(y, orgy), range) >> 23), top = std::min(height - 1, Add(Sub(y, orgy), range) >> 23);
+
+	int count = 0;
+	TArray<AActor *> things;
+	for (int by = bottom; by <= top; by++)
+	{
+		for (int bx = left; bx <= right; bx++)
+		{
+			things.Clear();
+			for (AActor *mo = Level->Doom64BlockThings[by * width + bx]; mo != nullptr; mo = mo->D64BlockNext) things.Push(mo);
+			for (AActor *mo : things)
+			{
+				if ((mo->ObjectFlags & OF_EuthanizeMe) || (mo->flags9 & MF9_D64LATEREMOVE) || !(mo->flags & MF_SHOOTABLE)) continue;
+				if ((mo->flags3 & MF3_NORADIUSDMG) && !(spot->flags4 & MF4_FORCERADIUSDMG)) continue;
+				if ((spare1 != nullptr && mo->IsKindOf(spare1)) || (spare2 != nullptr && mo->IsKindOf(spare2))) continue;
+
+				const int side = std::max(abs(Sub(Fix(mo->X()), x)), abs(Sub(Fix(mo->Y()), y)));
+				const int distance = std::max(0, Sub(side, Fix(mo->radius)) >> 16);
+				if (distance >= damage || !P_CheckSight(mo, spot, SF_IGNOREVISIBILITY | SF_IGNOREWATERBOUNDARY)) continue;
+
+				const int before = mo->health;
+				const int dealt = P_DamageMobj(mo, spot, source, damage - distance, NAME_None, DMG_EXPLOSION);
+				P_TraceBleed(dealt > 0 ? dealt : damage - distance, mo, spot);
+				if (mo->health < before) count++;
+			}
+		}
+	}
+	return count;
+}
+
 static int D64_RadiusAttack(AActor *spot, AActor *source, int damage, PClassActor *spare1 = nullptr, PClassActor *spare2 = nullptr)
 {
 	FLevelLocals *Level = spot->Level;
 	if (damage <= 0)
 	{
 		return 0;
+	}
+	if (D64_KexMoves(Level))
+	{
+		return D64_ExactRadiusAttack(spot, source, damage, spare1, spare2);
 	}
 
 	// The map's own BLOCKMAP (DOOM 64 maps), else UZDoom's.
@@ -314,8 +361,21 @@ static const int D64Diagonals[4] = { D64_DI_NORTHWEST, D64_DI_NORTHEAST, D64_DI_
 static double D64_ApproxDistance(AActor *a, AActor *b)
 {
 	const DVector2 d = a->Vec2To(b);
+	if (D64_KexMoves(a->Level)) return Real(Length(Fix(d.X), Fix(d.Y)));
 	const double ax = fabs(d.X), ay = fabs(d.Y);
 	return ax + ay - std::min(ax, ay) / 2;
+}
+
+static DAngle D64_AngleTo(AActor *from, AActor *to)
+{
+	return D64_KexMoves(from->Level) ? D64_Angle(from->Level, from->Pos().XY(), to->Pos().XY()) : from->AngleTo(to);
+}
+
+// The vertical speed which climbs that high while something flies that far: in distance / speed tics, at least 1.
+static double D64_ClimbSpeed(const FLevelLocals *Level, double height, double distance, double speed)
+{
+	if (D64_KexMoves(Level)) return Real(Fix(height) / std::max(1, Fix(distance) / Fix(speed)));
+	return height / std::max(1., floor(distance / speed));
 }
 
 //==========================================================================
@@ -441,7 +501,7 @@ static bool D64_LookForPlayers(AActor *self, bool allaround)
 
 	if (self->Sector->SoundTarget == nullptr && !allaround)
 	{
-		const DAngle an = absangle(self->AngleTo(target), self->Angles.Yaw);
+		const DAngle an = absangle(D64_AngleTo(self, target), self->Angles.Yaw);
 		if (an > DAngle::fromDeg(90) && D64_ApproxDistance(self, target) > 80)
 		{
 			return false;
@@ -483,6 +543,15 @@ static bool D64_Move(AActor *self)
 	if (!(self->flags & MF_NOGRAVITY) && self->Z() != self->floorz)
 	{
 		return false;
+	}
+
+	if (D64_MovesExactly(self))
+	{
+		line_t *door;
+		if (D64_Step(self, self->movedir, door)) return true;
+		if (door == nullptr || door->special == 0) return false;
+		self->movedir = D64_DI_NODIR;
+		return (door->activation & SPAC_Use) && P_ActivateLine(door, self, 0, SPAC_Use);
 	}
 
 	const DVector2 trypos = self->Pos().XY() + DVector2(self->Speed * D64XSpeed[self->movedir], self->Speed * D64YSpeed[self->movedir]);
@@ -625,7 +694,7 @@ static void D64_FaceTarget(AActor *self)
 		return;
 	}
 	self->flags &= ~MF_AMBUSH;
-	self->Angles.Yaw = self->AngleTo(self->target);
+	self->Angles.Yaw = D64_AngleTo(self, self->target);
 	if (self->target->flags & MF_SHADOW)
 	{
 		const int r1 = D64_Random();
@@ -840,6 +909,28 @@ static void D64_SpawnBlood(AActor *bleeder, DVector3 pos, int damage)
 			blood->SetState(blood->SpawnState + 2);	// small drops (DOOM64-RE: also from 9 to 12)
 		}
 	}
+}
+
+DEFINE_ACTION_FUNCTION(AActor, D64SpawnPuff)
+{
+	PARAM_SELF_PROLOGUE(AActor);
+	PARAM_CLASS(pufftype, AActor);
+	PARAM_FLOAT(x);
+	PARAM_FLOAT(y);
+	PARAM_FLOAT(z);
+	D64_SpawnPuff(self, pufftype, DVector3(x, y, z), 0);
+	return 0;
+}
+
+DEFINE_ACTION_FUNCTION(AActor, D64SpawnBlood)
+{
+	PARAM_SELF_PROLOGUE(AActor);
+	PARAM_FLOAT(x);
+	PARAM_FLOAT(y);
+	PARAM_FLOAT(z);
+	PARAM_INT(damage);
+	D64_SpawnBlood(self, DVector3(x, y, z), damage);
+	return 0;
 }
 
 static bool D64_BlankSide(FLevelLocals *Level, const line_t *line)
@@ -1276,11 +1367,12 @@ static AActor *D64_SpawnPlayerMissile(AActor *source, PClassActor *type, double 
 	}
 	th->target = source;
 	th->Angles.Yaw = an;
-	th->Vel = DVector3(an.ToVector(th->Speed), th->Speed * slope);
+	const bool exact = D64_MovesExactly(th);
+	th->Vel = DVector3(D64_Vector(source->Level, an, th->Speed), exact ? Real(Mul(Fix(th->Speed), Fix(slope))) : th->Speed * slope);
 
-	const DVector2 ahead = source->Pos().XY() + an.ToVector(offset);
+	const DVector2 ahead = source->Pos().XY() + D64_Vector(source->Level, an, offset);
 	bool blocked = blockfrac >= 0 && blockfrac <= 0xC80 / 65536.;
-	if (!blocked && !P_TryMove(th, ahead, false))
+	if (!blocked && !(exact ? D64_MoveTo(th, ahead) : P_TryMove(th, ahead, false)))
 	{
 		blocked = true;
 		AActor *hit = th->BlockingMobj;
@@ -1470,7 +1562,7 @@ static AActor *D64_SpawnMissile(AActor *source, AActor *dest, PClassActor *type,
 	}
 	th->target = source;
 
-	DAngle an = (aim && dest != nullptr) ? (dest->Pos().XY() - pos.XY()).Angle() : source->Angles.Yaw;
+	DAngle an = (aim && dest != nullptr) ? D64_Angle(source->Level, pos.XY(), dest->Pos().XY()) : source->Angles.Yaw;
 	if (dest != nullptr && (dest->flags & MF_SHADOW))
 	{
 		const int r1 = D64_Random();
@@ -1484,18 +1576,14 @@ static AActor *D64_SpawnMissile(AActor *source, AActor *dest, PClassActor *type,
 		th->flags9 |= MF9_D64NIGHTMARE;
 		speed = th->GetDefault()->Speed * 2;	// its Speed stays that of its class (turned shots, tracers)
 	}
-	th->Vel = DVector3(an.ToVector(speed), 0);
+	th->Vel = DVector3(D64_Vector(source->Level, an, speed), 0);
 
 	if (dest != nullptr && speed > 0)
 	{
-		const DVector2 d = dest->Pos().XY() - pos.XY();
-		const double ax = fabs(d.X), ay = fabs(d.Y);
-		const double dist = ax + ay - std::min(ax, ay) / 2;
-		const double tics = std::max(1., floor(dist / speed));
-		th->Vel.Z = (dest->Z() + dest->Height / 2 - pos.Z) / tics;
+		th->Vel.Z = D64_ClimbSpeed(source->Level, dest->Z() + dest->Height / 2 - pos.Z, D64_ApproxDistance(th, dest), speed);
 	}
 
-	if (dest != nullptr && !P_TestMobjLocation(th))
+	if (dest != nullptr && !(D64_MovesExactly(th) ? D64_HasRoom(th) : P_TestMobjLocation(th)))
 	{
 		D64_ExplodeMissile(th, th->BlockingLine, th->BlockingMobj);
 	}
@@ -1521,15 +1609,11 @@ bool D64_SpawnTrapMissile(FLevelLocals *Level, int tid, bool tracer, AActor *act
 	PClassActor *type = PClass::FindActor(tracer ? "Doom64TracerMissile" : "Doom64Dart");
 	if (launcher == nullptr) return false;
 
-	TArray<AActor *> list;
-	auto it = Level->GetActorIterator(tid);
-	AActor *mo;
-	while ((mo = it.Next()) != nullptr)
+	bool found = false;
+	for (AActor *source : D64_FindThings(Level, tid))
 	{
-		if (mo->IsKindOf(launcher)) list.Push(mo);
-	}
-	for (auto source : list)
-	{
+		if (!source->IsKindOf(launcher)) continue;
+		found = true;
 		if (!tracer)
 		{
 			D64_SpawnMissile(source, nullptr, type, 0, 0, 0, false);
@@ -1538,11 +1622,17 @@ bool D64_SpawnTrapMissile(FLevelLocals *Level, int tid, bool tracer, AActor *act
 		AActor *th = D64_SpawnMissile(source, activator, type, 0, 0, double(int(source->Height * 2)), true);
 		if (th != nullptr && !(th->ObjectFlags & OF_EuthanizeMe))
 		{
+			const double floorz = th->floorz, ceilingz = th->ceilingz;
 			th->SetOrigin(DVector3(th->Pos().XY() + th->Vel.XY(), th->Z()), false);
+			if (D64_MovesExactly(th))	// only its next move finds the heights there
+			{
+				th->floorz = floorz;
+				th->ceilingz = ceilingz;
+			}
 			th->tracer = activator;
 		}
 	}
-	return list.Size() > 0;
+	return found;
 }
 
 //==========================================================================
@@ -1575,12 +1665,12 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64MissileAttack)
 	{
 		return 0;
 	}
-	const DVector2 offs = (self->Angles.Yaw + angle).ToVector(offset);
+	const DVector2 offs = D64_Vector(self->Level, self->Angles.Yaw + angle, offset);
 	AActor *th = D64_SpawnMissile(self, self->target, missiletype, offs.X, offs.Y, height, aim);
 	if (th != nullptr && turn != nullAngle && !(th->ObjectFlags & OF_EuthanizeMe) && (th->flags & MF_MISSILE))
 	{
 		th->Angles.Yaw += turn;
-		const DVector2 v = th->Angles.Yaw.ToVector(th->GetDefault()->Speed);
+		const DVector2 v = D64_Vector(self->Level, th->Angles.Yaw, th->GetDefault()->Speed);
 		th->Vel.X = v.X;
 		th->Vel.Y = v.Y;
 	}
@@ -1659,9 +1749,8 @@ static void D64_SkullAttack(AActor *self, double speed)
 		S_Sound(self, CHAN_VOICE, 0, self->AttackSound, 1, ATTN_NORM);
 	}
 	D64_FaceTarget(self);
-	self->Vel = DVector3(self->Angles.Yaw.ToVector(speed), 0);
-	const double tics = std::max(1., floor(D64_ApproxDistance(self, dest) / speed));
-	self->Vel.Z = (dest->Z() + dest->Height / 2 - self->Z()) / tics;
+	self->Vel = DVector3(D64_Vector(self->Level, self->Angles.Yaw, speed),
+		D64_ClimbSpeed(self->Level, dest->Z() + dest->Height / 2 - self->Z(), D64_ApproxDistance(self, dest), speed));
 }
 
 DEFINE_ACTION_FUNCTION(AActor, A_D64SkullAttack)
@@ -1713,14 +1802,14 @@ static void D64_PainShootSkull(AActor *self, PClassActor *spawntype, unsigned an
 
 	const DAngle an = DAngle::fromBam(angle);
 	const double prestep = floor((self->GetDefault()->radius + GetDefaultByType(spawntype)->radius) * 3 / 2) + 4;
-	const DVector2 offs = an.ToVector(prestep);
+	const DVector2 offs = D64_Vector(self->Level, an, prestep);
 	AActor *soul = Spawn(self->Level, spawntype, DVector3(self->X() + offs.X, self->Y() + offs.Y, self->Z() + 16), ALLOW_REPLACE);
 	if (soul == nullptr)
 	{
 		return;
 	}
 
-	bool blocked = !P_TryMove(soul, soul->Pos().XY(), false);
+	bool blocked = !(D64_MovesExactly(soul) ? D64_MoveTo(soul, soul->Pos().XY()) : P_TryMove(soul, soul->Pos().XY(), false));
 	if (!blocked)
 	{
 		FPathTraverse trav(self->Level, self->X(), self->Y(), soul->X(), soul->Y(), PT_ADDLINES);
@@ -1902,7 +1991,7 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64RectGroundFire)
 		}
 		mo->target = self;
 		mo->Angles.Yaw = DAngle::fromBam(self->Angles.Yaw.BAMs() + turn);
-		mo->Vel = DVector3(mo->Angles.Yaw.ToVector(mo->Speed), 0);
+		mo->Vel = DVector3(D64_Vector(self->Level, mo->Angles.Yaw, mo->Speed), 0);
 	}
 	if (mo != nullptr && mo->SeeSound.isvalid())
 	{
@@ -1952,7 +2041,7 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64RectMissile)
 	for (const Arm &arm : arms)
 	{
 		const DAngle an = DAngle::fromBam(self->Angles.Yaw.BAMs() + arm.side);
-		const DVector2 offs = an.ToVector(arm.offset);
+		const DVector2 offs = D64_Vector(self->Level, an, arm.offset);
 		mo = Spawn(self->Level, missiletype, DVector3(self->X() + offs.X, self->Y() + offs.Y, self->Z() + arm.height), ALLOW_REPLACE);
 		if (mo == nullptr)
 		{
@@ -1962,7 +2051,7 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64RectMissile)
 		mo->tracer = self->target;
 		mo->threshold = arm.delay;
 		mo->Angles.Yaw = an;
-		mo->Vel = DVector3(an.ToVector(mo->Speed), 0);
+		mo->Vel = DVector3(D64_Vector(self->Level, an, mo->Speed), 0);
 	}
 	return 0;
 }
@@ -2012,7 +2101,7 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64Tracer)
 		return 0;
 	}
 
-	const unsigned exact = self->AngleTo(dest).BAMs();
+	const unsigned exact = D64_AngleTo(self, dest).BAMs();
 	unsigned angle = self->Angles.Yaw.BAMs();
 	if (exact != angle)
 	{
@@ -2029,14 +2118,13 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64Tracer)
 		self->Angles.Yaw = DAngle::fromBam(angle);
 	}
 	const double speed = self->Speed;
-	const DVector2 v = self->Angles.Yaw.ToVector(speed);
+	const DVector2 v = D64_Vector(self->Level, self->Angles.Yaw, speed);
 	self->Vel.X = v.X;
 	self->Vel.Y = v.Y;
 
 	if (speed > 0)
 	{
-		const double tics = std::max(1., floor(D64_ApproxDistance(self, dest) / speed));
-		const double slope = (dest->Z() + dest->Height * 3 / 4 - self->Z()) / tics;
+		const double slope = D64_ClimbSpeed(self->Level, dest->Z() + dest->Height * 3 / 4 - self->Z(), D64_ApproxDistance(self, dest), speed);
 		self->Vel.Z += self->Vel.Z <= slope ? 0.25 : -0.125;
 	}
 	return 0;

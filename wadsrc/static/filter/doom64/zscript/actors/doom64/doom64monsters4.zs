@@ -309,18 +309,17 @@ class Doom64MotherFire : Doom64Missile
 	Spawn:
 		FIRE ABCD 3 Bright A_D64MoveGroundFire("Doom64BigFire");
 		Loop;
-	Death:
-		// It vanishes. A player it hit is thrown up: 1500 / mass more vertical
-		// speed, 15 for the player (Kex engine 140162d00; DOOM64-RE: set to it).
-		// tracer is the thing hit (D64_RunLateCalls, d64_mobj.cpp).
-		TNT1 A 0
+	}
+
+	// It vanishes where it hits (no Death state, as in the Kex engine). A player it
+	// hit is thrown up: 1500 / mass more vertical speed, 15 for the player (Kex
+	// engine 140162d00; DOOM64-RE: set to it).
+	override void D64MissileHit(Actor victim, int damage)
+	{
+		if (victim != null && victim.player != null && victim.Mass > 0)
 		{
-			if (tracer != null && tracer.player != null && tracer.Mass > 0)
-			{
-				tracer.Vel.Z += 1500 / tracer.Mass;
-			}
+			victim.Vel.Z += 1500 / victim.Mass;
 		}
-		Stop;
 	}
 }
 

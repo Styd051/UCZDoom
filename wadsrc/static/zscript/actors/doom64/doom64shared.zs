@@ -398,6 +398,19 @@ extend class Actor
 	// (Kex engine 140160b30; src/playsim/doom64/d64_colors.cpp).
 	native void D64SetInfraredFactor(int factor);
 
+	// What a D64LATECALL missile does besides its damage where it hits a thing (victim) or a wall
+	// (Kex engine 140162d00), before it explodes. Not called on a floor or a ceiling.
+	virtual void D64MissileHit(Actor victim, int damage)
+	{
+	}
+
+	// The puff of a DOOM 64 shot (Kex engine 140163800), made by this thing, and the three drops
+	// of blood of this thing (1401638b0), small under 9 damage.
+	native void D64SpawnPuff(class<Actor> type, Vector3 spot);
+	native void D64SpawnBlood(Vector3 spot, int damage);
+
+	private native bool D64DamageThrust(Actor inflictor, Actor origin, int damage, int kickback, double ang, bool isgiven);
+
 	// Damage thrust of the Kex engine (P_DamageMobj 14015ec10), which is that of
 	// DOOM64-RE and Doom64EX, for the things with D64PHYSICS (ApplyKickback,
 	// interaction.zs). Written for UZDoom: no code is copied.
@@ -412,9 +425,17 @@ extend class Actor
 	//   same spot, as in the Kex engine; UZDoom chooses at random).
 	// kickback is UZDoom's (the weapon's, 100 by default; 0 for the chainsaw, which
 	// pushes nothing in the Kex engine either): the Kex thrust is for 100.
-	void D64ApplyKickback(Actor inflictor, Actor origin, int damage, int kickback, double ang)
+	// D64DamageThrust does it in the whole numbers of the Kex engine, with its
+	// angles and its sines, for the things which move as in this engine (setting
+	// d64_kexmoves); the rest of the function is for the others. isgiven: ang is
+	// not the angle from the origin.
+	void D64ApplyKickback(Actor inflictor, Actor origin, int damage, int kickback, double ang, bool isgiven = false)
 	{
 		if (Mass <= 0 || damage <= 0)
+		{
+			return;
+		}
+		if (D64DamageThrust(inflictor, origin, damage, kickback, ang, isgiven))
 		{
 			return;
 		}

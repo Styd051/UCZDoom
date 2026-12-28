@@ -4574,7 +4574,7 @@ Le même relevé, tic par tic, est pris dans trois jeux : hasard, joueur, arme, 
 - chose : place 0x00, drapeaux 0x18, joueur 0x20, cible 0x58, angle 0x68, sol et plafond 0x78, rayon et hauteur 0x80, vitesse 0x88, type 0x94, tics 0xa0, état 0xa8, santé 0xb0, direction 0xb4, pas 0xb8, réaction 0xbc, seuil 0xc0,
   opacité 0xc4, tid 0xe0.
 
-**UCZDoom** : `d64_demotrace <fichier>` écrit ce relevé pendant une démo (`d64_trace.cpp`) ; `d64_demofast 1` joue la démo sans image, en une ou deux secondes.
+**UCZDoom** : `d64_demotrace <fichier>` écrit ce relevé pendant une démo (`d64_trace.cpp` ; depuis la D.4, avec le rayon, la hauteur et le numéro de chaque chose) ; `d64_demofast 1` joue la démo sans image, en une ou deux secondes.
 
 **Démarrage** : la console lit les deux premiers mots avant que le monde ne bouge, d'où le mot que Kex saute. Le hasard repart de 0 **après** le chargement de la carte (`P_Start` ; Kex `14017eb30`), et reste à 0 tant que rien ne se passe.
 
@@ -4636,6 +4636,53 @@ de sa vitesse est projeté sur la direction du mur : elle vient de l'angle du se
   plus tôt que dans Kex. Une porte lancée pendant le tic part au suivant, comme dans Kex.
 - Les NODES, le BLOCKMAP et les angles des segs du WAD sont gardés au chargement ; une carte dont ils sont faux garde les mouvements d'UZDoom, avec un message.
 - Gardés d'UZDoom : vol, nage, `noclip2`, saut et accroupissement si on les active, classes de joueur sans `D64PHYSICS`, `CanCollideWith` et événements des mods.
+
+### Les monstres et les missiles, nombre par nombre (étape D.4, 28/12/2026)
+**Prouvé avant le code** : la règle ci-dessous, réécrite à part et rejouée sur les relevés de Kex des quatre démos, donne la place exacte de 11 458 mouvements de missiles, 4 668 pas de monstres, 188 624 mouvements de sang, de fumée et de débris, et 417 de cadavres :
+tous justes. L'élan de départ des missiles et l'angle des monstres vers leur cible aussi. Au départ des quatre démos, toutes nos choses ont la place, la hauteur et l'état de celles de Kex.
+
+**Angle vers un point** (`1401887e0`) : table de Doom, 2 049 angles de 0 à 45° (`1403ee600`), prise à `petit côté × 8 / (grand côté >> 8)`. Elle vient d'une formule en simple précision, qui la redonne exactement. Distance approchée : grand côté + moitié du petit.
+
+**Deux tests de place** :
+- celui du joueur (`140164c90`, étape D.3) sert aussi aux **pas des monstres**, au missile que le joueur vient de lancer et à l'âme que crache un Pain Elemental. Pour eux : une ligne « bloque les monstres » arrête, sauf un missile ; un missile passe au-dessus et
+  au-dessous des choses et traverse son tireur ; une ligne `0x800` ou dont un secteur est fermé est retenue : c'est elle que le monstre peut utiliser. Seules ces lignes-là : pas un mur ;
+- un autre (`140153430`, le `PB_` de RE) pour **ce qui va par son élan** : missiles, âmes en charge, cadavres, sang. Case par case : les lignes, puis les choses solides seulement, en carré (`|dx|` et `|dy|` < somme des rayons), sans l'octogone. Côté d'une ligne par deux
+  coins et une comparaison un peu différente. Aucune ligne n'est lancée. La dernière ligne qui a baissé le plafond, ou celle qui arrête, est retenue.
+
+**Élan** (`1401538f0`) : chaque vitesse perd ses 3 derniers bits, puis se coupe en deux jusqu'à 16 unités au plus ; les morceaux sont égaux et refaits de la place atteinte. Marche de 24 au plus ; pas de trou de plus de 24, sauf `DROPOFF` et `FLOAT`. Arrêté : une âme cogne
+à la fin du tic ; un missile touche ; le reste perd sa vitesse. Friction du joueur, au sol seulement ; un cadavre glisse tant que son sol n'est pas celui de son secteur.
+
+**Un missile disparaît sans exploser** si rien n'est touché et si la ligne retenue est à une face avec un milieu `BLANK`, ou si le plafond du secteur derrière elle est le ciel et plus bas que le missile (en démo, sans regarder la hauteur, comme sur la console). Sous un
+plafond de ciel aussi (`140153bb0`).
+
+**Hauteur** (`140153bb0`) : z + vitesse ; un monstre volant monte ou descend de 4 vers sa cible s'il en est plus près que 3 fois l'écart, avec sa propre demi-hauteur ; au sol : vitesse au moins 0, un missile explose (pas le feu de la Mother Demon) ; sinon gravité : − 2, puis − 0,75
+par tic ; au plafond : redescendu, un missile explose.
+
+**Pas d'un monstre** (`14015a550`) : 65 536 ou 47 000 / 65 536 par unité de vitesse, en diagonale. Un monstre volant qui ne passe pas monte ou descend de 4 et le pas compte comme fait.
+
+**Départ d'un missile** (`1401639d0`) : angle vers la cible, vitesse × sinus de la table ; vitesse verticale = écart de hauteur ÷ (distance ÷ vitesse), en divisions entières. **Impact** (`140162d00`) : dégâts, puis ce que fait la chose. La fléchette laisse le sang de sa
+victime, ou une fumée et le son 84 ; le feu de la Mother Demon lance le joueur vers le haut. Ces deux-là n'ont pas d'état de mort : ils disparaissent sans tirer de nombre.
+
+**Poussée des dégâts** (`14015ec10`) : `dégâts × 0x190000 / masse`, `× 4` en chute en avant, puis `(poussée >> 16) × sinus` : des unités entières.
+
+**Secteur qui bouge** (`1401557f0`, `1401555f0`) : tout ce qui est dans ses cases, élargies de 32 unités, est revu : colonnes, puis lignes, puis la dernière chose arrivée d'abord. Le sang et les missiles ne sont dans aucune case : leur sol ne suit pas.
+
+**Ordre des choses** : la liste de Kex va de la plus ancienne à la plus récente ; les fléchettes partent donc dans l'ordre de la carte.
+
+**Six sources** :
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Nombres | entiers | entiers | entiers | entiers de GZDoom | à virgule | à virgule |
+| Missiles, cadavres | leur propre test, en carré | idem | le même test que le joueur | GZDoom | UZDoom | UZDoom |
+| Élan | morceaux égaux, 16 au plus | idem | morceaux par moitiés | GZDoom | UZDoom | UZDoom |
+| Pas en diagonale | 47 000 / 65 536 | idem | idem | 46 341 / 65 536 | UZDoom | UZDoom |
+| Chose rangée | case de son centre | idem | idem | toutes les cases touchées | idem DZDoom | idem DZDoom |
+| Missile et ciel | disparaît ; règle d'origine en démo | disparaît contre un mur | disparaît | GZDoom | UZDoom | UZDoom |
+| Impact d'une fléchette | sang, ou fumée et son 84 | idem | idem | idem, dans ses états de mort | fumée et son | — (cartes de Doom II) |
+
+**Dans UCZDoom** : `d64_fixed.cpp` (nombres entiers, sinus, angles), `d64_move.cpp` (mouvements), `d64_enemy.cpp` (attaques). Toutes les choses avec `D64PHYSICS` ; un missile de mod qui rebondit, traverse ou suit le sol garde les mouvements d'UZDoom, comme les choses sans
+ce drapeau. `D64MissileHit`, fonction virtuelle de `Actor`, dit ce qu'un missile fait de plus à l'impact. `d64_kexmoves 0` rend les mouvements d'UZDoom.
 
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 

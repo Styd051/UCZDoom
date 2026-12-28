@@ -242,23 +242,18 @@ static bool D64_Teleport(FLevelLocals *Level, line_t *line, AActor *thing, int t
 	const bool exact = D64_MovesExactly(thing);
 	if (line != nullptr && (exact ? D64_CrossedSide(thing, line) : P_PointOnLineSide(thing->Pos().XY(), line)) == 0) return false;	// still in front
 
-	AActor *dest;
-	auto it = Level->GetActorIterator(tag);
-	while ((dest = it.Next()) != nullptr)
-	{
-		if (dest->IsKindOf(NAME_TeleportDest)) break;
-	}
+	AActor *dest = D64_FindTeleportDest(Level, tag);
 	if (dest == nullptr) return false;
 
 	const DVector3 oldpos = thing->Pos();
 	const double halfheight = thing->GetDefault()->Height / 2;
 	const DVector2 destpos = dest->Pos().XY();
 	const sector_t *destsec = Level->PointInSector(destpos);
-	if (exact ? !D64_TeleportPlayer(thing, destpos) : !P_TeleportMove(thing, DVector3(destpos, destsec->floorplane.ZatPoint(destpos)), thing->player != nullptr)) return false;
+	if (exact ? !D64_TeleportTo(thing, destpos) : !P_TeleportMove(thing, DVector3(destpos, destsec->floorplane.ZatPoint(destpos)), thing->player != nullptr)) return false;
 	thing->SetZ(thing->floorz);
 
 	Spawn(Level, "TeleportFog", DVector3(oldpos.XY(), oldpos.Z + halfheight), ALLOW_REPLACE);
-	Spawn(Level, "TeleportFog", DVector3(destpos + dest->Angles.Yaw.ToVector(20), thing->Z() + halfheight), ALLOW_REPLACE);
+	Spawn(Level, "TeleportFog", DVector3(destpos + D64_Vector(Level, dest->Angles.Yaw, 20), thing->Z() + halfheight), ALLOW_REPLACE);
 
 	thing->Angles.Yaw = dest->Angles.Yaw;
 	thing->Vel.Zero();
