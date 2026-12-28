@@ -40,6 +40,7 @@
 #include "d64_colors.h"
 #include "d64_sky.h"
 #include "d64_scroll.h"
+#include "d64_demo.h"
 #include "animations.h"
 
 extern gamestate_t wipegamestate;
@@ -226,6 +227,8 @@ void P_Ticker (void)
 		}
 		return;
 	}
+
+	if (!D64_ReadDemo()) return;	// [UCZDoom] a DOOM 64 demo is over
 
 	DPSprite::NewTick();
 

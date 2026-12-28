@@ -145,6 +145,7 @@ struct Doom64Title
 {
 	native static ui void KeyInCredits(int key);	// InputEvent.Key_*
 	native static ui void EndCredits();
+	native static clearscope bool InDemo();	// the player is moved by a demo (d64_demo.cpp)
 }
 
 // [UCZDoom] The menu "Password" of DOOM 64 (d64_password.cpp).

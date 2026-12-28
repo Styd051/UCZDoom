@@ -44,8 +44,12 @@ bool D64_IsTitleMap();
 // True on the title screen of the Kex engine too.
 bool D64_IsTitleShown();
 
-// Once it is left: gives its skill back to the player.
+// Once it is left, or a demo: gives its skill back to the player.
 void D64_LeaveTitleMap();
+
+// The skill of a map that is not a game of the player, and theirs again.
+void D64_BorrowSkill(int skill);
+void D64_ReturnSkill();
 
 // True if the key is for the title.
 bool D64_TitleKey(const event_t *ev);

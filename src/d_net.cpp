@@ -45,6 +45,7 @@
 #include "m_cheat.h"
 #include "menu.h"
 #include "d64_view.h"
+#include "d64_demo.h"
 #include "p_conversation.h"
 #include "p_enemy.h"
 #include "p_lnspec.h"
@@ -2907,7 +2908,7 @@ void Net_DoCommand(int cmd, TArrayView<uint8_t>& stream, int player)
 		// Do not autosave in multiplayer games or when dead.
 		// For demo playback, DEM_DOAUTOSAVE already exists in the demo if the
 		// autosave happened. And if it doesn't, we must not generate it.
-		if (!netgame && !demoplayback && disableautosave < 2 && autosavecount
+		if (!netgame && !demoplayback && !D64_IsDemo() && disableautosave < 2 && autosavecount	// [UCZDoom]
 			&& players[player].playerstate == PST_LIVE && !deathmatch)
 		{
 			Net_WriteInt8(DEM_DOAUTOSAVE);

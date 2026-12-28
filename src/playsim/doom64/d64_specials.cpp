@@ -43,6 +43,7 @@
 #include "d64_sky.h"
 #include "d64_defs.h"
 #include "d64_copies.h"
+#include "d64_demo.h"
 #include "d64_doors.h"
 #include "d64_lights.h"
 #include "d64_macros.h"
@@ -375,7 +376,7 @@ CVAR(Bool, d64_unlockfeatures, false, CVAR_ARCHIVE)
 
 static bool D64_UnlockFeatures()
 {
-	if (!demoplayback) d64_unlockfeatures = true;
+	if (!demoplayback && !D64_IsDemo()) d64_unlockfeatures = true;
 	return true;
 }
 

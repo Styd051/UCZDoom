@@ -87,6 +87,7 @@
 #include "d64_menus.h"
 #include "d64_password.h"
 #include "d64_title.h"
+#include "d64_demo.h"
 #include "d64_wipe.h"
 #include "d64_random.h"
 #include "d64_statscreen.h"
@@ -335,6 +336,11 @@ static const int d64angleturn[2][10] =
 	{ 200, 200, 332, 332, 400, 464, 532, 600, 600, 664 },
 	{ 532, 532, 600, 664, 664, 800, 800, 864, 864, 932 },
 };
+
+int G_D64TurnStep(bool run, int held)
+{
+	return d64angleturn[run][clamp(held, 0, 9)];
+}
 
 FString         shotfile; // [RH] Name of screenshot file to generate (usually NULL)
 
@@ -1376,6 +1382,9 @@ void G_Ticker ()
 		case ga_d64credits:	// [UCZDoom]
 			D64_ShowCredits();
 			break;
+		case ga_d64demo:	// [UCZDoom]
+			D64_ShowDemo();
+			break;
 		case ga_intro:
 			gamestate = GS_INTRO;
 			gameaction = ga_nothing;
@@ -1857,6 +1866,13 @@ void FLevelLocals::QueueBody (AActor *body)
 //
 void FLevelLocals::DoReborn (int playernum, bool force)
 {
+	if (D64_IsDemo())	// [UCZDoom] a demo has only one life
+	{
+		players[playernum].playerstate = PST_DEAD;
+		D64_EndDemo();
+		return;
+	}
+
 	if (!multiplayer && !(flags2 & LEVEL2_ALLOWRESPAWN) && !sv_singleplayerrespawn &&
 		!G_SkillProperty(SKILLP_PlayerRespawn))
 	{

@@ -46,6 +46,8 @@
 **   third to the first, at x 280 then 40 further to the left each, y 255.
 ** Neither the time, the monsters nor the secrets.
 **
+** During a demo (Kex 140141120): only "Demo", in red, at y 10; no message either.
+**
 */
 
 class Doom64StatusBar : BaseStatusBar
@@ -119,6 +121,12 @@ class Doom64StatusBar : BaseStatusBar
 		// This display takes no room from the view, so there is no background to draw next to it
 		// (DOOM64.WAD does not have the images of the border of Doom).
 		Super.Draw(state == HUD_StatusBar ? HUD_Fullscreen : state, TicFrac);
+		if (Doom64Title.InDemo())
+		{
+			BeginStatusBar();
+			DrawString(mBigFont, StringTable.Localize("$g_demo_mode"), (159, 10), DI_TEXT_ALIGN_CENTER | DI_NOSHADOW, Font.FindFontColor("Doom64Red"));
+			return;
+		}
 		if ((state == HUD_StatusBar || state == HUD_Fullscreen) && CPlayer != null && CPlayer.mo != null)
 		{
 			if (!automapactive || viewactive)
@@ -223,6 +231,7 @@ class Doom64StatusBar : BaseStatusBar
 	override bool ProcessNotify(EPrintLevel printlevel, String outline)
 	{
 		if (gamestate != GS_LEVEL) return false;
+		if (Doom64Title.InDemo()) return true;
 
 		outline.StripRight();
 		outline = BreakMessage(outline);

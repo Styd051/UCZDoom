@@ -27,7 +27,8 @@
 **   the fade. A key leaves them as it leaves the map; at their end, the map comes.
 **
 ** The Kex engine shows its demos, those of the N64, between the map and the title, and only
-** them the next times. They are not read yet: the map comes again instead, as on the N64.
+** them the next times. They do not stay right yet (d64_demo.cpp): the map comes again
+** instead, as on the N64.
 **
 ** A mod with its own TITLEMAP or its own title page keeps what UZDoom does.
 **
@@ -39,6 +40,7 @@
 #include "c_console.h"
 #include "c_cvars.h"
 #include "c_dispatch.h"
+#include "d64_demo.h"
 #include "d64_menus.h"
 #include "d64_story.h"
 #include "d64_wipe.h"
@@ -141,6 +143,18 @@ static void SetSkill(int skill)
 	gameskill->ForceSet(value, CVAR_Int);
 }
 
+void D64_BorrowSkill(int skill)
+{
+	UnlatchCVars();
+	PlayerSkill = gameskill;
+	SetSkill(skill);
+}
+
+void D64_ReturnSkill()
+{
+	SetSkill(PlayerSkill);
+}
+
 bool D64_AskTitleMap()
 {
 	if (FindTitleMap() == nullptr) return false;
@@ -166,9 +180,7 @@ void D64_ShowTitleMap()
 	paused = 0;
 
 	D64_LeaveTitleMap();
-	UnlatchCVars();
-	PlayerSkill = gameskill;
-	SetSkill(TITLE_SKILL);
+	D64_BorrowSkill(TITLE_SKILL);
 	TitleMap = true;
 	G_InitNew(map.GetChars(), true);
 }
@@ -185,9 +197,10 @@ bool D64_IsTitleShown()
 
 void D64_LeaveTitleMap()
 {
+	D64_LeaveDemo();
 	if (!TitleMap) return;
 	TitleMap = false;
-	SetSkill(PlayerSkill);
+	D64_ReturnSkill();
 }
 
 //==========================================================================
@@ -222,7 +235,7 @@ bool D64_TitleKey(const event_t *ev)
 {
 	if (ConsoleState == c_down || ConsoleState == c_falling) return false;
 
-	if (D64_IsTitleMap() && CurrentMenu == nullptr)
+	if ((D64_IsTitleMap() || D64_IsDemo()) && CurrentMenu == nullptr)
 	{
 		const bool click = ev->type == EV_GUI_Event && ev->subtype == EV_GUI_LButtonDown;
 		if (ev->type != EV_KeyDown && !click) return false;
@@ -232,7 +245,8 @@ bool D64_TitleKey(const event_t *ev)
 			if (command != nullptr && (!stricmp(command, "toggleconsole") || !stricmp(command, "screenshot"))) return false;
 			if (IsIgnored(ev->data1)) return true;
 		}
-		if (gameaction == ga_nothing) gameaction = ga_titleloop;
+		if (D64_IsDemo()) D64_EndDemo(true);
+		else if (gameaction == ga_nothing) gameaction = ga_titleloop;
 		return true;
 	}
 

@@ -6132,3 +6132,53 @@ l'appui), et demande de vérifier comment les six moteurs et mods les programmen
 **Test de l'utilisateur** (27/12/2026), à l'oreille, les deux drapeaux comparés à Kex : « tout me semble correct », aucun écart remarqué pour l'instant.
 
 **Accord de l'utilisateur** (27/12/2026) : commit et envoi demandés. **7.4 terminée, phase 7 terminée.** Prochaine étape : phase 8 (lumières dynamiques, brightmaps, multijoueur, finitions).
+
+## Les quatre démos du jeu d'origine (avant la phase 8)
+
+### Demande, analyse et découpage (28/12/2026)
+
+**Demande de l'utilisateur** : commencer par les quatre démos du jeu avant la phase 8, en sachant que les synchroniser sera le plus difficile ; analyser l'article de Kaiser et la façon dont Kex les fait marcher ; dire si un émulateur
+Nintendo 64 aiderait, et lequel.
+
+**Ce que l'analyse montre** (notes Kex, « Démos d'origine ») :
+- Kex n'a pas d'astuce : il rejoue les touches dans le même code que les parties, qui calcule comme la console au bit près.
+- Trois règles d'origine reviennent pendant une démo : le bruit du stick pour la vitesse de rotation, `p_fixlineskips` coupé, le missile contre un mur sous le ciel. Le premier mot est sauté.
+- Les quatre démos n'utilisent que la croix et les boutons.
+- Un écart d'ordre chez nous : le joueur passe avant le monde ; dans Kex et sur la console, après.
+- De l'article de Kaiser, six corrections sur sept sont déjà faites dans UCZDoom ; reste la collision d'origine.
+
+**Émulateur** : BizHawk 2.11.1, installé par l'utilisateur avec les deux éditions américaines de la cartouche. Comparées en mémoire : mêmes démos, mêmes cartes et mêmes règles que Kex ; les adresses de RE sont celles de la première
+édition. La console servira de témoin de travail, Kex reste la référence. Rien des ROM n'entre dans le dépôt.
+
+**Choix de l'utilisateur** : les calculs exacts de Kex vaudront dans tout DOOM 64, démos et parties, avec un réglage pour garder ceux d'UZDoom.
+
+**Découpage** : D.1 lecteur ; D.2 témoins (relevés de la console, de Kex et de UCZDoom, tic par tic) ; D.3 joueur ; D.4 monstres et missiles ; D.5 vue et tirs ; D.6 le reste ; D.7 boucle du titre, seulement avec des démos justes
+jusqu'au dernier tic.
+
+### Étape D.1 — Le lecteur de démos (28/12/2026)
+
+**Fait** :
+- `d64_playdemo 1` à `4` joue une démo de `DOOM64.WAD` ; `d64_playdemo <lump> <carte>` en joue une autre, par exemple celle d'un mod. Les touches de la console sont converties comme dans Kex et données au joueur à la place du clavier.
+- À l'écran comme Kex : « Demo » rouge en haut, ni santé, ni munitions, ni messages, champ de vision de départ.
+- Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. La difficulté du joueur lui est rendue.
+- Pendant une démo : pas de sauvegarde, pas de statistiques, rien de débloqué.
+- `d64_debugdemo 1` écrit dans le journal ce que chaque tic donne au joueur, et où il est.
+
+**Corrigé pendant les tests** : un lump qui n'est pas une démo était accepté ; la console restait ouverte par-dessus la démo. Sans la fonte (`d64_wipe 0`), une démo finie par START restait figée sur sa dernière image.
+
+**Tests** :
+- Les commandes des quatre démos comparées à un second décodage, écrit à part d'après le code de Kex : 2 003, 613, 2 088 et 1 404 tics, aucun écart.
+- Démos désynchronisées, comme prévu : dans la 2 et la 4, le joueur meurt (tics 613 et 1 404) ; la 1 et la 3 vont au bout de leurs touches, mais plus au bon endroit.
+- Une démo relancée quatre fois donne la même image au même tic.
+- Lancée depuis une carte, le titre, une autre démo ou la console plein écran ; quittée par la sortie de la carte, la mort, `map`, `load`, `endgame` ; sauvegarde refusée ; difficulté rendue à chaque fois.
+- Fin par START et par la fin des mots, avec et sans la fonte : retour au titre.
+- Vraies touches : Ctrl ne fait rien, la flèche gauche et Échap ramènent au titre. Commande tapée dans la console : la console se ferme et la démo se voit.
+- Refusées : numéro ou lump inconnu, carte absente, lump qui n'est pas une démo, Doom II.
+- Compilation sans avertissement, `modcheck` OK, sélecteur OK.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; MAP01, MAP02, MAP05 et MAP12 (900 tics), SVE, Unseen Evil et CE identiques au pixel à la 7.4 ; Doom, Doom II, Heretic, Hexen et Strife : bruit habituel. Aucun nom
+pris par un mod, aucune nouvelle trace de plantage.
+
+**Test de l'utilisateur** (28/12/2026) : « Test OK ».
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.1 terminée.** Prochaine étape : D.2 (les témoins).

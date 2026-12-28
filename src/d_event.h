@@ -101,6 +101,7 @@ enum gameaction_t : int
 	ga_d64cast,	// [UCZDoom] d64_story.cpp
 	ga_d64titlemap,	// [UCZDoom] d64_title.cpp
 	ga_d64credits,
+	ga_d64demo,	// [UCZDoom] d64_demo.cpp
 };
 
 extern	gameaction_t	gameaction;

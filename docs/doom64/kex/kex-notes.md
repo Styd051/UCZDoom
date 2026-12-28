@@ -611,7 +611,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
     133 … 233 en courant) ;
   - le palier avance tant que la touche est enfoncée deux tics de suite (au plus le dixième) ;
   - angle = valeur << 17, doublé par `1401806e0`.
-  - Pendant la lecture d'une démo, la table de course ne sert que si l'on n'avance ni ne recule.
+  - Pendant la lecture d'une démo, la table de course ne sert que si l'on n'avance ni ne recule, et si le stick n'est pas exactement à 0 en hauteur (voir « Démos d'origine »).
 - **Réflexion** (`1401806e0`) : mouvement et états (`14017ff70`), puis commandes, puis secteur
   spécial. Ensuite, si le joueur n'est pas mort et n'est pas immobilisé (`reactiontime`) :
   - angle + rotation × 2 ;
@@ -4500,29 +4500,63 @@ Sur la N64 et dans Doom64EX, « Heavy » est donc deux fois plus fort ; dans Kex
 
 **Limite** : l'effet de FMOD, propriétaire, n'est pas repris : le nôtre est celui d'OpenAL Soft, réglé pour donner le même niveau, la même largeur et les mêmes durées. Le grain de l'écho n'est pas exactement le même.
 
-## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, vérifiées avant l'étape 3.11)
+## Démos d'origine (`DEMO1LMP` à `DEMO4LMP`, relues le 28/12/2026)
 
-- **Format N64** [données] : 16 000 octets (4 000 mots de 32 bits). 13 mots de configuration des
-  boutons de la manette, 1 mot de sensibilité du stick, puis un mot par tic : l'état brut de la
-  manette N64 (boutons et stick analogique). Durées utiles : DEMO1 ≈ 67 s, DEMO2 ≈ 42 s,
-  DEMO3 ≈ 70 s, DEMO4 ≈ 105 s.
-- **Cartes** : DEMO1 → MAP03, DEMO2 → MAP09, DEMO3 → MAP17, DEMO4 → MAP32, difficulté moyenne.
-  Aucune position ni état du jeu : tout est recalculé à partir des touches.
-- **Kex** :
-  - boucle de titre `140141490` : les démos 1, 2 et 3, la 4ᵉ sous condition ;
-  - `140140e00` : le lump, ou un fichier `<nom>.lmp`, la configuration des boutons copiée, les
-    deux index de hasard (`P_Random` `140668124`, `M_Random` `140668134`) remis à 0, difficulté 2 ;
-  - `140141290`, à chaque tic : un mot lu, les boutons traduits selon la configuration de la démo ;
-    START arrête la démo ;
-  - `1401801e0` : le stick, quand aucun bouton n'avance ni ne recule.
-- **DOOM64-RE** : même format et même boucle (`d_main.c`, `d_screens.c`, `g_game.c`), cadence
-  forcée à 30 Hz pendant la lecture (`i_main.c`). **Doom64EX** : son propre format `DM64` (démos
-  refaites) ; il refuserait celles de Kex. **DZDoom** : trois démos réenregistrées au format de
-  GZDoom. **DOOM 64 CE, Unseen Evil** : aucune. **UZDoom** : seulement ses propres démos
-  (`FORM` / `ZDEM`).
-- Une démo ne reste synchronisée que si toute la simulation est identique à Kex au bit près
-  (virgule fixe, hasard `rndtable`, BLOCKMAP d'origine, pas de mouvement, armes, specials, macros).
-  UCZDoom en est loin : étape optionnelle de fin de projet (journal, 08/12/2026).
+**Kex n'a pas d'astuce** : il rejoue les touches dans le même code que les parties, et ce code calcule comme la N64, au bit près. Rien ne recale le joueur en route.
+
+**Format** [données] : 16 000 octets, soit 4 000 mots de 32 bits, octet fort d'abord. 13 mots de configuration des boutons, 1 mot de sensibilité du stick (0), puis un mot par tic : boutons dans la moitié haute, stick dans
+la moitié basse (gauche-droite, puis haut-bas). Ordre de la configuration : droite, gauche, avancer, reculer, tirer, utiliser, carte, courir, pas de côté, pas à gauche, pas à droite, arme précédente, arme suivante.
+
+| Démo | Carte | Mots joués par Kex | Fin |
+|---|---|---|---|
+| 1 | MAP03 | 2 003, 66,8 s | START |
+| 2 | MAP09 | 1 264, 42,1 s | START |
+| 3 | MAP17 | 2 088, 69,6 s | START |
+| 4 | MAP32 | 3 985 | pas de START |
+
+Les quatre n'utilisent que la croix et les boutons. Le stick ne donne que −1, 0 ou 1.
+
+**Kex** :
+- `140141490` choisit : démos 1, 2 et 3, la 4ᵉ avec `g_unlockhecticdemo`, puis le titre.
+- `140140e00` commence : le lump, ou un fichier `<nom>.lmp` ; configuration copiée ; hasard à 0 (`P_Random` `140668124`, `M_Random` `140668134`) ; difficulté 2, « I Own Doom! » ; carte chargée ; drapeau de démo `140730c70`.
+  **Le premier mot des tics est sauté** : il lit l'octet 0x34, la sensibilité, puis repart à 0x3c.
+- `140141290`, à chaque tic : un mot lu, boutons traduits (table `14053fee0`, dans l'ordre ci-dessus), START termine ; puis le tic normal `14017f4c0`. Après le dernier mot, la partie continue sans touches.
+- `140141120` dessine la partie, puis « Demo » (`$g_demo_mode`) centré en y 10, rouge (192, 0, 0). Ni santé, ni munitions, ni messages (`14017f280`).
+- Champ de vision de départ, 74 (`140189330`). Pas de vibration ni de succès.
+
+**Ce que le drapeau de démo change dans la simulation**, rien d'autre :
+- **Le bruit du stick** (`1401801e0`) : la N64 prend par erreur la hauteur du stick comme vitesse de rotation. Le joueur ne tourne à la vitesse de course que si « courir » est tenu, s'il n'avance ni ne recule, **et** si cette hauteur n'est pas
+  exactement 0. RE fait pareil (`p_user.c`, `sensitivity`). La note de l'étape 3.3 oubliait la dernière condition.
+- **`p_fixlineskips`** (1 au départ) est coupé : ni lignes ni téléports cherchés un demi-pas plus loin quand le joueur dépasse 16 unités par tic (`140164fe0`, `14017e880`).
+- **Missile contre un mur sous le ciel** (`1401538f0`) : disparaît toujours si le plafond derrière est un ciel ; en partie, seulement s'il est plus bas que le missile.
+
+**Ordre d'un tic** (`14017f4c0`), le même que dans RE (`P_Ticker`) :
+1. portes, sols, lumières (une seule liste, dans l'ordre de création) ; rien au tout premier tic ;
+2. vue des monstres dont l'état finit ;
+3. mouvement puis état de chaque chose, dans l'ordre de création, **sauf le joueur** ;
+4. leurs actions ;
+5. défilements, macros, messages ;
+6. **le joueur** (`1401806e0`) : son mouvement, sa commande, sa poussée, ses yeux, son arme.
+
+**Nombres** : entiers 16.16 ; sinus lus dans `sinetable.lmp` de `Doom64.kpf` (10 240 valeurs, 43 à une unité près d'un calcul direct) ; angles par la table `tantoangle` de Doom (`1403ee600`, identique à celle de RE), division
+`(8 × y) / (x >> 8)` ; BLOCKMAP, REJECT et NODES du WAD.
+
+### Les ROM de l'utilisateur (28/12/2026)
+Lues en mémoire seulement ; rien n'en est gardé. « Doom 64 (USA) » et « Doom 64 (USA) (Rev 1) », comparées instruction par instruction (adresses à part) :
+- mêmes démos, mêmes cartes, mêmes règles de jeu. « Rev 1 » change la gestion de la carte mémoire et de la manette (`I_SystemTicker`, `I_Init`), ajoute l'écran `PLLEGAL`, déplace une fonction du son, et ajoute un test à
+  `P_RefreshBrightness`. Cinq mots de ce dernier sont le seul écart dans les fichiers `p_*.c` ;
+- la table du hasard est en `8005A190` dans la première édition, comme dans RE, et en `8005A240` dans « Rev 1 » : **les adresses de RE sont celles de la première édition** ;
+- les quatre démos sont identiques, octet pour octet, à celles de `DOOM64.WAD` de Kex ;
+- cartes : 32 des 33 comparées sont identiques à celles de Kex, aux numéros de textures près (numéro sur la N64, empreinte du nom dans Kex) ; MAP07 n'a pas pu être relue par mon outil.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Démos d'origine | jouées | jouées | non : attend son format `DM64` | trois démos refaites pour GZDoom | aucune | aucune |
+| Fin | START ; ensuite, sans touches | START ou 4 000 mots | son propre marqueur | — | — | — |
+| Bruit du stick | reproduit, en démo | d'origine | — | — | — | — |
+| Calculs | entiers | entiers | entiers | ceux de GZDoom | nombres à virgule d'UZDoom | idem |
+| Collisions | d'origine, erreurs comprises | d'origine | corrigées | GZDoom | UZDoom | UZDoom |
+| Hasard | table de Doom, à 0 | idem | celui de Boom | GZDoom | UZDoom | UZDoom |
 
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 

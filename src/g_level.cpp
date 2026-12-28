@@ -94,6 +94,7 @@
 #include "d64_password.h"
 #include "d64_story.h"
 #include "d64_title.h"
+#include "d64_demo.h"
 #include "d64_wipe.h"
 
 void STAT_StartNewGame(const char *lev);
@@ -1136,6 +1137,12 @@ void G_DoCompleted (void)
 		}
 		G_DoLoadLevel (nextlevel, startpos, false, false);
 		viewactive = true;
+		return;
+	}
+
+	if (D64_IsDemo())	// [UCZDoom] neither statistics nor a next map
+	{
+		D64_EndDemo();
 		return;
 	}
 

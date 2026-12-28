@@ -219,12 +219,16 @@ entre Doom64EX 2.5 et le remaster officiel :
 | Pas de tampon de profondeur : ordre de dessin du jeu d'origine, sprites jamais coupés par les sols et les murs, découpés selon les sous-secteurs | étape 5.6 : confirmé dans Kex ; bords des sprites mélangés (`d64_spriteblend`), puis des grilles (`d64_maskblend`, correction avant la phase 6) ; UZDoom garde son tampon de profondeur (sprites contre les murs : choix de l'utilisateur, notes Kex) |
 | Pas de vue haut / bas ni de saut | désactivés par défaut en mode Doom 64, activables en option |
 | Objets autres que le joueur : gravité 25 % plus faible | conforme aux specs (§ 13), phase 3 |
-| Détection de collision d'origine conservée, bugs compris | à reproduire là où c'est visible (phases 3 et 4) |
+| Détection de collision d'origine conservée, bugs compris : nécessaire aux démos | **à faire** : étapes D.3 à D.5, dans tout DOOM 64 (choix de l'utilisateur, 28/12/2026) |
 | Les projectiles du joueur explosent aussitôt s'il est à ~5 unités d'un mur | phase 3 (armes) |
 | Les monstres déclenchent les lignes « death trigger » (drapeau `0x1000`, pièges à fléchettes de « Even Simpler ») | phases 2.5 et 4 |
 | Second réglage de luminosité : une couche ajoutée sur tout l'écran | `r_brightness`, voir specs § 12 (étape 2.4) |
-| Filtre 3 points, shaders, écran large, démos, carte automatique d'origine, sons WAV | déjà analysés ou prévus (phases 5 à 8) |
+| Les démos marchent, la cachée et la carte d'introduction comprises | étapes D.1 à D.7 ; ce que Kex change pendant une démo : notes Kex, « Démos d'origine » |
+| Filtre 3 points, shaders, écran large, carte automatique d'origine, sons WAV | faits (phases 5 à 7) |
 | Mise à jour 2022 : dégâts du Hell Knight revenus aux valeurs console, téléporteur à grande vitesse, blocages dans « Evil Sacrifice » et « Wretched Vats » | valeurs de RE (phase 3) ; nos fichiers Steam sont déjà à jour |
+
+**Relu en entier le 28/12/2026** pour les démos. Sept points de l'article ont été corrigés pour elles, ou s'y voient. Dans UCZDoom, six sont faits : minutage des macros (4.1), gravité des choses (3.2), missiles du joueur près d'un mur
+(3.14a, 3.16b), monstres et lignes « death trigger » (2.5, 3.15), lumières (4.4), vitesses et hasard des plateformes (4.2). Il reste le plus gros : la collision d'origine.
 
 ## 7. Mods de la communauté pour Kex : « Doom 64 Reloaded » (analysé le 05/12/2026)
 

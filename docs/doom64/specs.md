@@ -814,11 +814,10 @@ feu 17).
   Kex et EX ont en plus une difficulté « nightmare » (objets `0x4`, munitions × 2, monstres rapides
   qui réapparaissent) qui n'est pas proposée au menu.
 - Campagnes au menu (`m_choose_campaign`) : « DOOM 64 » (MAP01) et « The Lost Levels » (MAP34).
-- **Démos** [données] [Ghidra] : `DEMO1LMP` à `DEMO4LMP` (MAP03, MAP09, MAP17, MAP32, difficulté
-  moyenne) jouées dans la boucle de titre de Kex. Format N64 : configuration des boutons, sensibilité,
-  puis l'état de la manette à chaque tic. UCZDoom ne les joue pas encore : étape optionnelle de fin
-  de projet (lecteur, mesure de la synchronisation ; boucle de titre seulement si elles vont jusqu'au
-  bout). Prérequis : hasard de Kex (3.16), BLOCKMAP d'origine, phase 4.
+- **Démos** [données] [Ghidra] (étape D.1, `d64_demo.cpp`) : `DEMO1LMP` à `DEMO4LMP`, sur MAP03, MAP09, MAP17 et MAP32, « I Own Doom! ». 13 mots de configuration des boutons, 1 de sensibilité, puis un mot par tic ;
+  le premier est sauté. Rotation à la vitesse de course seulement si le joueur n'avance ni ne recule et si le stick n'est pas à 0 en hauteur. « Demo » rouge centré en y 10, ni santé, ni munitions, ni messages, champ de vision de
+  départ. Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. `d64_playdemo <1 à 4>`, ou `d64_playdemo <lump> <carte>`. Elles ne restent pas encore
+  synchronisées (étapes D.2 à D.6), et ne sont donc pas dans la boucle du titre (D.7).
 - **Statistiques** [code machine, vidéo] (étape 6.4b, `doom64_statscreen.zs`) : un écran, sur l'image EVIL et la musique MUSDONE. Kills, Items et
   Secrets montent de 4 par tic, 61 tics entre deux lignes ; le temps vient avec la fin des secrets ; 61 tics plus tard, la carte suivante et son
   mot de passe. Tirer ou utiliser : tout montrer, puis continuer. Pas d'écran si la carte ou le cluster de la suivante a `nointermission`.

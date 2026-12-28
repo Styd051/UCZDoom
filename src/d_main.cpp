@@ -118,6 +118,7 @@
 #include "d64_colors.h"
 #include "d64_skydefs.h"
 #include "d64_title.h"
+#include "d64_demo.h"
 #include "d64_mouse.h"
 #include "types.h"
 #include "v_draw.h"
@@ -2001,7 +2002,7 @@ void D_DoAdvanceDemo (void)
 
 void D_StartTitle (bool melt)
 {
-	const bool black = D64_LeaveScreen(melt || gamestate == GS_LEVEL, true);	// [UCZDoom] DOOM 64 transition
+	const bool black = D64_LeaveScreen(melt || (gamestate == GS_LEVEL && !D64_IsDemoLeft()), true);	// [UCZDoom] DOOM 64 transition
 	playedtitlemusic = false;
 	gameaction = ga_nothing;
 	demosequence = -1;
