@@ -48,7 +48,7 @@ relevés ci-dessous priment sur EX.
 | `140155910` / `1401565c0` / `140157c80` | parseurs SKYDEFS / MAPINFO / ANIMDEFS |
 | `1401933e0` / `140193cf0` / `140193180` | DOOMSND.DLS / musique (`DM_START`) / sons (`DS_START`) |
 | `1401953d0` / `140194a50` / `140195480` / `140193960` | sons : jouer depuis une origine / démarrer un son / volume et panoramique selon la distance / volume du canal |
-| `140031050` | variable `p_fixlineskips` (« compat_collision ») |
+| `140031050` | variable `p_fixlineskips` (1 au départ) |
 | `14002bd00`, `140030740`, `140032820` | variables de luminosité (`g_brightness`, `r_brightness`) |
 
 ## Questions tranchées
@@ -649,8 +649,8 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
 - **Vue** (`140188d70`) : inclinaison = celle de l'objet + recul (vers le haut, comme le
   `pitch += recoilpitch` de Doom64EX).
 - **Ordre du tic** : Kex bouge le joueur (`14017ff70`) avant de calculer ses yeux ; UZDoom (comme
-  Doom) calcule les yeux pendant la réflexion du joueur, puis bouge l'objet. En chute, les yeux
-  d'UZDoom suivent donc avec un tic de retard ; la vitesse de croisière est la même.
+  Doom) calcule les yeux pendant la réflexion du joueur, puis bouge l'objet. Depuis l'étape D.3, les
+  yeux suivent la chute dans le même tic (« Le mouvement du joueur, nombre par nombre »).
 - Doom64EX : mêmes valeurs, sauf gravité −1 / −1, friction `FixedMul`, renaissance immédiate,
   13 phrases. DZDoom (licence DOOM, idées) : vitesses par `ForwardMove` / `SideMove` × `Speed 2`,
   drapeau « pas de poussée en l'air », renaissance sous 8, table de rotation × 4 (133 noté 525).
@@ -4590,12 +4590,58 @@ Le même relevé, tic par tic, est pris dans trois jeux : hasard, joueur, arme, 
 
 **Fins** : START pour les démos 1 à 3 ; la démo 4 finit par la sortie de MAP32, au mot 3 155 (105 s). Dans les démos 1, 2 et 3, le joueur meurt vers la fin (mots 1 941, 1 190 et 2 016), sur la console comme dans Kex : ce n'est pas une désynchronisation. Seule la 4 le laisse vivant.
 
+### Le mouvement du joueur, nombre par nombre (étape D.3, 28/12/2026)
+**Prouvé avant le code** : cette règle, réécrite à part et rejouée sur les relevés de Kex, donne la place et la vitesse exactes du joueur dans 8 488 tics sur 8 509. Les 21 autres sont ceux où il est blessé (poussée des dégâts).
+
+**Nombres** : entiers de 32 bits, 1 / 65 536 d'unité. Produit : `(a × b) >> 16` sur 64 bits. Quotient : `(a << 16) / b`, borné si `|a| >> 14 ≥ |b|`. Sinus : `sinetable.lmp` de `Doom64.kpf`, 10 240 valeurs, jusqu'à 27 / 65 536 du vrai sinus.
+
+**Déroulement** (`14017ff70`) :
+1. si la vitesse n'est pas nulle : essai d'aller à place + vitesse **en un seul pas**, sinon glissement ; puis, au sol (un cadavre : sur le sol de son secteur), arrêt si les deux vitesses sont sous `0x1000`, sinon `(v >> 8) × 0xD2`. Les touches ne comptent pas ;
+2. « au sol » est retenu à cet instant, avant le mouvement vertical : c'est lui qui permet la poussée des touches ;
+3. mouvement vertical, puis un tic de l'image du joueur.
+
+**Essai** (`140160e10`, `140164fe0`, test de place `140164c90`) :
+- secteur sous le point par les NODES du WAD (`140188a50`) ; sol, plafond et point le plus bas partent de lui ;
+- **choses** d'abord (`140164950`), dans les cases du BLOCKMAP touchées par la boîte du joueur, colonne par colonne ; une chose est rangée dans la seule case de son centre, la dernière arrivée en tête. Contact si `rayons − (dx + dy − plus petit / 2) > 0`. Un
+  objet à ramasser est retenu (le dernier seul) ; une chose solide arrête tout ;
+- **lignes** ensuite (`140164a80`) : boîte, puis les deux coins opposés selon la pente de la ligne. Une ligne à une face, `BLOCKING`, `0x800` ou dont un secteur est fermé arrête tout. Jusqu'à 64 lignes à franchir sont retenues ;
+- côté d'une ligne (`1401615a0`) : produit des **unités entières** (`>> 16` avant de multiplier) ;
+- refusé si la place est trop basse, ou si la marche dépasse 24 ;
+- accepté : le joueur est déplacé, puis ses lignes sont lancées, de la dernière à la première ;
+- dans les deux cas, l'objet retenu est ramassé à la fin : **un seul par essai**.
+
+**Glissement** (`14017a100`, tracé `140161a80`, `140161890`, mur `14017a020`) : trois coins de la boîte, ceux qui avancent, cherchent le premier mur bloquant sur le trajet (128 au plus, cases du BLOCKMAP). Le joueur avance jusqu'à lui (fraction − `0x800`), puis le reste
+de sa vitesse est projeté sur la direction du mur : elle vient de l'angle du seg qui commence comme la ligne (`140176fc0`). Trois essais ; ensuite, ou si aucun mur n'est trouvé, le joueur essaie un axe puis l'autre, et s'arrête si rien ne passe.
+
+**Sol ou plafond qui bouge** (`1401557f0`, `1401555f0`) : Kex reprend tout ce qui est dans les cases du secteur, élargies de 32 unités (`140177f30`), même ce qui ne le touche pas ; le même test de place donne les hauteurs. Un joueur posé sur le sol le suit toujours, même quand il descend très vite ; UZDoom le laisse tomber au-delà de 9 unités par tic.
+
+**Lignes franchies vite** : `p_fixlineskips` vaut 1 au départ. Hors démo, au-dessus de 16 unités par tic, les lignes sont testées une demi-vitesse plus loin, sans relancer la même au tic suivant (`+0x4c` de la ligne) ; le téléport (`14017e880`) fait le même test.
+`compat_collision` du MAPINFO est lu (`+0x30` de la fiche de la carte), mais aucune fonction ne s'en sert.
+
+**Six sources** :
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Nombres | entiers 16.16, table de sinus | idem | idem | entiers de GZDoom 1.9.1 | à virgule | à virgule |
+| Pas | un seul | un seul | un seul | en morceaux | en morceaux | en morceaux |
+| Friction | `(v >> 8) × 0xD2` | idem | `FixedMul(v, 0xD200)` | `scalefriction` 0,90518 | rapport à celle d'UZDoom | idem |
+| Glissement | trois coins, projection | idem | idem | GZDoom | UZDoom | UZDoom |
+| Choses | octogone, case du centre | idem | octogone en option | carré | UZDoom | UZDoom |
+| Objets ramassés | un par essai, après | idem | idem | tous, pendant | tous | tous |
+| Ordre | portes et lumières, vue, choses, macros, joueur | idem | joueur d'abord | joueur d'abord | UZDoom | UZDoom |
+| Lignes franchies vite | une demi-vitesse plus loin | non | non | GZDoom | UZDoom | UZDoom |
+
+**Dans UCZDoom** (`src/playsim/doom64/d64_move.cpp`, réglage `d64_kexmoves`) : les mêmes calculs, sur les acteurs d'UZDoom, qui gardent ces nombres sans perte.
+- **Ordre du tic** (`P_Ticker`) : UZDoom fait penser le joueur au début du tic, Kex à la fin. La suite des calculs est la même : touches, portes et lumières, vue, choses, actions, macros, mouvement du joueur, touches… Seule la coupure change, et la touche se voit un tic
+  plus tôt que dans Kex. Une porte lancée pendant le tic part au suivant, comme dans Kex.
+- Les NODES, le BLOCKMAP et les angles des segs du WAD sont gardés au chargement ; une carte dont ils sont faux garde les mouvements d'UZDoom, avec un message.
+- Gardés d'UZDoom : vol, nage, `noclip2`, saut et accroupissement si on les active, classes de joueur sans `D64PHYSICS`, `CanCollideWith` et événements des mods.
+
 ## Restant à étudier (au moment d'implémenter, avec le projet Ghidra conservé)
 
 - Choix de la ligne à « utiliser » (`P_UseLines` : dans RE, une ligne à special devant le joueur
   l'emporte sur un mur plus proche) — à voir avec les specials restants (la vitesse du 141 est
   réglée : voir « Plafonds »).
-- Effet exact de `p_fixlineskips` / `compat_collision` — phase 4.
 - Sprites « comme Kex » : étudiés à l'étape 5.6 (voir « Étape 5.6 dans UCZDoom ») ; grilles
   mélangées par la correction avant la phase 6. Reste ouvert, au choix de l'utilisateur : les
   sprites non coupés par les murs voisins.

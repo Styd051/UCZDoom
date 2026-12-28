@@ -20,10 +20,20 @@
 ** - trigger item (89): touched by the player, it runs the line whose tag is
 **   its thing id (step 3.15).
 ** The actions of the first two come with phase 4; here they get their DOOM 64
-** size and flags. The teleport destination (14) stays UZDoom's TeleportDest,
-** and the laser marker (90) comes with the Unmaker (doom64weapons.zs).
+** size and flags. The teleport destination (14) is UZDoom's TeleportDest, at
+** the height the map gives it, and the laser marker (90) comes with the Unmaker
+** (doom64weapons.zs).
 **
 */
+
+// 14, MT_DEST: has no gravity (step D.3).
+class Doom64TeleportDest : TeleportDest
+{
+	Default
+	{
+		+NOGRAVITY
+	}
+}
 
 // 0, MT_CAMERA
 class Doom64Camera : Doom64Decoration

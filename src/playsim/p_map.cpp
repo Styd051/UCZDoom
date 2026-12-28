@@ -61,6 +61,7 @@
 #include "vm.h"
 #include "d64_random.h"
 #include "d64_mobj.h"
+#include "d64_move.h"
 
 // State.
 
@@ -7223,6 +7224,7 @@ bool P_ChangeSector(sector_t *sector, int crunch, double amt, int floorOrCeil, b
 			if (!n->visited)								// unprocessed thing found
 			{
 				n->visited = true; 							// mark thing as processed
+				if (D64_MovesExactly(n->m_thing)) break;	// [UCZDoom] below
 				if (!(n->m_thing->flags & MF_NOBLOCKMAP) ||	//jff 4/7/98 don't do these
 					(n->m_thing->flags5 & MF5_MOVEWITHSECTOR))
 				{
@@ -7233,6 +7235,13 @@ bool P_ChangeSector(sector_t *sector, int crunch, double amt, int floorOrCeil, b
 			}
 		}
 	} while (n);	// repeat from scratch until all things left are marked valid
+
+	// [UCZDoom] DOOM 64 players follow the floors near them as in the Kex engine.
+	for (int i = 0; i < MAXPLAYERS; i++)
+	{
+		AActor *mo = sector->Level->PlayerInGame(i) ? sector->Level->Players[i]->mo : nullptr;
+		if (mo != nullptr && D64_MovesExactly(mo) && D64_IsNearSector(mo, sector) && !D64_ClipHeight(mo, instant)) P_DoCrunch(mo, &cpos);
+	}
 
 	if (floorOrCeil != 2) sector->CheckPortalPlane(floorOrCeil);	// check for portal obstructions after everything is done.
 

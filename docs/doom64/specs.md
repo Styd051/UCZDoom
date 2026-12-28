@@ -652,6 +652,10 @@ feu 17).
   en ZScript comme en DECORATE.
 - **Collisions entre objets** [RE] : distance octogonale (`max + min / 2`), objets de hauteur
   infinie (décorations hautes de 16).
+- **Mouvement du joueur** [Ghidra] : en entiers 16.16, avec les NODES, le BLOCKMAP et les SEGS du WAD ;
+  un seul pas par tic, puis glissement ; un objet ramassé par essai ; le joueur bouge en dernier dans
+  le tic (notes Kex, « Le mouvement du joueur, nombre par nombre »). UCZDoom : `d64_move.cpp`, étape
+  D.3 ; réglage `d64_kexmoves` (1 : Kex ; 0 : mouvements et ordre d'UZDoom), toujours Kex en démo.
 - Joueur [RE] [Ghidra] : commandes `0xE000` (marche) / `0x16000` (course), en avant comme de côté,
   poussée × 2 au sol seulement (pas de contrôle en l'air), friction `0xD200` au sol (soit 9,74
   unités par tic en marchant, 15,30 en courant), rotation au clavier en dix paliers, ni saut ni vue
@@ -817,7 +821,7 @@ feu 17).
 - **Démos** [données] [Ghidra] (étape D.1, `d64_demo.cpp`) : `DEMO1LMP` à `DEMO4LMP`, sur MAP03, MAP09, MAP17 et MAP32, « I Own Doom! ». 13 mots de configuration des boutons, 1 de sensibilité, puis un mot par tic ;
   le premier est sauté. Rotation à la vitesse de course seulement si le joueur n'avance ni ne recule et si le stick n'est pas à 0 en hauteur. « Demo » rouge centré en y 10, ni santé, ni munitions, ni messages, champ de vision de
   départ. Fin : START, la fin des mots, la sortie de la carte ou la mort, avec la fonte ; une touche, avec le fondu. Puis le titre. `d64_playdemo <1 à 4>`, ou `d64_playdemo <lump> <carte>`. Elles ne restent pas encore
-  synchronisées (étapes D.3 à D.6), et ne sont donc pas dans la boucle du titre (D.7). Mesure (D.2) : `d64_demotrace <fichier>` écrit l'état du jeu à chaque tic, à comparer avec la console et Kex ; `d64_demofast 1` joue sans image.
+  synchronisées (étapes D.4 à D.6), et ne sont donc pas dans la boucle du titre (D.7). Mesure (D.2) : `d64_demotrace <fichier>` écrit l'état du jeu à chaque tic, à comparer avec la console et Kex ; `d64_demofast 1` joue sans image.
 - **Statistiques** [code machine, vidéo] (étape 6.4b, `doom64_statscreen.zs`) : un écran, sur l'image EVIL et la musique MUSDONE. Kills, Items et
   Secrets montent de 4 par tic, 61 tics entre deux lignes ; le temps vient avec la fin des secrets ; 61 tics plus tard, la carte suivante et son
   mot de passe. Tirer ou utiliser : tout montrer, puis continuer. Pas d'écran si la carte ou le cluster de la suivante a `nointermission`.

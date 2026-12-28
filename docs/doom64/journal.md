@@ -6222,3 +6222,44 @@ pris par un mod, aucune nouvelle trace de plantage.
 **Non-régression** : 40 cartes et 61 cartes de DOOM64RR sans erreur ; DOOM 64 (4 × 900 tics), SVE et Unseen Evil identiques au pixel à la 7.4 ; CE : 284 pixels à 2 niveaux près ; les autres jeux : bruit habituel ; sélecteur et noms des mods OK.
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.2 terminée.** Prochaine étape : D.3 (les mouvements du joueur).
+
+### Étape D.3 — Les mouvements du joueur (28/12/2026)
+
+**Vérifiée avant de coder** dans Kex, RE, Doom64EX et DZDoom, et à titre indicatif dans DOOM 64 CE et Unseen Evil (tableau dans les notes Kex, « Le mouvement du joueur, nombre par nombre »). La règle de Kex, réécrite à part et rejouée sur ses relevés, retrouve la place et la
+vitesse exactes du joueur dans 8 488 tics sur 8 509 ; les 21 autres sont ceux où il est blessé.
+
+**Fait** :
+- **Départ** : hasard remis à 0 juste avant la ligne 999, joueur sans temps de réaction, destination de téléport à sa hauteur (`Doom64TeleportDest`).
+- **Ordre du tic** : portes et lumières, vue, choses, actions, macros, mouvement du joueur (`p_tick.cpp`, `dthinker.cpp`). Le tic d'UZDoom commence toujours par les touches : la suite des calculs est celle de Kex, coupée à un autre endroit.
+- **`d64_move.cpp`** : essai d'une place, glissement, mouvement vertical, sol ou plafond qui bouge, téléport, en entiers 16.16, avec les NODES, le BLOCKMAP et les SEGS du WAD (`LoadDoom64Blocks`) et les sinus de `Doom64.kpf`.
+- **`doom64player.zs`** : poussée des touches en entiers ; tronçonneuse : avance de Kex (`0xC800`), elle tirait 4 fois trop fort ; recul des armes en entiers (`doom64shared.zs`).
+- **Réglage `d64_kexmoves`** : 1 (Kex) ou 0 (mouvements et ordre d'UZDoom) ; toujours Kex pendant une démo.
+
+**Les démos contre Kex**, premier mot qui diffère :
+
+| Démo | Mots | Place exacte, avant | maintenant | Hasard, avant | maintenant | Première blessure dans Kex |
+|---|---|---|---|---|---|---|
+| 1 | 2 004 | 48 | 404 | 2 | 22 | 475 |
+| 2 | 1 265 | 46 | 406 | 2 | 264 | 706 |
+| 3 | 2 089 | 65 | 1 077 | 2 | 1 050 | 1 077 |
+| 4 | 3 155 | 56 | 291 | 2 | 182 | 291 |
+
+Le joueur garde donc sa place exacte jusqu'à ce qu'un coup le pousse, de Kex ou d'un monstre déjà ailleurs chez nous. Ce qui diffère d'abord : le pas d'un Nightmare Imp (démo 1), un tir (démo 2), une roquette (démo 4) : étapes D.4 et D.5.
+
+**Vérifications** :
+- nos relevés rejoués par la même règle : aucun tic faux dans nos quatre démos (5 251 tics) ;
+- **touches au hasard** (démos fabriquées pour l'essai) : 40 cartes, 53 154 tics, et 18 cartes de DOOM64RR, 18 311 tics, tous justes, sauf quand le relevé ne dit pas tout : coup reçu (MAP33 : joueur invulnérable, mais poussé) ou ligne débloquée par une macro
+  (MAP24 de DOOM64RR) ;
+- un écart trouvé ainsi et corrigé (MAP18) : quand un secteur bouge, Kex revoit la hauteur de tout ce qui est dans les cases autour de lui, pas seulement de ce qui le touche ;
+- `d64_kexmoves 0` : quatre cartes, 900 tics, identiques au pixel à avant ;
+- partie normale : marche, course, murs, saut, accroupissement, vol, `noclip`, `noclip2`, mort et renaissance, sauvegarde et chargement, changement de carte, tronçonneuse, téléport ; ligne franchie à 32 et 45 unités par tic : lancée une demi-vitesse plus tôt, à 20 non,
+  comme Kex.
+
+**Non-régression** : 40 cartes et 61 cartes de DOOM64RR, sans erreur ni message nouveau ; MAP01, MAP02 et MAP05 (900 tics) identiques au pixel, MAP12 change : les lumières tirent maintenant leurs nombres avant les monstres, comme dans Kex. Strife, SVE et Unseen Evil
+identiques ; Doom, Doom II, Heretic, Hexen et CE : bruit habituel. Sélecteur et noms des mods OK.
+
+**Pas essayé** : le jeu en réseau, prévu à l'étape 8.c.
+
+**Test de l'utilisateur** (28/12/2026), en jeu : « tout semble fonctionner correctement jusqu'à présent », à part les démos, encore désynchronisées : c'est attendu avant les étapes D.4 à D.6.
+
+**Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.3 terminée.** Prochaine étape : D.4 (les monstres et les missiles).

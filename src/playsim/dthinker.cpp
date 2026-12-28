@@ -36,6 +36,7 @@
 #include "g_cvars.h"
 #include "d_main.h"
 #include "r_utility.h"
+#include "d64_move.h"
 
 #include "p_visualthinker.h"
 
@@ -90,7 +91,14 @@ void FThinkerCollection::Link(DThinker *thinker, int statnum)
 //
 //==========================================================================
 
-void FThinkerCollection::RunThinkers(FLevelLocals *Level)
+// [UCZDoom] Whether these thinkers belong to this part of a DOOM 64 tic (P_Ticker).
+static bool D64_IsInRun(int statnum, FThinkerCollection::ERun run)
+{
+	const bool sectors = statnum == STAT_LIGHT || statnum == STAT_LIGHTTRANSFER || statnum == STAT_SECTOREFFECT;
+	return run == FThinkerCollection::RUN_ALL || sectors == (run == FThinkerCollection::RUN_SECTORS);
+}
+
+void FThinkerCollection::RunThinkers(FLevelLocals *Level, ERun run)
 {
 	int i, count;
 
@@ -107,7 +115,7 @@ void FThinkerCollection::RunThinkers(FLevelLocals *Level)
 		// Tick every thinker left from last time
 		for (i = STAT_FIRST_THINKING; i <= MAX_STATNUM; ++i)
 		{
-			Thinkers[i].TickThinkers(nullptr, ThinkCount);
+			if (D64_IsInRun(i, run)) Thinkers[i].TickThinkers(nullptr, ThinkCount);	// [UCZDoom]
 		}
 
 		// Keep ticking the fresh thinkers until there are no new ones.
@@ -116,7 +124,7 @@ void FThinkerCollection::RunThinkers(FLevelLocals *Level)
 			count = 0;
 			for (i = STAT_FIRST_THINKING; i <= MAX_STATNUM; ++i)
 			{
-				count += FreshThinkers[i].TickThinkers(&Thinkers[i], ThinkCount);
+				if (D64_IsInRun(i, run)) count += FreshThinkers[i].TickThinkers(&Thinkers[i], ThinkCount);	// [UCZDoom]
 			}
 		} while (count != 0);
 	}
@@ -126,7 +134,7 @@ void FThinkerCollection::RunThinkers(FLevelLocals *Level)
 		// Tick every thinker left from last time
 		for (i = STAT_FIRST_THINKING; i <= MAX_STATNUM; ++i)
 		{
-			Thinkers[i].ProfileThinkers(nullptr, ThinkCount, Profiles);
+			if (D64_IsInRun(i, run)) Thinkers[i].ProfileThinkers(nullptr, ThinkCount, Profiles);	// [UCZDoom]
 		}
 
 		// Keep ticking the fresh thinkers until there are no new ones.
@@ -135,7 +143,7 @@ void FThinkerCollection::RunThinkers(FLevelLocals *Level)
 			count = 0;
 			for (i = STAT_FIRST_THINKING; i <= MAX_STATNUM; ++i)
 			{
-				count += FreshThinkers[i].ProfileThinkers(&Thinkers[i], ThinkCount, Profiles);
+				if (D64_IsInRun(i, run)) count += FreshThinkers[i].ProfileThinkers(&Thinkers[i], ThinkCount, Profiles);	// [UCZDoom]
 			}
 		} while (count != 0);
 
@@ -808,12 +816,14 @@ void FThinkerList::OnLoad()
 // D64_IsStopped
 //
 // [UCZDoom] True if "Freeze Playloop" of DOOM 64 stops this thinker: only the
-// players go on, with what they carry.
+// players go on, with what they carry. Also a DOOM 64 player who moves as in
+// the Kex engine: they think after the others (D64_MovePlayers).
 //
 //==========================================================================
 
 static bool D64_IsStopped(DThinker *node)
 {
+	if (D64_MovesLast(node)) return true;
 	if (node->Level == nullptr || !(node->Level->isFrozen() & FLevelLocals::FROZEN_D64)) return false;
 	if (!node->IsKindOf(RUNTIME_CLASS(AActor))) return true;
 

@@ -933,6 +933,7 @@ set (PCH_SOURCES
 	playsim/doom64/d64_keys.cpp
 	playsim/doom64/d64_menus.cpp
 	playsim/doom64/d64_mobj.cpp
+	playsim/doom64/d64_move.cpp
 	playsim/doom64/d64_mouse.cpp
 	playsim/doom64/d64_movers.cpp
 	playsim/doom64/d64_password.cpp

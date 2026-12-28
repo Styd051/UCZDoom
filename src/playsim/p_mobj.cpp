@@ -72,6 +72,7 @@
 #include "teaminfo.h"
 #include "thingdef.h"
 #include "d64_mobj.h"
+#include "d64_move.h"
 #include "d64_random.h"
 #include "d64_sound.h"
 
@@ -86,7 +87,7 @@
 
 // PRIVATE FUNCTION PROTOTYPES ---------------------------------------------
 
-static void PlayerLandedOnThing (AActor *mo, AActor *onmobj);
+void PlayerLandedOnThing (AActor *mo, AActor *onmobj);
 
 // EXTERNAL DATA DECLARATIONS ----------------------------------------------
 
@@ -2430,6 +2431,8 @@ static double P_XYMovement (AActor *mo, DVector2 scroll)
 	double Oldfloorz = mo->floorz;
 	double oldz = mo->Z();
 
+	if (D64_MovesExactly(mo)) return D64_XYMovement(mo);	// [UCZDoom] a DOOM 64 player
+
 	double maxmove = (mo->waterlevel < 1) || (mo->flags & MF_MISSILE) ||
 					  (mo->player && mo->player->crouchoffset<-10) ? MAXMOVE : MAXMOVE/4;
 
@@ -3029,6 +3032,12 @@ static void P_ZMovement (AActor *mo, double oldfloorz)
 	double oldz = mo->Z();
 	double grav = mo->GetGravity();
 
+	if (D64_MovesExactly(mo))	// [UCZDoom] a DOOM 64 player
+	{
+		D64_ZMovement(mo);
+		return;
+	}
+
 //
 // check for smooth step up
 //
@@ -3427,7 +3436,7 @@ static void PlayerSquatView(AActor *self, AActor *onmobj)
 	}
 }
 
-static void PlayerLandedOnThing (AActor *mo, AActor *onmobj)
+void PlayerLandedOnThing (AActor *mo, AActor *onmobj)	// [UCZDoom] also called by d64_move.cpp
 {
 	PlayerSquatView(mo, onmobj);
 
@@ -5106,7 +5115,7 @@ void AActor::Tick ()
 
 		if (Vel.Z != 0 || BlockingMobj.ForceGet() || Z() != floorz)
 		{	// Handle Z velocity and gravity
-			if (((flags2 & MF2_PASSMOBJ) || (flags & MF_SPECIAL)) && !(Level->i_compatflags & COMPATF_NO_PASSMOBJ))
+			if (((flags2 & MF2_PASSMOBJ) || (flags & MF_SPECIAL)) && !(Level->i_compatflags & COMPATF_NO_PASSMOBJ) && !D64_MovesExactly(this))	// [UCZDoom]
 			{
 				if (!(onmo = P_CheckOnmobj (this)))
 				{

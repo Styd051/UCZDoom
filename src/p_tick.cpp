@@ -36,6 +36,7 @@
 #include "am_map.h"
 #include "i_interface.h"
 #include "d64_mobj.h"
+#include "d64_move.h"
 #include "d64_macros.h"
 #include "d64_colors.h"
 #include "d64_sky.h"
@@ -289,10 +290,13 @@ void P_Ticker (void)
 		Level->localEventManager->WorldTick();
 		Level->Tick();			// [RH] let the level tick
 		const bool d64frozen = !!(Level->isFrozen() & FLevelLocals::FROZEN_D64);	// [UCZDoom]
-		if (!d64frozen) D64_UpdateSight(Level);	// [UCZDoom] vision of the DOOM 64 monsters, before anything moves
-		Level->Thinkers.RunThinkers(Level);
+		const bool d64order = D64_KexMoves(Level);	// [UCZDoom] the order of a tic of the Kex engine: doors and lights, things, macros, the move of the player
+		if (d64order) Level->Thinkers.RunThinkers(Level, FThinkerCollection::RUN_SECTORS);
+		if (!d64frozen) D64_UpdateSight(Level);	// [UCZDoom] vision of the DOOM 64 monsters, before they move
+		Level->Thinkers.RunThinkers(Level, d64order ? FThinkerCollection::RUN_REST : FThinkerCollection::RUN_ALL);
 		D64_RunLateCalls(Level);	// [UCZDoom] actions of the DOOM 64 things, once all have moved
 		if (!d64frozen) D64_RunMacros(Level);	// [UCZDoom] then the DOOM 64 macros
+		D64_MovePlayers(Level);		// [UCZDoom] and the DOOM 64 players
 		D64_RefreshColors(Level);	// [UCZDoom] and the colours, if the light table changed
 		D64_SkyTicker(Level);		// [UCZDoom] and the effects of the DOOM 64 sky
 

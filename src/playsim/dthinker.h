@@ -71,7 +71,8 @@ struct FThinkerCollection
 		FreshThinkers[statnum].DestroyThinkers();
 	}
 
-	void RunThinkers(FLevelLocals *Level);	// The level is needed to tick the lights
+	enum ERun { RUN_ALL, RUN_SECTORS, RUN_REST };	// [UCZDoom] on a DOOM 64 map, what moves or lights the sectors comes first
+	void RunThinkers(FLevelLocals *Level, ERun run = RUN_ALL);	// The level is needed to tick the lights
 	void RunClientSideThinkers(FLevelLocals* Level);
 	void DestroyAllThinkers(bool fullgc = true);
 	void CleanUpTravellers(bool saveGame);

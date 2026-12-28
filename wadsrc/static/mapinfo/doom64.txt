@@ -228,7 +228,7 @@ DoomEdNums
 	3014 = Doom64TitleCyberdemon
 
 	// Markers
-	14 = TeleportDest
+	14 = Doom64TeleportDest
 	89 = Doom64TriggerItem		// invisible trigger item
 	90 = MapSpot		// laser marker
 	2050 = Doom64DartLauncher		// dart launcher spot

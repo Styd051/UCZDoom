@@ -48,6 +48,7 @@
 #include "d64_lights.h"
 #include "d64_macros.h"
 #include "d64_things.h"
+#include "d64_move.h"
 #include "d64_movers.h"
 #include "d64_random.h"
 #include "d64_view.h"
@@ -231,15 +232,15 @@ static bool D64_ArtifactSwitch(FLevelLocals *Level, AActor *activator, int tag, 
 // ends, half-way up the thing (20 units in front of the destination); a
 // player is frozen for 9 tics and telefrags. Kex engine (14017e880) and
 // DOOM64-RE (EV_Teleport). The Kex engine checks again with half the speed
-// for fast players (p_fixlineskips): UZDoom already finds every line
-// crossed during a move, so this is not needed here.
+// for fast players (p_fixlineskips, d64_move.cpp).
 //
 //==========================================================================
 
 static bool D64_Teleport(FLevelLocals *Level, line_t *line, AActor *thing, int tag)
 {
 	if (thing == nullptr || (thing->flags & MF_MISSILE)) return false;
-	if (line != nullptr && P_PointOnLineSide(thing->Pos().XY(), line) == 0) return false;	// still in front
+	const bool exact = D64_MovesExactly(thing);
+	if (line != nullptr && (exact ? D64_CrossedSide(thing, line) : P_PointOnLineSide(thing->Pos().XY(), line)) == 0) return false;	// still in front
 
 	AActor *dest;
 	auto it = Level->GetActorIterator(tag);
@@ -253,7 +254,7 @@ static bool D64_Teleport(FLevelLocals *Level, line_t *line, AActor *thing, int t
 	const double halfheight = thing->GetDefault()->Height / 2;
 	const DVector2 destpos = dest->Pos().XY();
 	const sector_t *destsec = Level->PointInSector(destpos);
-	if (!P_TeleportMove(thing, DVector3(destpos, destsec->floorplane.ZatPoint(destpos)), thing->player != nullptr)) return false;
+	if (exact ? !D64_TeleportPlayer(thing, destpos) : !P_TeleportMove(thing, DVector3(destpos, destsec->floorplane.ZatPoint(destpos)), thing->player != nullptr)) return false;
 	thing->SetZ(thing->floorz);
 
 	Spawn(Level, "TeleportFog", DVector3(oldpos.XY(), oldpos.Z + halfheight), ALLOW_REPLACE);

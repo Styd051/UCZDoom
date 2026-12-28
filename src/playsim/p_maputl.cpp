@@ -48,6 +48,7 @@
 // State.
 #include "po_man.h"
 #include "vm.h"
+#include "d64_move.h"
 
 int P_VanillaPointOnDivlineSide(double x, double y, const divline_t* line);
 
@@ -314,6 +315,7 @@ void AActor::UnlinkFromWorld (FLinkContext *ctx)
 		}
 		BlockNode = NULL;
 	}
+	D64_UnlinkThing(this);	// [UCZDoom]
 	ClearRenderSectorList();
 	ClearRenderLineList();
 }
@@ -423,7 +425,11 @@ void AActor::LinkToWorld(FLinkContext *ctx, bool spawningmapthing, sector_t *sec
 
 	if (sector == NULL)
 	{
-		if (!spawning)
+		if (D64_MovesExactly(this))
+		{
+			sector = D64_PointInSector(Level, Pos().XY());	// [UCZDoom] by the nodes of the DOOM 64 map
+		}
+		else if (!spawning)
 		{
 			sector = Level->PointInSector(Pos());
 		}
@@ -480,6 +486,7 @@ void AActor::LinkToWorld(FLinkContext *ctx, bool spawningmapthing, sector_t *sec
 	// link into blockmap (inert things don't need to be in the blockmap)
 	if (!(flags & MF_NOBLOCKMAP) && !clientside)
 	{
+		D64_LinkThing(this);	// [UCZDoom]
 		FPortalGroupArray check;
 
 		Level->CollectConnectedGroups(Sector->PortalGroup, Pos(), Top(), radius, check);

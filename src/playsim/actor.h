@@ -1210,6 +1210,7 @@ public:
 
 // interaction info
 	FBlockNode		*BlockNode;			// links in blocks (if needed)
+	AActor			*D64BlockNext, **D64BlockPrev;	// [UCZDoom] links in a block of a DOOM 64 map (d64_move.cpp)
 	struct sector_t	*Sector;
 	subsector_t *		subsector;
 	FSection *			section;

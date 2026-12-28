@@ -136,6 +136,14 @@ extend class Inventory
 
 extend class Actor
 {
+	// Moves of the player as the Kex engine computes them (src/playsim/doom64/d64_move.cpp):
+	// - D64KexMoves: true for a DOOM 64 player moved like this now (setting d64_kexmoves);
+	// - D64Thrust: the push of the keys, forwards and to the right, in 1/65536 of a unit a tic;
+	// - D64KickBack: the kick of a weapon, backwards.
+	native clearscope bool D64KexMoves();
+	native void D64Thrust(int forward, int side);
+	native void D64KickBack(int speed);
+
 	// Monster AI of the Kex engine (src/playsim/doom64/d64_enemy.cpp). It needs
 	// D64LATECALL: the monsters see their target only at the vision pass of each
 	// tic, on the last tic of a state, before anything moves.
@@ -829,7 +837,8 @@ extend class Weapon
 		player.mo.D64SetRecoilPitch(0x2AA8000);
 		if (player.onground)
 		{
-			Thrust(2, angle + 180);
+			if (D64KexMoves()) D64KickBack(0x20000);
+			else Thrust(2, angle + 180);
 		}
 		for (int i = 0; i < 20; i++)
 		{
@@ -888,7 +897,8 @@ extend class Weapon
 		player.mo.D64SetRecoilPitch(0x2AA8000);
 		if (player.onground)
 		{
-			Thrust(2, angle + 180);
+			if (D64KexMoves()) D64KickBack(0x20000);
+			else Thrust(2, angle + 180);
 		}
 		D64SpawnPlayerMissile(missiletype, 42, 30);
 	}

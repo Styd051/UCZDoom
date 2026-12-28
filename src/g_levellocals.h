@@ -115,6 +115,14 @@ struct FDoom64Subsector
 	unsigned numpoints;
 };
 
+// [UCZDoom] A node of a DOOM 64 map (NODES lump), for the moves of the Kex engine: a vector (16.16), then a child for its
+// front and for its back, a subsector with the bit 0x8000.
+struct FDoom64Node
+{
+	int x, y, dx, dy;
+	uint16_t children[2];
+};
+
 struct FLevelLocals
 {
 	void *level;
@@ -579,6 +587,13 @@ public:
 	TArray<TObjPtr<AActor *>> D64LateCalls;	// things whose action or removal waits for the end of the tic (D64LATECALL)
 	int Doom64BlockmapOrigin[2] = {};		// origin of the map's own BLOCKMAP lump (stuck things, d64_mobj.cpp)
 	int Doom64BlockmapSize[2] = {};			// columns and rows of the map's own BLOCKMAP lump
+	TArray<unsigned> Doom64BlockStarts;		// first line of each of these blocks, and one more (d64_move.cpp)
+	TArray<int> Doom64BlockLines;			// their lines
+	TArray<AActor *> Doom64BlockThings;		// last thing linked into each of them (empty: the map has no valid BLOCKMAP or NODES)
+	TArray<FDoom64Node> Doom64Nodes;		// the map's own nodes
+	TArray<int> Doom64SubsectorSectors;		// sector of each of their subsectors
+	TArray<uint16_t> Doom64LineAngles;		// direction of each line, from the first of its segs
+	TArray<int> Doom64LineCrossed;			// when a fast player last ran each line before being past it
 	TArray<FDoom64Subsector> Doom64Subsectors;	// subsectors of the map's own nodes, for the automap (d64_automap.cpp)
 	TArray<DVector2> Doom64Outlines;		// their corners
 	int Doom64SkyIndex = -1;				// texture list entry of the map's sky (SKYDEFS), -1 if none (d64_sky.cpp)

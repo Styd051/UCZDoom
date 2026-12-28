@@ -92,6 +92,7 @@
 #include "d64_features.h"
 #include "d64_macros.h"
 #include "d64_password.h"
+#include "d64_random.h"
 #include "d64_story.h"
 #include "d64_title.h"
 #include "d64_demo.h"
@@ -1567,6 +1568,7 @@ void FLevelLocals::DoLoadLevel(const FString &nextmapname, int position, bool au
 	}
 	else if (!savegamerestore)
 	{
+		D64_ClearRandom();	// [UCZDoom] DOOM 64: the game starts at the first random number, whatever the map drew (Kex 14017eb30)
 		D64_StartMap(this);	// [UCZDoom] DOOM 64: the line tagged 999
 	}
 

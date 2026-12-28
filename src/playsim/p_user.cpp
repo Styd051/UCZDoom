@@ -62,6 +62,7 @@
 #include "serialize_obj.h" // IWYU pragma: keep
 #include "serializer_doom.h"
 #include "vm.h"
+#include "d64_move.h"
 #include "d64_scroll.h"
 
 extern int paused;
@@ -1684,13 +1685,21 @@ void P_PlayerThink (player_t *player)
 	player->cheats &= ~CF_NOVIEWPOSINTERP;
 	player->mo->FloatVar("prevBob") = player->bob;
 
+	// [UCZDoom] What the floor does to a DOOM 64 player: before their own push in the Kex engine.
+	const bool d64moves = D64_MovesExactly(player->mo);
+	if (d64moves)
+	{
+		if (player->mo->ObjectFlags & OF_JustSpawned) player->onground = player->mo->Z() <= player->mo->floorz;
+		D64_PlayerInSpecialSector(player);
+	}
+
 	IFVIRTUALPTRNAME(player->mo, NAME_PlayerPawn, PlayerThink)
 	{
 		VMValue param = player->mo;
 		VMCall(func, &param, 1, nullptr, 0);
 	}
 
-	D64_PlayerInSpecialSector(player);	// [UCZDoom] scrolling floors push the player
+	if (!d64moves) D64_PlayerInSpecialSector(player);	// [UCZDoom]
 
 	if (BobType == PSPB_2D)
 		P_BobWeapon(player);

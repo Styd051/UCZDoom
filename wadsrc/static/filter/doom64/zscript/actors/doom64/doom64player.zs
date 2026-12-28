@@ -50,6 +50,7 @@ class Doom64Player : DoomPlayer
 		Height 64;
 		Player.ViewHeight 56;
 		Player.UseRange 64;
+		ReactionTime 0;
 		Player.ForwardMove 2, 2;
 		Player.SideMove 2, 2;
 		BloodType "Doom64Blood";
@@ -113,6 +114,47 @@ class Doom64Player : DoomPlayer
 	{
 		movefactor = 0;
 		bobfactor = 0;
+	}
+
+	//===========================================================================
+	//
+	// Push of the keys, in the whole numbers of the Kex engine (1401806e0,
+	// d64_move.cpp): forwards, then to the side, only when the player was on the
+	// floor after their last step.
+	//
+	//===========================================================================
+
+	override void MovePlayer()
+	{
+		if (!D64KexMoves())
+		{
+			Super.MovePlayer();
+			return;
+		}
+
+		UserCmd cmd = player.cmd;
+		if (player.turnticks)
+		{
+			player.turnticks--;
+			A_SetAngle(Angle + (180. / TURN180_TICKS), SPF_INTERPOLATE);
+		}
+		else
+		{
+			Angle += cmd.yaw * (360. / 65536.);
+		}
+		if (!(cmd.forwardmove | cmd.sidemove)) return;
+
+		double fm = cmd.forwardmove, sm = cmd.sidemove;
+		[fm, sm] = TweakSpeeds(fm, sm);
+		double factor = Speed * (CanCrouch() ? player.crouchfactor : 1.);
+		if (player.onground) D64Thrust(int(fm * factor * 8), int(sm * factor * 8));
+
+		if (!(player.cheats & CF_PREDICTING)) PlayRunning();
+		if (player.cheats & CF_REVERTPLEASE)
+		{
+			player.cheats &= ~CF_REVERTPLEASE;
+			player.camera = player.mo;
+		}
 	}
 
 	//===========================================================================
@@ -194,6 +236,14 @@ class Doom64Player : DoomPlayer
 
 	override void PlayerThink()
 	{
+		if (bJustAttacked && player != null && D64KexMoves())
+		{
+			// The chainsaw pulls the player (Kex 1401806e0: 0xC800 instead of the keys).
+			player.cmd.yaw = 0;
+			player.cmd.forwardmove = 0x1900;
+			player.cmd.sidemove = 0;
+			bJustAttacked = false;
+		}
 		Super.PlayerThink();
 
 		if (player == null || player.mo != self) return;

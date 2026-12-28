@@ -77,6 +77,13 @@ struct mapsubsector64_t
 	uint16_t firstseg;
 };
 
+struct mapnode64_t
+{
+	int16_t x, y, dx, dy;	// partition line
+	int16_t bbox[2][4];
+	uint16_t children[2];	// NF_SUBSECTOR (0x8000): a subsector
+};
+
 struct mapseg64_t
 {
 	uint16_t v1, v2;
@@ -120,6 +127,7 @@ static_assert(sizeof(mapsector64_t) == 24, "DOOM 64 sector record must be 24 byt
 static_assert(sizeof(mapsidedef64_t) == 12, "DOOM 64 sidedef record must be 12 bytes");
 static_assert(sizeof(maplinedef64_t) == 16, "DOOM 64 linedef record must be 16 bytes");
 static_assert(sizeof(mapthing64_t) == 14, "DOOM 64 thing record must be 14 bytes");
+static_assert(sizeof(mapnode64_t) == 28, "DOOM 64 node record must be 28 bytes");
 
 //===========================================================================
 //
@@ -684,11 +692,110 @@ void MapLoader::LoadDoom64Subsectors(MapData *map)
 
 //===========================================================================
 //
+// MapLoader :: LoadDoom64Blocks
+//
+// The map's own NODES and BLOCKMAP, for the moves of the Kex engine
+// (d64_move.cpp): the sector under a point, and the lines tried in each
+// block. A line left out of the BLOCKMAP stops nobody there. The direction of
+// a line comes from the segs which start with it, as in the Kex engine
+// (140176fc0). A map without valid ones keeps the moves of UZDoom.
+//
+//===========================================================================
+
+void MapLoader::LoadDoom64Blocks(MapData *map)
+{
+	auto blockdata = map->Read(ML_BLOCKMAP);
+	auto nodedata = map->Read(ML_NODES);
+	auto ssdata = map->Read(ML_SSECTORS);
+	auto segdata = map->Read(ML_SEGS);
+	auto linedata = map->Read(ML_LINEDEFS);
+	auto words = (const int16_t *)blockdata.Data();
+	auto nodes = (const mapnode64_t *)nodedata.Data();
+	auto subs = (const mapsubsector64_t *)ssdata.Data();
+	auto segs = (const mapseg64_t *)segdata.Data();
+	auto lines = (const maplinedef64_t *)linedata.Data();
+	const unsigned numwords = blockdata.Size() / sizeof(int16_t);
+	const unsigned numnodes = nodedata.Size() / sizeof(mapnode64_t);
+	const unsigned numsubs = ssdata.Size() / sizeof(mapsubsector64_t);
+	const unsigned numsegs = segdata.Size() / sizeof(mapseg64_t);
+
+	Level->Doom64BlockThings.Clear();
+	auto reject = [](const char *what) { Printf("%s: the moves of the player are those of UZDoom on this map\n", what); };
+
+	// The loader leaves out the lines of length 0.
+	TArray<int> newlines(linedata.Size() / sizeof(maplinedef64_t), true);
+	for (auto &line : newlines) line = -1;
+	for (unsigned i = 0; i < linemap.Size(); i++) newlines[linemap[i]] = i;
+	auto findline = [&](unsigned num) { return num < newlines.Size() ? newlines[num] : -1; };
+
+	Level->Doom64LineAngles.Resize(Level->lines.Size());
+	Level->Doom64LineCrossed.Resize(Level->lines.Size());
+	for (auto &angle : Level->Doom64LineAngles) angle = 0;
+	for (auto &tic : Level->Doom64LineCrossed) tic = -2;
+	for (unsigned i = 0; i < numsegs; i++)
+	{
+		const unsigned num = (uint16_t)LittleShort(segs[i].linedef);
+		const int line = findline(num);
+		if (line >= 0 && segs[i].v1 == lines[num].v1) Level->Doom64LineAngles[line] = (uint16_t)LittleShort(segs[i].angle);
+	}
+
+	// A node only leads to the ones before it, so that a search always ends.
+	Level->Doom64Nodes.Resize(numnodes);
+	for (unsigned i = 0; i < numnodes; i++)
+	{
+		FDoom64Node &node = Level->Doom64Nodes[i];
+		node.x = LittleShort(nodes[i].x) * 65536;
+		node.y = LittleShort(nodes[i].y) * 65536;
+		node.dx = LittleShort(nodes[i].dx) * 65536;
+		node.dy = LittleShort(nodes[i].dy) * 65536;
+		for (int j = 0; j < 2; j++)
+		{
+			const unsigned child = node.children[j] = (uint16_t)LittleShort(nodes[i].children[j]);
+			if ((child & 0x8000) ? (child & 0x7fff) >= numsubs : child >= i) return reject("Bad NODES");
+		}
+	}
+
+	Level->Doom64SubsectorSectors.Resize(numsubs);
+	for (unsigned i = 0; i < numsubs; i++)
+	{
+		const unsigned first = (uint16_t)LittleShort(subs[i].firstseg);
+		const int line = first < numsegs ? findline((uint16_t)LittleShort(segs[first].linedef)) : -1;
+		const sector_t *sector = line < 0 ? nullptr : LittleShort(segs[first].side) ? Level->lines[line].backsector : Level->lines[line].frontsector;
+		if (sector == nullptr) return reject("Bad SSECTORS");
+		Level->Doom64SubsectorSectors[i] = sector->sectornum;
+	}
+	if (numsubs == 0) return reject("Bad SSECTORS");
+
+	const int columns = numwords >= 4 ? LittleShort(words[2]) : 0, rows = numwords >= 4 ? LittleShort(words[3]) : 0;
+	const unsigned numblocks = columns > 0 && rows > 0 ? columns * rows : 0;
+	if (numblocks == 0 || numwords < 4 + numblocks) return reject("Bad BLOCKMAP");
+	Level->Doom64BlockStarts.Clear();
+	Level->Doom64BlockLines.Clear();
+	for (unsigned i = 0; i < numblocks; i++)
+	{
+		Level->Doom64BlockStarts.Push(Level->Doom64BlockLines.Size());
+		for (int pos = LittleShort(words[4 + i]); ; pos++)
+		{
+			if (pos < 0 || unsigned(pos) >= numwords) return reject("Bad BLOCKMAP");
+			const int num = LittleShort(words[pos]);
+			if (num == -1) break;
+			const int line = num < 0 ? -1 : findline(num);
+			if (line >= 0) Level->Doom64BlockLines.Push(line);
+		}
+	}
+	Level->Doom64BlockStarts.Push(Level->Doom64BlockLines.Size());
+
+	Level->Doom64BlockThings.Resize(numblocks);
+	for (auto &thing : Level->Doom64BlockThings) thing = nullptr;
+}
+
+//===========================================================================
+//
 // MapLoader :: LoadDoom64Map
 //
-// Called by LoadLevel instead of the Doom format loaders. The DOOM 64 nodes
-// are not used: UZDoom builds its own, and its own blockmap (DOOM 64 block
-// lists do not start with the 0 of Doom's).
+// Called by LoadLevel instead of the Doom format loaders. UZDoom builds its
+// own nodes and its own blockmap (DOOM 64 block lists do not start with the 0
+// of Doom's); those of the map are kept for the moves of the Kex engine.
 //
 //===========================================================================
 
@@ -706,6 +813,7 @@ void MapLoader::LoadDoom64Map(MapData *map)
 	D64_SpawnScrollers(Level);	// scrolling walls, floors and ceilings (idem)
 	TexAnim.ResetDoom64Animations();	// the texture animations start over, also when loading a game (Kex 14017a470)
 	LoadDoom64Subsectors(map);
+	LoadDoom64Blocks(map);
 	const int retained = LoadDoom64Things(map);
 	Level->Doom64KeySkulls = D64_FindKeySkulls(MapThingsConverted, Level->Doom64HeldThings);
 	ForceNodeBuild = true;
