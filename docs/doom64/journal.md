@@ -6435,3 +6435,30 @@ Strife, un est identique à avant. Sélecteur et noms des mods OK.
 **Test de l'utilisateur** (28/12/2026), en jeu : « tout semble fonctionner correctement jusqu'à présent ».
 
 **Accord de l'utilisateur** (28/12/2026) : commit et envoi demandés. **D.7 terminée**, et avec elle les démos d'origine (D.1 à D.7). Prochaine étape : phase 8, à revérifier et à découper avant tout code.
+
+### L'icône d'UCZDoom (29/12/2026)
+
+**Demande de l'utilisateur**, avant la phase 8 : remplacer l'icône d'UZDoom, le « U », par la sienne, un « D » moitié gros pixels, moitié haute définition (610 × 1 278, fond transparent).
+
+**Choix** : le « D » remplace aussi le « U » blanc de l'écran de chargement ; la fenêtre du sélecteur, qui n'avait pas d'icône, reçoit la sienne. La lettre vient du logo officiel de Doom : même risque que pour le logo
+(Bethesda peut demander son retrait), dit à l'utilisateur dans le plan.
+
+**Fait** :
+- `src/win32/icon1.ico` : dix tailles, de 16 à 256, chacune réduite depuis l'original, couleurs pesées par leur transparence. La lettre est deux fois plus haute que large : elle reste entière, sans déformation, au milieu
+  d'un carré vide.
+- `wadsrc/static/graphics/bootlogo.png` : la même lettre, 192 × 400, sur fond noir. Elle sert à DOOM 64, Doom et Doom II ; Heretic, Hexen et Strife gardent leur propre écran.
+- `LoadProgramIcon` (`libraries/ZWidget/src/window/win32/win32_display_window.cpp`) : UZDoom ne donne jamais d'icône à ses fenêtres ZWidget ; celles du sélecteur, des erreurs et du réseau prennent maintenant celle du programme.
+- « À propos » et `README.md` : icône de Styd051, lettre du logo de Doom. L'icône d'UZDoom reste citée, car les fichiers Linux et macOS du dépôt s'en servent encore.
+- À savoir : Ninja ne voit pas qu'une icône a changé ; il faut supprimer `build/src/CMakeFiles/zdoom.dir/win32/zdoom.rc.res` avant de compiler.
+
+**Tests** :
+- Compilation sans nouvel avertissement ; `modcheck` OK.
+- Les dix tailles relues dans `uczdoom.exe` : égales au calcul, au point près. Pareil pour l'icône que Windows reçoit des fenêtres du sélecteur (thèmes sombre et clair), d'erreur et du jeu.
+- Écran de chargement filmé : DOOM 64 en Vulkan et en OpenGL, Doom II ; Heretic montre bien le sien. Hexen et Strife : pas filmés.
+- MAP01, 02, 05 et 12 (900 tics) et SVE identiques au pixel ; Doom, Doom II, Heretic, Hexen et Strife : bruit habituel. Sélecteur et noms des mods OK.
+
+**Pas essayé** : la fenêtre d'attente du réseau ; l'affichage de Windows à plus de 100 %.
+
+**Test de l'utilisateur** (29/12/2026) : « tout semble fonctionner correctement ».
+
+**Accord de l'utilisateur** (29/12/2026) : commit et envoi demandés. Prochaine étape : phase 8, à revérifier et à découper avant tout code.

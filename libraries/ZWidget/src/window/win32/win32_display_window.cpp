@@ -81,10 +81,21 @@ static double DelayLoadGetDpiScale(HWND hwnd)
 	}
 }
 
+// [UCZDoom] The icon of the program, in one of the two sizes Windows asks for. 101 is IDI_ICON1 of the executable;
+// a program without it gets no icon, as before.
+static HICON LoadProgramIcon(int widthMetric, int heightMetric)
+{
+	return (HICON)LoadImage(GetModuleHandle(0), MAKEINTRESOURCE(101), IMAGE_ICON, GetSystemMetrics(widthMetric), GetSystemMetrics(heightMetric), LR_DEFAULTCOLOR);
+}
+
 Win32DisplayWindow::Win32DisplayWindow(DisplayWindowHost* windowHost, Win32DisplayWindow* owner, RenderAPI renderAPI, struct WindowParams params) : WindowHost(windowHost), PopupWindow(params.popup)
 {
 	Windows.push_front(this);
 	WindowsIterator = Windows.begin();
+
+	// [UCZDoom] UZDoom never gives an icon to its windows.
+	static HICON programIcon = LoadProgramIcon(SM_CXICON, SM_CYICON);
+	static HICON programSmallIcon = LoadProgramIcon(SM_CXSMICON, SM_CYSMICON);
 
 	WNDCLASSEX classdesc = {};
 	classdesc.cbSize = sizeof(WNDCLASSEX);
@@ -92,6 +103,8 @@ Win32DisplayWindow::Win32DisplayWindow(DisplayWindowHost* windowHost, Win32Displ
 	classdesc.style = CS_VREDRAW | CS_HREDRAW | CS_DBLCLKS;
 	classdesc.lpszClassName = L"ZWidgetWindow";
 	classdesc.lpfnWndProc = &Win32DisplayWindow::WndProc;
+	classdesc.hIcon = programIcon;
+	classdesc.hIconSm = programSmallIcon;
 	RegisterClassEx(&classdesc);
 
 	// Microsoft logic at its finest:
@@ -774,11 +787,11 @@ LRESULT Win32DisplayWindow::OnWindowMessage(UINT msg, WPARAM wparam, LPARAM lpar
 		// int dpi = lparam;
 		if (wparam == ICON_BIG)
 		{
-			return (LRESULT)LargeIcon;
+			return LargeIcon ? (LRESULT)LargeIcon : (LRESULT)GetClassLongPtr(WindowHandle.hwnd, GCLP_HICON); // [UCZDoom] the icon of the program
 		}
 		else if (wparam == ICON_SMALL || wparam == ICON_SMALL2)
 		{
-			return (LRESULT)SmallIcon;
+			return SmallIcon ? (LRESULT)SmallIcon : (LRESULT)GetClassLongPtr(WindowHandle.hwnd, GCLP_HICONSM); // [UCZDoom]
 		}
 	}
 	else if (msg == WM_CLOSE)

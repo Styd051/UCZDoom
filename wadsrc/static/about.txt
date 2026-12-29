@@ -20,11 +20,11 @@ UCZDoom is based on UZDoom (https://zdoom.org/), a continuation of ZDoom and GZD
 - The countless modders, mappers, and artists in the DOOM community who continue to create amazing content.
 - All the contributors who have submitted code, reported bugs, translated, and helped improve the project over the years.
 
-The UCZDoom logo was made by Styd051. The letters DOOM in it are those of the original DOOM logo, which belongs to id Software.
+The UCZDoom logo and icon were made by Styd051. The letters DOOM in the logo and the letter D of the icon are those of the original DOOM logo, which belongs to id Software.
 
 The GEC logo, shown in the credits of DOOM 64 to thank Team GEC, belongs to Team GEC. The UZDoom logo, shown there too, was designed by Carlos "Cardboard Marty" Sanchez, copyrighted to the UZDoom team, licensed under Creative Commons BY-SA 4.0
 
-The UZDoom Icon, used by UCZDoom for now, was designed by Carlos "Cardboard Marty" Sanchez, copyrighted to the UZDoom team, licensed under Creative Commons BY-SA 4.0
+The UZDoom Icon, still used by the Linux and macOS files of UCZDoom, was designed by Carlos "Cardboard Marty" Sanchez, copyrighted to the UZDoom team, licensed under Creative Commons BY-SA 4.0
 
 # Licensing
 
