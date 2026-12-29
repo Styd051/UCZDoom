@@ -309,7 +309,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 232 | écrase une fois : 8/tic jusqu'au sol + 8, remonte, s'arrête |
 | 233 | gèle l'activateur (`tag` tics) |
 | 234 | la première lumière (LIGHTS) de tag `tag` prend en 64 tics la couleur de chaque lumière de tag `macrointeger` (Kex ; RE dans l'autre sens) |
-| 235 | les cinq couleurs des secteurs de tag `tag` prennent en 64 tics celles du premier secteur de tag `macrointeger` (Kex : gris compris ; RE : couleurs ≥ 256 seulement) |
+| 235 | les cinq couleurs des secteurs de tag `tag` prennent en 64 tics celles du premier secteur de tag `macrointeger` (Kex : gris compris ; RE : couleurs ≥ 256 seulement) ; les secteurs qui partagent une couleur changent ensemble, depuis la même couleur de départ |
 | 236-239 | plateformes de `macrointeger` : descendre-attendre-remonter (236 à 8/tic, 237 à 16) ou l'inverse (238, 239) ; Kex garde le point bas sous le sol et le point haut au-dessus [Ghidra] |
 | 240 | utilise une ligne tirée au hasard (`P_Random % n`) parmi celles du tag dont le special diffère ; Kex : sans limite de nombre, même pendant une macro (RE : 16 au plus, rien si une macro tourne) [Ghidra] |
 | 241 | split : plafond + n, sol − n, 2/tic, muet ; si gêné, les deux plans reviennent [Ghidra] |

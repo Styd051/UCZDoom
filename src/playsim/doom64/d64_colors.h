@@ -26,10 +26,8 @@ class F2DDrawer;
 // (the Kex engine's: brightness setting + 100; by default, the setting's).
 void D64_UpdateColors(FLevelLocals *Level, float factor = -1.f);
 
-// The colour of an entry of the light table with the light factor last used
-// (without the colour morphs), and, once the thinkers of a tic are done, the
-// colours computed again if the light table changed (Doom64ColorsDirty).
-PalEntry D64_LightTableColor(FLevelLocals *Level, unsigned index);
+// Once the thinkers of a tic are done: gives the colours shown by the light
+// table to the sectors and walls again if something changed (Doom64ColorsDirty).
 void D64_RefreshColors(FLevelLocals *Level);
 
 // Colours of a game just loaded (the light table is saved with the map).

@@ -53,9 +53,9 @@ bool D64_StartLightStrobing(FLevelLocals *Level, int tag);
 bool D64_ChangeLightByTag(FLevelLocals *Level, int tag);
 bool D64_DoSectorLightChange(FLevelLocals *Level, int tag);
 
-// The colours shown by the light table while the morphs of 234 and 235 run
-// (called by D64_UpdateColors with the table it has just computed).
-void D64_ApplyLightMorphs(FLevelLocals *Level, TArray<PalEntry> &table);
+// Shows the lights that are turning into others (234 and 235) where they are,
+// over the colours D64_UpdateColors has just set (a game just loaded).
+void D64_ShowLightMorphs(FLevelLocals *Level);
 
 // Saves the DOOM 64 map data the specials change (sector specials, sector and
 // line flags, sector colours, light table), with the map.

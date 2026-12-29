@@ -572,6 +572,8 @@ public:
 
 	// [UCZDoom] DOOM 64 map data kept after loading (src/playsim/doom64)
 	TArray<PalEntry> Doom64Lights;			// light table: 256 greys, then the colours of the LIGHTS lump
+	TArray<PalEntry> Doom64LightsSet;		// the same with the light factor of the map
+	TArray<PalEntry> Doom64LightsShown;		// the colours shown: the set ones, but where one turns into another
 	TArray<uint16_t> Doom64SectorLights;	// 5 light table entries per sector (D64_LIGHT_FLOOR...)
 	TArray<uint32_t> Doom64LineFlags;		// DOOM 64 flags of each line
 	TArray<uint8_t> Doom64BlankSides;		// BLANK textures of each side: 1 top, 2 bottom, 4 middle (no bullet puff; a missile vanishes on a one-sided middle)

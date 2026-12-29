@@ -154,26 +154,15 @@ static PalEntry D64_LightColor(PalEntry base, unsigned index, float factor)
 
 //==========================================================================
 //
-// D64_UpdateColors
+// D64_ApplyColors
+//
+// Gives the colours shown by the light table to the sectors and to the walls.
 //
 //==========================================================================
 
-// The light factor of the last D64_UpdateColors (the fade-in of a map has its own).
-static float D64LastPercent = -1;
-
-void D64_UpdateColors(FLevelLocals *Level, float percent)
+static void D64_ApplyColors(FLevelLocals *Level)
 {
-	if (percent < 0) percent = float(max<int>(d64_brightness, D64InfraredFactor) + 100);
-	D64LastPercent = percent;
-	const float factor = percent / 100.f;
-	const auto &base = Level->Doom64Lights;
-
-	TArray<PalEntry> table(base.Size(), true);
-	for (unsigned i = 0; i < base.Size(); i++)
-	{
-		table[i] = D64_LightColor(base[i], i, factor);
-	}
-	D64_ApplyLightMorphs(Level, table);	// colours turning into others (specials 234 and 235)
+	const auto &table = Level->Doom64LightsShown;
 
 	auto sectorColor = [&](const sector_t *sec, int which) -> PalEntry
 	{
@@ -236,23 +225,36 @@ void D64_UpdateColors(FLevelLocals *Level, float percent)
 
 //==========================================================================
 //
-// D64_LightTableColor / D64_RefreshColors
+// D64_UpdateColors / D64_RefreshColors
+//
+// As in the Kex engine, each light of the table has three colours: the base,
+// the one set by the light factor of the map and the one shown. A new factor
+// (140160a00) sets the last two from the base; a colour that turns into
+// another (d64_lights.cpp) only changes the one it shows until it is done.
 //
 //==========================================================================
 
-PalEntry D64_LightTableColor(FLevelLocals *Level, unsigned index)
+void D64_UpdateColors(FLevelLocals *Level, float percent)
 {
+	if (percent < 0) percent = float(max<int>(d64_brightness, D64InfraredFactor) + 100);
+	const float factor = percent / 100.f;
 	const auto &base = Level->Doom64Lights;
-	if (index >= base.Size()) return PalEntry(255, 255, 255, 255);
-	const float percent = D64LastPercent < 0 ? float(max<int>(d64_brightness, D64InfraredFactor) + 100) : D64LastPercent;
-	return D64_LightColor(base[index], index, percent / 100.f);
+
+	auto &set = Level->Doom64LightsSet;
+	set.Resize(base.Size());
+	for (unsigned i = 0; i < base.Size(); i++)
+	{
+		set[i] = D64_LightColor(base[i], i, factor);
+	}
+	Level->Doom64LightsShown = set;
+	D64_ApplyColors(Level);
 }
 
 void D64_RefreshColors(FLevelLocals *Level)
 {
 	if (Level->maptype != MAPTYPE_DOOM64 || !Level->Doom64ColorsDirty) return;
 	Level->Doom64ColorsDirty = false;
-	D64_UpdateColors(Level, D64LastPercent);
+	D64_ApplyColors(Level);
 }
 
 //==========================================================================
@@ -267,12 +269,17 @@ void D64_RefreshColors(FLevelLocals *Level)
 // without applying it; changing the brightness setting applies it.
 // DOOM64-RE applies the final factor.
 //
+// It runs with the lights, before the colours that turn into others (it is
+// there first): they show over it, as in the Kex engine.
+//
 //==========================================================================
 
 class DDoom64FadeIn : public DThinker
 {
 	DECLARE_CLASS(DDoom64FadeIn, DThinker)
 public:
+	static const int DEFAULT_STAT = STAT_LIGHT;
+
 	void Construct()
 	{
 		m_Factor = 0;
@@ -300,12 +307,15 @@ public:
 
 IMPLEMENT_CLASS(DDoom64FadeIn, false, false)
 
-// Colours of a loaded game: with the light factor of the fade-in if it still runs.
+// Colours of a loaded game: with the light factor of the fade-in if it still runs, and the colours
+// that were turning into others.
 void D64_RestoreColors(FLevelLocals *Level)
 {
 	auto it = Level->GetThinkerIterator<DDoom64FadeIn>();
 	DDoom64FadeIn *fade = it.Next();
 	D64_UpdateColors(Level, fade != nullptr ? fade->m_Factor : -1.f);
+	D64_ShowLightMorphs(Level);
+	D64_ApplyColors(Level);
 }
 
 void D64_StartFadeIn(FLevelLocals *Level)

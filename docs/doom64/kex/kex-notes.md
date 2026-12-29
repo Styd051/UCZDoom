@@ -1824,8 +1824,9 @@ de chaque fonction sera revérifié à l'étape qui l'utilise.
 - **17** (strobe, `14015f5d0` avec 30) : secteurs du tag sans thinker de lumière. Inutilisé dans les
   données (IWAD et DOOM64RR).
 - **93** : retire le drapeau « pas d'entre-tuerie » (bit 31) des objets dont le tid vaut le tag.
-  **94** : réveille les objets du tid qui ont un état de vue (cible = activateur, état de vue posé
-  directement, sans action) ; Kex ignore en plus les **cadavres** (drapeau `0x100000`) et un
+  **94** : réveille les objets du tid qui ont un état de vue (cible = activateur, seuil à 0, état de
+  vue posé directement, sans action ; 19 types dans la table `1403e9540`, joueur et bots compris,
+  sans le Cyberdemon du titre) ; Kex ignore en plus les **cadavres** (drapeau `0x100000`) et un
   activateur en cours de retrait (RE ne teste ni l'un ni l'autre).
 - **200 / 201** (caméra qui suit ou fixe, `1401540f0`), **243** (caméra mobile, thinker
   `MoveCamera`, segments de 164 tics vers les objets tid, tid + 1…), **225** (séisme, thinker
@@ -2031,7 +2032,11 @@ relue dans le code machine), fondu de couleur `140160700` / `140160650`, table L
   couleur réglée par la luminosité (`140160a00`), `[3..5]` couleur affichée, `[10]` tag.
 - **Fondu de couleur** (`140160700`) : l'entrée a prend tout de suite la base de b ; sa couleur
   affichée va de sa couleur réglée vers celle de b, de 4 / 256 par tic (64 tics), puis le thinker
-  finit au 65ᵉ tic (une macro l'attend).
+  finit au 65ᵉ tic (une macro l'attend) : la couleur affichée devient alors la couleur réglée.
+  - **Plusieurs secteurs partagent la même entrée**, et le 235 lance un thinker par secteur et par
+    couleur. Tous partent de la couleur réglée, inchangée jusqu'à la fin : ils font donc le même
+    fondu. MAP33 : 42 secteurs, 210 thinkers, 5 entrées changées. Mesuré dans une vidéo de Kex de
+    l'utilisateur (29/12/2026) : 64 tics, en ligne droite, à 1 % près de la règle.
   - **234** : la première entrée de tag `tag` prend la couleur de chaque entrée de tag
     `macrointeger` (RE : chaque entrée de tag `tag` prend celle de la première de tag
     `macrointeger`) ; une seule carte (MAP30), une lumière par tag : même résultat.
@@ -2046,7 +2051,8 @@ relue dans le code machine), fondu de couleur `140160700` / `140160650`, table L
 | Variation (8, 9, 11) | bornée en haut | bornée | dépasse de 2 | — | — | — |
 | SYNCSPECIALS : strobes | 2, 3, 202-206, 208 | sans 203 ni 205 | — | — | — | — |
 | 234 | la première de tag `tag` | chaque entrée de tag `tag` | — | ACS | ACS | — |
-| 235 | cinq entrées, gris compris | couleurs ≥ 256 | — | ACS (`SectorCopy`) | ACS | — |
+| 235 | cinq entrées, gris compris | couleurs ≥ 256 | comme Kex | `SectorCopy`, une couleur par secteur | par secteur | — |
+| 235 : départ du fondu | couleur réglée | couleur affichée | comme Kex | celle du secteur | celle du secteur | — |
 | Hasard | table de Kex | table de RE | générateur de Boom | GZDoom | UZDoom | — |
 
 **Usage** [données] : specials de secteur 1 (136), 2 (19), 3 (6), 8 (10), 9 (80), 11 (116),
@@ -2057,7 +2063,7 @@ enregistrements de macros (16 cartes), 234 dans 3 (MAP30) ; le special de ligne 
 secteurs, que le rendu d'UZDoom ajoute déjà au texel ; thinkers `DDoom64LightFlash`,
 `DDoom64FireFlicker`, `DDoom64Strobe`, `DDoom64Glow`, `DDoom64SequenceLight`, `DDoom64CombineLight`,
 `DDoom64LightMorph`) ; special Doom 64 des secteurs dans `Doom64SectorSpecials` ; tags des lumières
-dans `Doom64LightTags` ; couleurs recalculées une fois par tic si la table change ; données Doom 64
+dans `Doom64LightTags` ; couleurs de la table gardées comme Kex, base, réglée et affichée (`Doom64LightsSet`, `Doom64LightsShown`, 29/12/2026), données aux secteurs une fois par tic si elles changent ; données Doom 64
 des cartes sauvegardées (`D64_SerializeLevel`).
 
 ### Copies de secteur et couleurs par valeur (vérifiées à l'étape 4.5a)

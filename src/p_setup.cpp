@@ -352,6 +352,8 @@ void FLevelLocals::ClearLevelData(bool fullgc)
 	loadlines.Clear();
 	loadsides.Clear();
 	Doom64Lights.Clear();
+	Doom64LightsSet.Clear();
+	Doom64LightsShown.Clear();
 	Doom64SectorLights.Clear();
 	Doom64LineFlags.Clear();
 	Doom64BlankSides.Clear();

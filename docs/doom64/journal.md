@@ -6462,3 +6462,37 @@ Strife, un est identique à avant. Sélecteur et noms des mods OK.
 **Test de l'utilisateur** (29/12/2026) : « tout semble fonctionner correctement ».
 
 **Accord de l'utilisateur** (29/12/2026) : commit et envoi demandés. Prochaine étape : phase 8, à revérifier et à découper avant tout code.
+
+### Couleurs qui changeaient d'un coup (premier bogue de portage avant la phase 8, 29/12/2026)
+
+**Décision de l'utilisateur** : avant la phase 8, corriger tous les bogues de portage trouvés en jouant, un à la fois.
+
+**Son bogue** : dans MAP33, quand le logo DOOM descend, `Sector_CopyLightsAndInterpolate` (235) changeait les couleurs d'un coup au lieu de les changer peu à peu. Il a filmé la scène dans Kex et chez nous, et donné les macros
+décompilées de la carte. Il demandait aussi de vérifier `Thing_Alert` (94).
+
+**Cause** : erreur de l'étape 4.4. Les 42 secteurs de tag 13 partagent les mêmes entrées de la table des lumières, et le 235 lance un fondu par secteur et par couleur. Chez nous, le deuxième fondu d'une même entrée partait de la
+couleur d'arrivée, déjà écrite par le premier. Kex garde trois couleurs par lumière (base, réglée, affichée), et tous les fondus partent de la couleur réglée. Nous n'en gardions qu'une. L'essai de la 4.4 avait un seul secteur par
+couleur, et les relevés des démos ne contiennent pas les couleurs.
+
+**Cartes touchées** [données] : 20 des 96 actions 235 du jeu (MAP04 : 12, MAP12, MAP18 : 2, MAP29 : 3, MAP31, MAP33), et 172 sur 237 dans 25 cartes de DOOM64RR.
+
+**Correction** :
+- `Doom64LightsSet` et `Doom64LightsShown` (`g_levellocals.h`), à côté de la base ; `D64_UpdateColors` calcule les deux, `D64_ApplyColors` les donne aux secteurs et aux murs (`d64_colors.cpp`) ;
+- `DDoom64LightMorph` (`d64_lights.cpp`) part de la couleur réglée, écrit la couleur affichée, puis la couleur réglée à la fin ;
+- la montée de lumière du début de carte passe avant les fondus, comme dans Kex.
+
+**`Thing_Alert`** : fidèle à Kex, rien à corriger. Même code, mêmes 19 types réveillés dans la table de Kex. Dans les deux vidéos, les monstres sont aux mêmes endroits et tirent les mêmes coups jusqu'à la fin de la bataille,
+26 secondes après l'action. Différence entre les moteurs : les cadavres, laissés par Kex, réveillés par la N64, ressuscités par Doom64EX ; il n'y en a pas dans ces scènes.
+
+**Tests** :
+- Toutes les actions 234 et 235 des 40 cartes, lancées une par une (64 différentes) : avant, 12 fausses dans les six cartes prévues ; après, aucune. MAP45 et MAP52 de DOOM64RR : 35 actions, aucune fausse. Couleurs finales égales à
+  la règle de Kex, calculée à part depuis les données.
+- Vraie macro de MAP33 : 138 couleurs de secteur, 64 tics, aucun écart avec la règle. Filmée et comparée à la vidéo de Kex : même changement tout du long, au même moment.
+- Pendant la montée de lumière, avec la visière, avec le réglage de luminosité changé, sauvegarde puis chargement au milieu : le fondu suit la règle.
+- `Thing_Alert` : image, durée, cible et seuil des 44 objets de MAP33 et des 48 de MAP28, relevés juste après l'action : égaux à la table d'états de Kex ; les objets sans état de réveil ne bougent pas.
+- Les quatre démos : relevés identiques à ceux de la D.6 à chaque tic. MAP01, 02, 05 et 12 (900 tics) identiques au pixel. 40 cartes et 61 cartes de DOOM64RR sans erreur. Strife, SVE et Unseen Evil identiques ; Doom, Doom II,
+  Heretic, Hexen et CE : bruit habituel. Sélecteur et noms des mods OK ; compilation sans nouvel avertissement.
+
+**Test de l'utilisateur** (29/12/2026) : « tout semble fonctionner correctement », le logo change de couleur progressivement, comme dans Kex, sur la Nintendo 64 et dans Doom64EX.
+
+**Accord de l'utilisateur** (29/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.

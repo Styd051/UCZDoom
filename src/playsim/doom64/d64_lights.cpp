@@ -609,8 +609,11 @@ bool D64_StartLightStrobing(FLevelLocals *Level, int tag)
 //
 // Colour morphs (Kex engine 140160700 / 140160650): the light dest of the
 // light table takes the colour of the light src. Its base colour becomes the
-// source's at once; the colour shown goes from the one dest had to the one
-// src has by 4 / 256 a tic (64 tics), and the thinker ends at the 65th tic.
+// source's at once; the colour shown goes from the set colour of dest to the
+// one of src by 4 / 256 a tic (64 tics), and the thinker ends at the 65th
+// tic, when it becomes the set colour. Many sectors share a light: a special
+// 235 then starts several morphs of the same light, which must all start from
+// its old colour. Hence the set colour, which stays the old one until the end.
 //
 //==========================================================================
 
@@ -624,10 +627,12 @@ public:
 	{
 		m_Dest = dest;
 		m_Src = src;
-		m_Start = D64_LightTableColor(Level, dest);
 		m_Inc = 0;
-		auto &base = Level->Doom64Lights;
-		if (dest < base.Size() && src < base.Size()) base[dest] = base[src];
+		if (IsValid())
+		{
+			m_Start = Level->Doom64LightsSet[dest];
+			Level->Doom64Lights[dest] = Level->Doom64Lights[src];
+		}
 		D64_NoteThinker(Level, this);
 	}
 
@@ -640,11 +645,31 @@ public:
 			("inc", m_Inc);
 	}
 
+	bool IsValid() const
+	{
+		const unsigned count = Level->Doom64Lights.Size();
+		return m_Dest < count && m_Src < count && Level->Doom64LightsSet.Size() == count && Level->Doom64LightsShown.Size() == count;
+	}
+
+	void Show()
+	{
+		if (!IsValid() || m_Inc > 256) return;
+		const PalEntry s = m_Start, t = Level->Doom64LightsSet[m_Src];
+		auto step = [this](int from, int to) { return from + (((to - from) * m_Inc) >> 8); };
+		Level->Doom64LightsShown[m_Dest] = PalEntry(255, step(s.r, t.r), step(s.g, t.g), step(s.b, t.b));
+	}
+
 	void Tick() override
 	{
 		m_Inc += 4;
-		Level->Doom64ColorsDirty = true;
-		if (m_Inc > 256) Destroy();
+		if (m_Inc <= 256)
+		{
+			Show();
+			Level->Doom64ColorsDirty = true;
+			return;
+		}
+		if (IsValid()) Level->Doom64LightsSet[m_Dest] = Level->Doom64LightsShown[m_Dest];
+		Destroy();
 	}
 
 	unsigned m_Dest = 0;
@@ -655,22 +680,10 @@ public:
 
 IMPLEMENT_CLASS(DDoom64LightMorph, false, false)
 
-void D64_ApplyLightMorphs(FLevelLocals *Level, TArray<PalEntry> &table)
+void D64_ShowLightMorphs(FLevelLocals *Level)
 {
 	auto it = Level->GetThinkerIterator<DDoom64LightMorph>(NAME_None, STAT_LIGHT);
-	DDoom64LightMorph *morph = it.Next();
-	if (morph == nullptr) return;
-
-	// The target is the colour of the source without the morphs (the Kex engine reads its settled colour).
-	const TArray<PalEntry> settled = table;
-	for (; morph != nullptr; morph = it.Next())
-	{
-		if (morph->m_Inc > 256 || morph->m_Dest >= table.Size() || morph->m_Src >= table.Size()) continue;
-		const PalEntry s = morph->m_Start, t = settled[morph->m_Src];
-		const int inc = morph->m_Inc;
-		auto step = [inc](int from, int to) { return from + (((to - from) * inc) >> 8); };
-		table[morph->m_Dest] = PalEntry(255, step(s.r, t.r), step(s.g, t.g), step(s.b, t.b));
-	}
+	while (DDoom64LightMorph *morph = it.Next()) morph->Show();
 }
 
 //==========================================================================
