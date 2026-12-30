@@ -1685,7 +1685,8 @@ static int Grind(AActor* actor, int items)
 		return true;   // keep checking
 	}
 
-	if (!(actor->flags & MF_SOLID) || (actor->flags & MF_NOCLIP))
+	// [UCZDoom] "noclip" does not save the player of DOOM 64 from a crusher, as in the Kex engine.
+	if (!(actor->flags & MF_SOLID) || ((actor->flags & MF_NOCLIP) && !D64_MovesExactly(actor)))
 	{
 		return false;
 	}

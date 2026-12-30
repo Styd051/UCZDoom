@@ -29,6 +29,7 @@
 #include "doomdef.h"
 #include "p_local.h"
 #include "p_spec.h"
+#include "p_3dmidtex.h"
 #include "m_random.h"
 #include "s_sound.h"
 #include "s_sndseq.h"
@@ -140,17 +141,90 @@ void DDoom64Mover::Serialize(FSerializer &arc)
 		("interp_floor", m_Interp_Floor);
 }
 
+// Returns how far the plane moved.
+double DDoom64Mover::SetPlane(int pos, double height)
+{
+	secplane_t &plane = pos == sector_t::floor ? m_Sector->floorplane : m_Sector->ceilingplane;
+	const double moved = height - plane.ZatPoint(m_Sector->centerspot);
+	plane.setD(plane.PointToDist(m_Sector->centerspot, height));
+	m_Sector->ChangePlaneTexZ(pos, moved);
+	return moved;
+}
+
+bool DDoom64Mover::HasRoom(int pos, double moved, bool crush, bool goback)
+{
+	const int damage = crush ? D64_CRUSHDAMAGE : -1;
+	// What a mod may have tied to the sector goes with it.
+	bool room = P_Scroll3dMidtex(m_Sector, damage, moved, pos == sector_t::ceiling, false);
+	if (!P_MoveLinkedSectors(m_Sector, damage, moved, pos == sector_t::ceiling, false)) room = false;
+	if (P_ChangeSector(m_Sector, damage, moved, pos, goback)) room = false;
+	if (pos == sector_t::floor) m_Sector->AdjustFloorClip();
+	return room;
+}
+
+bool DDoom64Mover::PutFloor(double height, bool crush, bool goback)
+{
+	return HasRoom(sector_t::floor, SetPlane(sector_t::floor, height), crush, goback);
+}
+
+bool DDoom64Mover::PutCeiling(double height, bool crush, bool goback)
+{
+	return HasRoom(sector_t::ceiling, SetPlane(sector_t::ceiling, height), crush, goback);
+}
+
+bool DDoom64Mover::PutPlanes(double floor, double ceiling, bool goback)
+{
+	const double floormoved = SetPlane(sector_t::floor, floor);
+	const double ceilingmoved = SetPlane(sector_t::ceiling, ceiling);
+	const bool room = HasRoom(sector_t::floor, floormoved, false, goback);
+	return HasRoom(sector_t::ceiling, ceilingmoved, false, goback) && room;
+}
+
+//==========================================================================
+//
+// DDoom64Mover :: MoveFloorTo, MoveCeilingTo
+//
+// The rule of the Kex engine (14015cad0, the same as T_MovePlane of
+// DOOM64-RE). sector_t::MoveFloor and MoveCeiling differ:
+//
+// - a ceiling on its way up is never held by what is under it: only its last
+//   step is taken back. UZDoom takes back every step, which kept a crusher
+//   down for ever on what it had crushed (MAP02, macro 22);
+// - a crushing ceiling goes down through what is in its way, except for the
+//   last step: the ceiling goes back up by one, and the thing is looked at,
+//   and maybe hurt, a second time in this tic;
+// - a floor held by something always goes back to where it was, and it has not
+//   arrived, even with its last step;
+// - a floor may go above the ceiling of its sector, and a ceiling below the
+//   floor (macros of MAP06 and MAP23).
+//
+//==========================================================================
+
 EMoveResult DDoom64Mover::MoveFloorTo(double speed, double height, bool crush, int direction)
 {
-	// "hexencrush": a crushing floor stays where it was instead of going through things.
-	return m_Sector->MoveFloor(speed, m_Sector->floorplane.PointToDist(m_Sector->centerspot, height),
-		crush ? D64_CRUSHDAMAGE : -1, direction, true);
+	const double old = m_Sector->CenterFloor();
+	const double next = old + speed * direction;
+	const bool last = direction < 0 ? next <= height : next >= height;
+
+	if (PutFloor(last ? height : next, crush)) return last ? EMoveResult::pastdest : EMoveResult::ok;
+	PutFloor(old, crush, true);
+	return EMoveResult::crushed;
 }
 
 EMoveResult DDoom64Mover::MoveCeilingTo(double speed, double height, bool crush, int direction)
 {
-	return m_Sector->MoveCeiling(speed, m_Sector->ceilingplane.PointToDist(m_Sector->centerspot, height),
-		crush ? D64_CRUSHDAMAGE : -1, direction, false);
+	const double old = m_Sector->CenterCeiling();
+	const double next = old + speed * direction;
+	const bool last = direction < 0 ? next <= height : next >= height;
+
+	if (PutCeiling(last ? height : next, crush)) return last ? EMoveResult::pastdest : EMoveResult::ok;
+	if (!last)
+	{
+		if (direction > 0) return EMoveResult::ok;
+		if (crush) return EMoveResult::crushed;
+	}
+	PutCeiling(old, crush, true);
+	return last ? EMoveResult::pastdest : EMoveResult::crushed;
 }
 
 void DDoom64Mover::PlayMoverSound(const char *sound) const
@@ -782,8 +856,9 @@ bool D64_StopPlat(FLevelLocals *Level, int tag)
 // DDoom64Split (Kex engine 14015d960, as DOOM64-RE T_MoveSplitPlane)
 //
 // Floor and ceiling move by 2 units per tic towards their goals, without a
-// sound. When something is in the way, both go back to where they were
-// (nothing is crushed); the thinker ends once both are there.
+// sound. Both move, then the things are looked at: when one is in the way,
+// both planes go back to where they were (nothing is crushed). The thinker
+// ends once both are there.
 //
 //==========================================================================
 
@@ -810,21 +885,19 @@ void DDoom64Split::Serialize(FSerializer &arc)
 void DDoom64Split::Tick()
 {
 	const double oldceiling = m_Sector->CenterCeiling();
+	const double oldfloor = m_Sector->CenterFloor();
+	double ceiling = oldceiling + D64_SPLITSPEED * m_CeilingDir;
+	double floor = oldfloor + D64_SPLITSPEED * m_FloorDir;
+	const bool ceilingthere = m_CeilingDir < 0 ? ceiling <= m_CeilingDest : ceiling >= m_CeilingDest;
+	const bool floorthere = m_FloorDir < 0 ? floor <= m_FloorDest : floor >= m_FloorDest;
+	if (ceilingthere) ceiling = m_CeilingDest;
+	if (floorthere) floor = m_FloorDest;
 
-	const EMoveResult cres = MoveCeilingTo(D64_SPLITSPEED, m_CeilingDest, false, m_CeilingDir);
-	EMoveResult fres = EMoveResult::crushed;
-	if (cres != EMoveResult::crushed)
+	if (!PutPlanes(floor, ceiling))
 	{
-		fres = MoveFloorTo(D64_SPLITSPEED, m_FloorDest, false, m_FloorDir);
-		if (fres == EMoveResult::crushed)
-		{
-			// The floor is blocked: the ceiling goes back too.
-			const double moved = fabs(m_Sector->CenterCeiling() - oldceiling);
-			if (moved > 0) MoveCeilingTo(moved, oldceiling, false, -m_CeilingDir);
-		}
+		PutPlanes(oldfloor, oldceiling, true);
 	}
-
-	if (cres == EMoveResult::pastdest && fres == EMoveResult::pastdest)
+	else if (ceilingthere && floorthere)
 	{
 		Destroy();
 	}

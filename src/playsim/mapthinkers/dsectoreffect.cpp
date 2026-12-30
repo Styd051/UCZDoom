@@ -407,7 +407,9 @@ EMoveResult sector_t::MoveCeiling(double speed, double dest, int crush, int dire
 			ceilingplane.setD(movedest);
 
 			flag = P_ChangeSector (this, crush, speed, 1, false);
-			if (flag)
+			// [UCZDoom] In a DOOM 64 map, P_ChangeSector also says what has no room under a ceiling
+			// which goes up: this must not hold it (the Kex engine's own movers are in d64_movers.cpp).
+			if (flag && Level->maptype != MAPTYPE_DOOM64)
 			{
 				ceilingplane.setD(lastpos);
 				P_ChangeSector (this, crush, -speed, 1, true);

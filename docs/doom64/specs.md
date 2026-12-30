@@ -266,7 +266,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 1 | porte manuelle « split » : ouvre au plafond voisin le plus bas − 4, attend 120 tics, referme ; abaisse aussi le sol au plus bas + 4 |
 | 2 / 3 / 4 | porte taggée : ouvrir / fermer / ouvrir-attendre-fermer |
 | 5 | sol jusqu'au plafond voisin le plus bas |
-| 6 | écraseur rapide (4/tic dans les deux sens) jusqu'au sol + 8, répété, ne ralentit pas |
+| 6 | écraseur rapide (4/tic dans les deux sens) jusqu'au sol + 8, répété, ne ralentit pas ; comme tout plafond, rien ne le retient quand il monte, sauf au dernier pas [Ghidra] |
 | 8 | escalier, marches de 8, vitesse 1,5 |
 | 10 | plateforme descend-attend (90)-remonte, vitesse 8 |
 | 16 | ferme, attend 900 tics, rouvre |
@@ -306,7 +306,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 225 | séisme : `tag − 1` secousses (vue : + 1,4° ou rien, + 4 unités ou rien, deux tirages par tic ; arme d'un joueur au sol), son 83 en boucle ; une macro attend sa fin [Ghidra] |
 | 226-229 | plafond (8/tic, instantané) / sol (12/tic, instantané) ± `macrointeger` ; instantané = 8 192 / 12 288 unités par tic dans Kex, muet [Ghidra] |
 | 231 | traceur depuis les lanceurs de tid = tag, sur l'activateur, à 2 × la hauteur du lanceur |
-| 232 | écrase une fois : 8/tic jusqu'au sol + 8, remonte, s'arrête |
+| 232 | écrase une fois : 8/tic jusqu'au sol + 8, remonte même si une chose est dessous, s'arrête ; au dernier pas de la descente, un écraseur peut blesser deux fois dans le même tic [Ghidra] |
 | 233 | gèle l'activateur (`tag` tics) |
 | 234 | la première lumière (LIGHTS) de tag `tag` prend en 64 tics la couleur de chaque lumière de tag `macrointeger` (Kex ; RE dans l'autre sens) |
 | 235 | les cinq couleurs des secteurs de tag `tag` prennent en 64 tics celles du premier secteur de tag `macrointeger` (Kex : gris compris ; RE : couleurs ≥ 256 seulement) ; les secteurs qui partagent une couleur changent ensemble, depuis la même couleur de départ |

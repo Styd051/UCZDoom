@@ -39,12 +39,20 @@ public:
 	void OnDestroy() override;
 
 protected:
-	// Moves a plane towards a height, as T_MovePlane of DOOM 64: a blocked
-	// plane goes back to where it was (a crushing one hurts what blocks it).
+	// Moves a plane towards a height as T_MovePlane of DOOM 64 does (not as sector_t::MoveFloor and MoveCeiling do).
 	EMoveResult MoveFloorTo(double speed, double height, bool crush, int direction);
 	EMoveResult MoveCeilingTo(double speed, double height, bool crush, int direction);
+	// Puts the planes at these heights, then looks at the things: false if there is no room for one of them.
+	bool PutFloor(double height, bool crush, bool goback = false);
+	bool PutCeiling(double height, bool crush, bool goback = false);
+	bool PutPlanes(double floor, double ceiling, bool goback = false);
 	void PlayMoverSound(const char *sound) const;
 
+private:
+	double SetPlane(int pos, double height);
+	bool HasRoom(int pos, double moved, bool crush, bool goback);
+
+protected:
 	TObjPtr<DInterpolation*> m_Interp_Ceiling;
 	TObjPtr<DInterpolation*> m_Interp_Floor;
 };

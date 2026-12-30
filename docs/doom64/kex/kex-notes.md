@@ -233,6 +233,7 @@ avec RE (`p_spec.c`, `p_doors.c`, `p_floor.c`, `p_ceilng.c`, `p_plats.c`, `p_tel
   bloqué en descente : vitesse 0,25 pour les types 2 et 3 seulement ; en bas : types 3 et 5
   repartent à **2** (le 141, lancé à 4, descend donc à 2 dès le deuxième cycle), type 4 garde 4 ;
   en haut : les écraseurs redescendent. Son de mouvement tous les 8 tics, sauf le 141. Comme RE.
+  Un plafond qui monte n'est pas retenu par ce qui est dessous (voir « Mouvement d'un sol ou d'un plafond »).
 - **Sols** (`14015d040`) : comme RE, sauf le **special 37** : texture et special pris au premier
   voisin (lignes à double face) dont le sol est **à la hauteur d'arrivée**, comme Doom (RE prend
   le premier voisin, quelle que soit sa hauteur) ; sans voisin trouvé, le special devient 0 à
@@ -2324,6 +2325,36 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
   prend pour un cadavre écrasé ;
 - écarts gardés : UZDoom écrase aussi un cadavre encore en train de tomber (Kex : seulement au
   repos) ; les objets lâchés et les choses non tirables suivent le `Grind` d'UZDoom.
+
+### Mouvement d'un sol ou d'un plafond (relu le 30/12/2026, bogue de MAP02)
+
+Fonctions de Kex lues : `T_MovePlane` `14015cad0`, les mêmes calculs repris dans les thinkers des plafonds `140154c40`, des portes `140159b80` et des plateformes `1401656c0`, séparation `14015d960`, `P_ChangeSector`
+`1401557f0`, `PIT_ChangeSector` `1401555f0`. DOOM64-RE (`p_floor.c`) fait exactement la même chose.
+
+À chaque tic, le plan avance d'un pas (le dernier pas s'arrête à la hauteur voulue), puis `P_ChangeSector` dit si une chose n'a plus la place. Si une chose gêne :
+- **plafond qui monte** : elle ne compte pas, sauf au dernier pas. Là, le plafond revient d'un pas, mais il est dit arrivé ;
+- **plafond qui descend en écrasant** : il continue à travers elle. Au dernier pas, il revient d'un pas, et `P_ChangeSector` est appelée une seconde fois : si le tic est un multiple de 4, la chose est donc blessée **deux fois**
+  dans ce tic ; il est dit arrivé ;
+- **plafond qui descend sans écraser** : il revient d'un pas ; il est dit bloqué, sauf au dernier pas, où il est dit arrivé ;
+- **sol**, montant ou descendant, écrasant ou non : il revient d'un pas et n'est **jamais** dit arrivé, même au dernier pas. Un sol réessaie donc à chaque tic ; une plateforme bloquée en montant redescend ;
+- **porte** : le plafond d'abord, puis le sol, qui est testé à chaque tic même s'il est déjà à sa place ;
+- **séparation** (214, 241) : les deux plans bougent, puis un seul test ; si une chose gêne, les deux reviennent.
+
+Le test de `P_ChangeSector` porte sur tout ce qui est dans les cases du secteur, avec 32 unités autour : une chose sous un écraseur est aussi vue, et blessée, par les écraseurs voisins.
+Aucune limite n'empêche un sol de dépasser le plafond de son secteur, ni un plafond de passer sous le sol ; des macros s'en servent (MAP06, macro 23 : sol à 384 avant que le plafond y monte).
+`noclip` (`MF_NOCLIP`) n'est pas regardé : le joueur est écrasé comme les autres.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Plafond qui monte, chose dessous | monte ; test au dernier pas seulement | idem | idem | monte toujours | monte toujours (UZDoom) | idem CE |
+| Bas de la descente | revient d'un pas, blesse encore | idem | idem, un tic plus tard | revient d'un pas | reste en bas si le dernier pas est entier | idem CE |
+| Sol bloqué au dernier pas | réessaie | idem | dit arrivé | dit arrivé | dit arrivé | idem CE |
+| Sol au-dessus du plafond | permis | permis | permis | limité | limité | limité |
+| `noclip` sous un écraseur | blessé | blessé | blessé | pas blessé | pas blessé | pas blessé |
+
+**UCZDoom** : `DDoom64Mover::MoveFloorTo` et `MoveCeilingTo` (`d64_movers.cpp`) suivent cette règle, au lieu d'appeler `sector_t::MoveFloor` et `MoveCeiling` ; `DDoom64Split` bouge les deux plans avant le test ; le sol des portes est
+testé à chaque tic. Pour les actions d'UZDoom qu'un mod lancerait sur une carte DOOM 64, `sector_t::MoveCeiling` ne retient plus un plafond qui monte. `Grind` (`p_mobj.cpp`) ne protège plus un joueur `noclip` de DOOM 64
+(`god` protège toujours, sauf dans un secteur 666).
 
 ### Données inconnues et contrôle des cartes (vérifiés à l'étape 4.8)
 

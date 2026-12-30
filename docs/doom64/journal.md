@@ -6496,3 +6496,41 @@ couleur, et les relevés des démos ne contiennent pas les couleurs.
 **Test de l'utilisateur** (29/12/2026) : « tout semble fonctionner correctement », le logo change de couleur progressivement, comme dans Kex, sur la Nintendo 64 et dans Doom64EX.
 
 **Accord de l'utilisateur** (29/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.
+
+### Plafond qui écrase et ne remontait plus (deuxième bogue de portage avant la phase 8, 30/12/2026)
+
+**Son bogue** : dans MAP02, chacun des quatre interrupteurs lance la macro 22, dont l'action 232 (`Ceiling_RaiseCrushFast(79)`) doit descendre le plafond, blesser le joueur, puis remonter. Chez nous, le plafond restait sur le joueur ;
+`noclip` le libérait. Il a filmé la scène chez nous et dans Kex, et donné les macros décompilées de la carte.
+
+**Cause** : erreur de l'étape D.4 (commit `c323af4`). Depuis, `P_ChangeSector` répond comme Kex : une chose qui n'a pas la place est signalée aussi quand le plafond monte. Mais nos mécanismes déplaçaient toujours leurs plans avec
+`sector_t::MoveCeiling` d'UZDoom, qui annule chaque pas dès qu'une chose est signalée ; dans UZDoom, cela n'arrive jamais à un plafond qui monte. Kex ne regarde la réponse qu'au dernier pas. Les essais d'écraseurs dataient d'avant
+la D.4, et aucune démo n'en contient.
+
+**Cartes touchées** [données et relevés] : les écraseurs de 29 secteurs dans 7 cartes (MAP02 : 8, MAP05 : 6, MAP22 : 2, MAP23 : 3, MAP32 : 8, MAP34, MAP37) ; les 9 de MAP28 tuent d'un coup (special 666), donc rien ne les retenait.
+DOOM64RR : 23 secteurs dans 8 cartes, sans compter MAP51.
+
+**Trois autres écarts de la même fonction**, trouvés en la relisant et corrigés avec elle :
+- dernier pas de la descente : Kex revient d'un pas et regarde la chose une seconde fois ; elle peut donc être blessée deux fois dans le même tic. Dans la vidéo de Kex, le joueur perd bien 15 points d'un côté et 10 de l'autre ;
+- sol bloqué à son dernier pas : il était dit arrivé, donc un sol ou un ascenseur pouvait s'arrêter un pas trop tôt ;
+- limite d'UZDoom qui empêche un sol de dépasser son plafond, et l'inverse : des macros de MAP06, 08, 21, 22, 23 et 29 finissaient à de mauvaises hauteurs (MAP06, macro 23 : deux sols à 256 au lieu de 384 ; MAP23, macro 1 : seize
+  sols de 4 à 58 unités trop bas).
+De plus, les séparations (214, 241) testaient la place entre les deux plans ; Kex bouge les deux, puis teste. Et `noclip` protégeait d'un écraseur ; pas dans Kex (la vidéo le montre : 65 à 25 points de vie en trois fois).
+
+**Correction** : `DDoom64Mover::MoveFloorTo` et `MoveCeilingTo` suivent la règle de Kex (`14015cad0`), `DDoom64Split` et les portes aussi (`d64_movers.cpp`, `d64_doors.cpp`) ; `sector_t::MoveCeiling` ne retient plus un plafond qui
+monte sur une carte DOOM 64, pour les actions d'UZDoom lancées par un mod ; `Grind` (`p_mobj.cpp`) ne protège plus un joueur `noclip` de DOOM 64. Les autres jeux ne changent pas.
+
+**Tests** :
+- Règle de Kex réécrite à part (hauteurs, dégâts, écraseurs voisins compris) et comparée à chaque tic, une chose sous chaque écraseur. Avant : juste jusqu'en bas, puis bloqué partout sauf MAP28. Après : les 38 secteurs identiques
+  pendant environ 670 tics. DOOM64RR : 12 cartes sur 13 identiques ou, pour MAP52, hauteurs identiques et un coup d'écart sur des choses
+  posées à cheval sur d'autres secteurs ; MAP47 : plafond trop bas pour bouger avec une chose dessous, comme le veut la règle ; MAP51 : pas essayée à part, seulement chargée.
+- MAP02 : vrai interrupteur utilisé deux fois et filmé ; 3, 2, 2 ou 1 coups selon le tic de départ.
+- Sol, plateforme, porte, ascenseur et ouverture en deux bloqués par une chose, puis libérés ; cadavre, objet lâché, tonneau, joueur tué ; `god` et `noclip` ; écraseur arrêté (57) puis relancé.
+- Sauvegarde et chargement pendant que le plafond est sur le joueur (MAP02, MAP32) : la suite est la même, tic par tic.
+- Macros aux hauteurs corrigées : six captures, aucune surface qui clignote ou manque.
+- `d64_kexmoves 0` : le plafond remonte aussi ; le second coup du dernier pas n'y est pas, car UZDoom ne blesse pas quand un plafond recule.
+- Quatre démos identiques aux relevés de la D.6 à chaque tic. MAP01, 02, 05 et 12 (900 tics) identiques au pixel. 40 cartes : mêmes objets ; 61 cartes de DOOM64RR sans erreur. SVE et Doom II `-fast` identiques ; Doom, Doom II, Heretic,
+  Hexen, Strife, CE et Unseen Evil : bruit habituel. Sélecteur et noms des mods OK ; compilation sans nouvel avertissement.
+
+**Test de l'utilisateur** (30/12/2026) : « tout semble fonctionner correctement » avec les actions d'écraseurs ; le bogue est corrigé, et il n'a pas remarqué d'autre bogue pour l'instant.
+
+**Accord de l'utilisateur** (30/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.

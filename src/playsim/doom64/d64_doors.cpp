@@ -91,8 +91,6 @@ void DDoom64Door::PlayDoorSound(const char *sound) const
 
 void DDoom64Door::Tick()
 {
-	sector_t *sec = m_Sector;
-
 	switch (m_Direction)
 	{
 	case 0:		// waiting
@@ -121,8 +119,7 @@ void DDoom64Door::Tick()
 	case -1:	// closing
 	{
 		const EMoveResult ceiling = MoveCeilingTo(m_Speed, m_ClosedHeight, false, -1);
-		const EMoveResult floor = sec->CenterFloor() == m_ClosedHeight ? EMoveResult::pastdest :
-			MoveFloorTo(m_Speed, m_ClosedHeight, false, 1);
+		const EMoveResult floor = MoveFloorTo(m_Speed, m_ClosedHeight, false, 1);
 
 		if (ceiling == EMoveResult::pastdest && floor == EMoveResult::pastdest)
 		{
@@ -164,8 +161,7 @@ void DDoom64Door::Tick()
 	case 1:		// opening
 	{
 		const EMoveResult ceiling = MoveCeilingTo(m_Speed, m_TopHeight, false, 1);
-		const EMoveResult floor = sec->CenterFloor() == m_BottomHeight ? EMoveResult::pastdest :
-			MoveFloorTo(m_Speed, m_BottomHeight, false, -1);
+		const EMoveResult floor = MoveFloorTo(m_Speed, m_BottomHeight, false, -1);
 
 		if (ceiling == EMoveResult::pastdest && floor == EMoveResult::pastdest)
 		{
