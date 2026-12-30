@@ -134,6 +134,35 @@ void D64_ApplySideTextures(FLevelLocals *Level, side_t *side)
 
 //==========================================================================
 //
+// D64_MiddleRange
+//
+// The Kex engine (1401854a0) starts from the floor and the ceiling of the
+// front sector. The lower section, drawn when the back floor is higher,
+// raises the bottom of the middle to that floor; the upper section, drawn
+// when the back ceiling is lower and one of the ceilings is not the sky,
+// brings its top down to that ceiling. A BLANK section is not drawn and cuts
+// nothing (DOOM64-RE and Doom64EX cut there too). The texture is aligned to
+// the same heights.
+//
+// UZDoom draws the middle up to a higher back ceiling, and down to a lower
+// back floor, and leaves it to the planes of the front sector to hide what
+// sticks out. Behind a pane, nothing hides it: the panes of DOOM64RR are the
+// upper sections of thin sectors one unit high, whose far side has a wall
+// texture in its middle.
+//
+//==========================================================================
+
+void D64_MiddleRange(const side_t *side, bool skies, double frontceiling, double frontfloor,
+	double backceiling, double backfloor, double &top, double &bottom)
+{
+	top = frontceiling;
+	bottom = frontfloor;
+	if (backceiling < frontceiling && !skies && D64_GetSideTexture(side, side_t::top) != D64_TEX_BLANK) top = backceiling;
+	if (backfloor > frontfloor && D64_GetSideTexture(side, side_t::bottom) != D64_TEX_BLANK) bottom = backfloor;
+}
+
+//==========================================================================
+//
 // D64_TranslateLineFlags
 //
 // The wall rules follow the Kex engine (docs/doom64/specs.md, section 12):

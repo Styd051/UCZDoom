@@ -240,6 +240,38 @@ static bool D64_SectionKeepsAlpha(HWWallDispatcher *di, const seg_t *seg)
 	return mid != 0 && ((di->Level->Doom64LineFlags[index] & D64_ML_DRAWMASKED) || mid == D64_TEX_BLANK);
 }
 
+//==========================================================================
+//
+// [UCZDoom] Colour gradient of the middle of a two-sided DOOM 64 line. The
+// Kex engine (1401854a0) gives its top the colour at a lower back ceiling,
+// and its bottom the colour at a higher back floor, even when the middle goes
+// on past them because the upper or lower section is not drawn (BLANK, or
+// between two skies: see D64_MiddleRange). The gradient is then stretched.
+// Returns false when it is the gradient of the front sector.
+//
+//==========================================================================
+
+static bool D64_SetMiddleGradient(HWWallDispatcher *di, FRenderState &state, const seg_t *seg, const sector_t *front, const sector_t *back, float top, float bottom)
+{
+	if (di->Level->maptype != MAPTYPE_DOOM64 || back == nullptr) return false;
+	const double frontceiling = front->ceilingplane.ZatPoint(seg->v1), frontfloor = front->floorplane.ZatPoint(seg->v1);
+	const double backceiling = back->ceilingplane.ZatPoint(seg->v1), backfloor = back->floorplane.ZatPoint(seg->v1);
+	if (!(backceiling < frontceiling && top > backceiling) && !(backfloor > frontfloor && bottom < backfloor)) return false;
+
+	const double height = frontceiling - frontfloor;
+	const double topcolor = backceiling < frontceiling ? min((frontceiling - backceiling) / height, 1.) : 0.;
+	const double bottomcolor = backfloor > frontfloor ? max((frontceiling - backfloor) / height, 0.) : 1.;
+	if (height <= 0 || bottomcolor <= topcolor) return false;
+
+	// The planes where the stretched gradient would begin and end.
+	const double length = (top - bottom) / (bottomcolor - topcolor);
+	secplane_t begin, end;
+	begin.SetAtHeight(top + topcolor * length, sector_t::ceiling);
+	end.SetAtHeight(top + topcolor * length - length, sector_t::floor);
+	SetGradientPlanes(state, begin, end);
+	return true;
+}
+
 void HWWall::RenderTexturedWall(HWWallDispatcher*di, FRenderState &state, int rflags)
 {
 	int tmode = state.GetTextureMode();
@@ -327,7 +359,7 @@ void HWWall::RenderTexturedWall(HWWallDispatcher*di, FRenderState &state, int rf
 						SetGradientPlanes(state, backsector->floorplane, frontsector->floorplane);
 					}
 				}
-				else
+				else if (tierndx != side_t::mid || !D64_SetMiddleGradient(di, state, seg, frontsector, backsector, ztop[0], zbottom[0]))
 				{
 					SetGradientPlanes(state, frontsector->ceilingplane, frontsector->floorplane);
 				}
@@ -1499,6 +1531,9 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 	bool wrap = (seg->linedef->flags&ML_WRAP_MIDTEX) || (seg->sidedef->Flags&WALLF_WRAP_MIDTEX);
 	bool mirrory = false;
 	float rowoffset = 0;
+	// [UCZDoom] The middle of a DOOM 64 line stays inside its front sector, as in the Kex engine (D64_MiddleRange).
+	const bool d64middle = di->Level->maptype == MAPTYPE_DOOM64;
+	const bool d64skies = front->GetTexture(sector_t::ceiling) == skyflatnum && back->GetTexture(sector_t::ceiling) == skyflatnum;
 
 	//
 	//
@@ -1518,9 +1553,16 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 			tci.mScale.Y = -tci.mScale.Y;
 		}
 		rowoffset = tci.RowOffset(seg->sidedef->GetTextureYOffset(side_t::mid));
+		double ceilingref = min(realfront->GetPlaneTexZ(sector_t::ceiling), realback->GetPlaneTexZ(sector_t::ceiling) + zalign);
+		double floorref = max(realfront->GetPlaneTexZ(sector_t::floor), realback->GetPlaneTexZ(sector_t::floor) + zalign);
+		if (d64middle)
+		{
+			D64_MiddleRange(seg->sidedef, d64skies, realfront->GetPlaneTexZ(sector_t::ceiling), realfront->GetPlaneTexZ(sector_t::floor),
+				realback->GetPlaneTexZ(sector_t::ceiling) + zalign, realback->GetPlaneTexZ(sector_t::floor) + zalign, ceilingref, floorref);
+		}
 		if ((seg->linedef->flags & ML_DONTPEGBOTTOM) >0)
 		{
-			texturebottom = max(realfront->GetPlaneTexZ(sector_t::floor), realback->GetPlaneTexZ(sector_t::floor) + zalign) + rowoffset;
+			texturebottom = floorref + rowoffset;
 			if (D64_LineHasFlag(di, seg, D64_ML_VMIRROR)) texturebottom += tci.mRenderHeight;	// [UCZDoom] as in DoTexture
 			texturetop = texturebottom + tci.mRenderHeight;
 		}
@@ -1532,7 +1574,7 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 		}
 		else
 		{
-			texturetop = min(realfront->GetPlaneTexZ(sector_t::ceiling), realback->GetPlaneTexZ(sector_t::ceiling) + zalign) + rowoffset;
+			texturetop = ceilingref + rowoffset;
 			texturebottom = texturetop - tci.mRenderHeight;
 		}
 	}
@@ -1544,7 +1586,18 @@ void HWWall::DoMidTexture(HWWallDispatcher *di, seg_t * seg, bool drawfogboundar
 	// decide which planes to use for the polygon
 	//
 	//
-	if (realfront!=realback || drawfogboundary || wrap || realfront->GetHeightSec())
+	if (d64middle)
+	{
+		// [UCZDoom]
+		double top1, top2, bottom1, bottom2;
+		D64_MiddleRange(seg->sidedef, d64skies, fch1, ffh1, bch1, bfh1, top1, bottom1);
+		D64_MiddleRange(seg->sidedef, d64skies, fch2, ffh2, bch2, bfh2, top2, bottom2);
+		topleft = float(top1);
+		topright = float(top2);
+		bottomleft = float(bottom1);
+		bottomright = float(bottom2);
+	}
+	else if (realfront!=realback || drawfogboundary || wrap || realfront->GetHeightSec())
 	{
 		//
 		//

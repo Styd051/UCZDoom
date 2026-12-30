@@ -51,6 +51,13 @@ unsigned D64_GetSideTexture(const side_t *side, int part);
 void D64_SetSideTexture(side_t *side, int part, unsigned index);
 void D64_ApplySideTextures(FLevelLocals *Level, side_t *side);
 
+// How high the middle of a two-sided line is drawn on this side, from the
+// heights of the two sectors: the opening of the front sector, less what the
+// upper and lower sections cover, as in the Kex engine. 'skies': both ceilings
+// are the sky. Nothing is drawn when top is not above bottom.
+void D64_MiddleRange(const side_t *side, bool skies, double frontceiling, double frontfloor,
+	double backceiling, double backfloor, double &top, double &bottom);
+
 // The UZDoom flags of a line from its DOOM 64 flags (FLevelLocals::
 // Doom64LineFlags), at load and when special 218 changes them. The special
 // of the line is not set here (D64_SetLineSpecial).

@@ -3381,7 +3381,45 @@ de haut, l'autre pour celles de 128 : 29 sections hautes dans DOOM64.WAD (portes
 
 **Noté, pas corrigé** (sans rapport avec les miroirs) : quand la section haute est `BLANK`, Kex cale le milieu
 à deux faces au plafond avant (il ne le raccourcit qu'après avoir dessiné une section haute) ; UCZDoom au
-plus bas des deux plafonds. Aucun cas dans DOOM64.WAD, 40 grilles dans MAP37 de DOOM64RR.
+plus bas des deux plafonds. Aucun cas dans DOOM64.WAD, 40 grilles dans MAP37 de DOOM64RR. Corrigé le
+30/12/2026 (section suivante).
+
+### Hauteur et couleur du milieu d'une ligne à deux faces (relu le 30/12/2026, vitres de DOOM64RR)
+L'utilisateur a vu de la pierre derrière les vitres `GLASS6` de MAP05 de DOOM64RR ; dans Kex, on voit la pièce
+de l'autre côté (deux vidéos). La vitre est la section **haute** d'un secteur de 2 unités d'épaisseur et 1 de haut
+(secteur 365 : sol 32, plafond 33). La ligne opposée, vue de l'intérieur du secteur, a de la pierre au milieu.
+
+**Kex** (`1401854a0`), une fois les sections haute et basse dessinées :
+- **bas** du milieu : le sol avant ; le sol arrière s'il est plus haut et que la section basse n'est pas `BLANK` ;
+- **haut** : le plafond avant ; le plafond arrière s'il est plus bas, que la section haute n'est pas `BLANK`, et que
+  les deux plafonds ne sont pas du ciel ;
+- la texture est calée sur ces mêmes hauteurs ; un milieu à l'envers (bas au-dessus du haut) n'est pas visible, car les
+  faces arrière sont cachées ;
+- **couleurs** (BLENDING) : au sommet du haut, la couleur du dégradé du secteur avant **à la hauteur du plafond arrière**
+  s'il est plus bas ; au sommet du bas, à la hauteur du sol arrière s'il est plus haut. Ce calcul ne regarde ni `BLANK` ni
+  le ciel : le milieu qui va plus loin garde cette couleur à son bord, et le dégradé est étiré.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Haut et bas du milieu | dans le secteur avant, moins les sections haute et basse | idem (`R_WallPrep`, `r_phase3.c`) | idem (`R_GenerateMiddleSegPlane`, `r_bsp.cc`) | règle de GZDoom : jusqu'au plafond arrière plus haut et au sol arrière plus bas | règle d'UZDoom, la même (`wrapmidtex` sur ses lignes) | cartes de Doom II |
+| Section haute ou basse `BLANK` | elle ne coupe pas le milieu | elle le coupe | elle le coupe | elle ne le coupe pas | elle ne le coupe pas | — |
+| Les deux plafonds sont du ciel | pas de coupe en haut | idem (`ceilingpic` à − 1) | idem | règle de GZDoom | règle d'UZDoom | — |
+
+**Cause dans UCZDoom** : UZDoom laisse dépasser le milieu au-delà du secteur avant, exprès, et compte sur les plans de ce
+secteur pour cacher le reste. Derrière une vitre, rien ne le cache : la pierre allait de 32 à 96 au lieu de 32 à 33.
+**Second effet** : le shader calcule le dégradé aux quatre coins du mur, puis l'étale. Un mur qui dépasse avait donc un dégradé
+étalé sur toute sa hauteur, partie cachée comprise : couleurs un peu fausses, même quand rien ne dépassait à l'écran.
+
+**Données** :
+- DOOM64.WAD : 616 milieux sur 1 736 dépassaient, dans 21 cartes (MAP18 : 175, MAP37 : 108, MAP02 : 69, MAP14 : 64). La partie en
+  trop est cachée partout ; seul le dégradé des grilles était faux.
+- DOOM64RR : 4 210 milieux sur 67 257, dans 53 cartes ; 629 avaient, d'après les données, une partie en trop visible, dans 17
+  cartes. Vitres de MAP02, 04, 05, 11, 12, 13, 14 et 52, clôtures de MAP50 (hautes de 88 unités, elles montaient au ciel), murs de MAP60.
+- Dégradé étiré par une section haute `BLANK` : 46 milieux de DOOM64RR (MAP37 : 40, MAP19 : 6), aucun dans DOOM64.WAD.
+
+**Fait** : `D64_MiddleRange` (`d64_copies.cpp`), la règle de Kex, appelée par `HWWall::DoMidTexture` pour les hauteurs et pour le
+calage, sur les cartes DOOM 64 seulement ; `D64_SetMiddleGradient` (`hw_walls.cpp`) pour le dégradé étiré. `d64_line` affiche le
+bas et le haut du milieu.
 
 ## Interface (analyse de la phase 6, 22/12/2026)
 Lu dans l'export Ghidra, plus deux fonctions décompilées à part (`14019d220`, `14019da60`). Tout est dessiné

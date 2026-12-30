@@ -432,6 +432,12 @@ feu 17).
   monde** (`v = (décalage − z) / hauteur`, propre à Doom 64 ; 1 526 lignes à une face et 112
   masquées) ; sinon ancré en haut. Le milieu d'une ligne double face n'est dessiné qu'avec
   DRAWMASKED et se répète verticalement sur toute l'ouverture.
+- **Hauteur du milieu d'une ligne à deux faces** (`1401854a0`) [Ghidra] : du sol au plafond du secteur
+  **avant**, moins ce que couvrent les sections haute et basse ; une section `BLANK` n'enlève rien,
+  ni la haute entre deux ciels. Avec BLENDING, les couleurs des deux bords sont celles du plafond
+  arrière plus bas et du sol arrière plus haut, même si le milieu va plus loin. UZDoom, lui, laisse
+  dépasser le milieu : de la pierre bouchait les vitres de DOOM64RR, et le dégradé des grilles
+  était étalé. Fait dans UCZDoom le 30/12/2026 (`D64_MiddleRange`, `D64_SetMiddleGradient`).
 - **Sections de mur** (Kex, `1401854a0`) [Ghidra] : haut dessiné si le plafond arrière est plus bas,
   sauf si les deux plafonds sont des ciels ; bas si le sol arrière est plus haut (sans exception pour
   le ciel). Les deux sont **à pleine hauteur** (haut : du plafond avant au plafond arrière ; bas :

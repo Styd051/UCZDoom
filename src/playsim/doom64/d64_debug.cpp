@@ -87,6 +87,14 @@ CCMD(d64_line)
 			Doom64Textures.Name(D64_GetSideTexture(side, side_t::top)).GetChars(),
 			Doom64Textures.Name(D64_GetSideTexture(side, side_t::mid)).GetChars(),
 			Doom64Textures.Name(D64_GetSideTexture(side, side_t::bottom)).GetChars());
+		const sector_t *front = side->sector, *back = i == 0 ? line.backsector : line.frontsector;
+		if (back != nullptr && side->GetTexture(side_t::mid).isValid())
+		{
+			double top, bottom;
+			D64_MiddleRange(side, front->GetTexture(sector_t::ceiling) == skyflatnum && back->GetTexture(sector_t::ceiling) == skyflatnum,
+				front->CenterCeiling(), front->CenterFloor(), back->CenterCeiling(), back->CenterFloor(), top, bottom);
+			Printf("    middle drawn from %g to %g\n", bottom, top);
+		}
 	}
 
 	int count = 0;

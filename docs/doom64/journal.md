@@ -6534,3 +6534,33 @@ monte sur une carte DOOM 64, pour les actions d'UZDoom lancées par un mod ; `Gr
 **Test de l'utilisateur** (30/12/2026) : « tout semble fonctionner correctement » avec les actions d'écraseurs ; le bogue est corrigé, et il n'a pas remarqué d'autre bogue pour l'instant.
 
 **Accord de l'utilisateur** (30/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.
+
+### De la pierre visible derrière les vitres (troisième bogue de portage avant la phase 8, 30/12/2026)
+
+**Son bogue** : dans MAP05 de DOOM64RR, on voyait une texture de pierre derrière les vitres `GLASS6`, au lieu de la pièce de l'autre côté. Il a filmé les mêmes endroits chez nous et dans Kex, et donné huit captures de Doom Builder 64 II
+avec les lignes. Il a demandé de reproduire le bogue avant de le corriger : fait avec le programme d'avant, aux mêmes endroits.
+
+**Cause** : une règle d'UZDoom, pas vue à l'étape 2.2. `GLASS6` est bien transparente. La vitre est la section haute d'un secteur très mince (2 unités d'épaisseur, 1 de haut), et la ligne opposée a de la pierre au milieu. Kex dessine
+cette pierre du sol au plafond du secteur mince : 1 unité. UZDoom la dessinait jusqu'au plafond de la pièce voisine, 64 unités, et compte sur les plafonds pour cacher ce qui dépasse. Derrière une vitre, rien ne le cache.
+
+**Deux autres défauts de la même règle**, trouvés en comparant les images et la fonction de Kex, et corrigés avec elle :
+- le dégradé de couleur d'un mur est calculé à ses quatre coins : un milieu trop grand avait un dégradé étalé. 616 milieux de DOOM 64 (21 cartes) dépassaient, surtout des grilles ; leur partie en trop était cachée, mais leurs couleurs
+  étaient un peu fausses en haut et en bas ;
+- MAP37 de DOOM64RR : 40 grilles dont la section haute est `BLANK` avaient leur texture décalée (noté le 22/12/2026) ; dans Kex, le haut de ces grilles garde aussi la couleur du plafond arrière (46 milieux avec ceux de MAP19).
+
+**Cartes touchées** [données] : DOOM64RR, 4 210 milieux dans 53 cartes, dont 629 visibles dans 17 cartes ; vitres de MAP02, 04, 05, 11, 12, 13, 14 et 52, clôtures de MAP50, murs de MAP60.
+
+**Correction** : `D64_MiddleRange` (`d64_copies.cpp`), la règle de Kex (`1401854a0`), utilisée par `HWWall::DoMidTexture` sur les cartes DOOM 64 ; `D64_SetMiddleGradient` (`hw_walls.cpp`) ; `d64_line` affiche le bas et le haut du milieu.
+Les autres jeux ne changent pas.
+
+**Tests** :
+- Règle de Kex réécrite à part et comparée à la nôtre pour tous les milieux : 1 736 sur 1 736 dans DOOM 64, 67 257 sur 67 257 dans DOOM64RR.
+- MAP05 : dix vues avant et après, à côté de la vidéo de Kex ; Vulkan, OpenGL et GLES ; monstres devant et derrière les vitres ; secteur de la vitre levé de 80 unités, sauvegarde puis chargement ; textures copiées par l'action 219.
+- MAP37 : le rouge du haut des grilles vaut 0,70 fois celui du bas ; calcul de Kex : 0,70 ; sans la règle : 0,17.
+- Vues avant et après dans les 17 cartes de DOOM64RR et les 21 de DOOM 64 : seuls les milieux changent. Anciens endroits des grilles, des miroirs, des ciels et de l'écran-titre revus.
+- Quatre démos identiques aux relevés de la D.6 à chaque tic. MAP01, 02 et 12 (900 tics) identiques au pixel, MAP05 à 9 pixels près (arrondi d'une texture dessinée moins haut). 40 cartes : mêmes objets ; 61 cartes de DOOM64RR sans erreur.
+  SVE, CE et Unseen Evil identiques ; Doom, Doom II, Heretic, Hexen et Strife : bruit habituel. Sélecteur et noms des mods OK ; compilation sans nouvel avertissement.
+
+**Test de l'utilisateur** (30/12/2026) : « Tout fonctionne correctement » ; les vitres de DOOM64RR sont transparentes chez nous, comme dans Kex.
+
+**Accord de l'utilisateur** (30/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.
