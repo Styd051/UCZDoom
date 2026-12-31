@@ -1244,8 +1244,8 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
   - `P_SpawnMobj` (`140162e70`) : pas de temps de réaction (0 au lieu de celui de la table) ;
   - `P_SpawnMissile` : vitesses 20 (Imp, Baron, Hell Knight) et 25 (Cacodemon) ;
   - `A_Chase` : missile sans attendre la fin du décompte des pas, et pas de nouvelle direction
-    juste après une attaque. La difficulté nightmare cachée (`gameskill` 4) fait seulement ce
-    dernier point.
+    juste après une attaque. La difficulté cachée « Nightmare! » ne prend au mode rapide que ce
+    dernier point (section suivante).
 
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
@@ -1254,6 +1254,43 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
 | Morsure | 4 à 32, se tourne, son au début de l'attaque | idem | idem | 4 à 32, portée 60 | celle de Doom, 4 à 40 | celle de Doom, 4 à 40 |
 | Mort | chute à l'image L (rien n'est lâché), déclencheur à M | idem | idem | `A_NoBlocking`, ACS | `A_NoBlocking` | `A_NoBlocking` |
 | Mode rapide | `-fast` seul : états 46-58 ÷ 2 (au moins 1), Demon et Spectre ; réaction 0 | N64 : aucun ; ajout GEC : nightmare = morsure 4 tics, vitesse 17 | `-fast` ou nightmare : états 44-58 (attente comprise) ÷ 2 sauf 1 tic ; réaction 0 en nightmare seulement | pas de mode rapide | course, E, F et douleur rapides, mais pas G | course, morsure et douleur rapides |
+
+### La difficulté cachée « Nightmare! » (relue le 31/12/2026)
+Tous les usages de la difficulté (`gameskill`, `140543430`) ont été relus dans l'exécutable : 25 instructions.
+
+- **Elle existe, elle marche, mais aucun menu ne la propose** : la fiche de la difficulté (`14002a0a0`) a quatre lignes, et
+  `14014abd0` prend le numéro de la ligne. Il faut lancer Kex avec `-skill 5 -warp 1` (`140139ad0`). Sans `-warp`,
+  `-skill` est perdu : l'écran-titre remet la difficulté à 2, puis le menu donne la sienne.
+- **Son nom vient de Kex** : la place d'une sauvegarde porte le nom de la ligne du menu ou, au-delà de la quatrième,
+  « Nightmare! » (`140150ac0`). `Doom64.kpf` ne l'a pas ; les quatre autres noms y sont en anglais dans les cinq langues.
+- **Ce qu'elle change** :
+  - `A_Chase` (`14015ada0`) : après une attaque, le monstre ne prend pas de nouvelle direction, et il peut tirer à chaque pas.
+    Dans les autres difficultés, il fait d'abord 0 à 7 pas (`14015a640`), et ne tire qu'à la fin de ce compte ;
+  - munitions ramassées × 2, comme en « Be Gentle! » (`14015dc30`, `14015de30`) ;
+  - objets des cartes : ceux de « Watch Me Die! » (drapeau `0x4`, `140163410`).
+- **Ce qu'elle ne change pas** : dégâts reçus (seule la difficulté 0 les divise, `14015ec10`), vitesse des monstres et des missiles
+  (`-fast` seul, `14075b218`), temps de réaction. Aucun monstre ne revient à la vie dans Kex, quelle que soit la difficulté.
+- **Mot de passe** : deux bits pour la difficulté (`140152a50`), donc 4 devient 0 : « Be Gentle! ».
+- **Effet** : règle rejouée à part, un monstre qui voit sa cible attaque 1,2 à 2,5 fois plus (Imp à 400 unités : 46 fois par
+  minute au lieu de 21). Mesuré dans UCZDoom, dix cartes, tous les monstres réveillés pendant 30 s : 584 attaques au lieu de 299.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Nom | « Nightmare! » | aucune dans le jeu de la N64 ; « Nightmare! », ajout de la Team GEC | « Hardcore! » | aucune | « Hardcore! » et « Doomslayer! », à lui | « Redemption Denied! », à lui |
+| Au menu | non | oui, cinquième ligne, en (102, 160) | si « Features » est débloqué | — | oui | oui |
+| Attaques sans pause | oui | oui, et sans le drapeau « vient d'attaquer » | oui | — | par le mode rapide d'UZDoom | — |
+| Plus rapides | non | Demon et Spectre 17, morsure 4 tics ; missiles 20, 20, 30, 35 | attente, course et morsure ÷ 2 ; missiles 20, 20, 30, 35 ; réaction 0 | — | « Hardcore! » | — |
+| Retour à la vie | non | non | oui, après 12 s | — | non | non |
+| Munitions | × 2 | × 2 | × 2 | — | × 1,5 et × 3 | normales |
+| Mot de passe | devient « Be Gentle! » | gardée par le bit `0x40` de l'octet 5 | devient « Be Gentle! » | — | — | — |
+
+**UCZDoom** (31/12/2026, demande de l'utilisateur, qui a choisi « comme Kex ») :
+- cinquième difficulté de `mapinfo/doom64.txt` : `SpawnFilter = Nightmare` (mêmes objets : `MakeSkill`), `AmmoFactor = 2`. La ligne tombe en
+  y 160, sans rien changer au menu. Nom : `D64_SKILL_NIGHTMARE` (`language.txt`), « Nightmare! » dans toutes les langues ;
+- `D64_AttacksAtOnce` (`d64_enemy.cpp`) : le mode rapide, ou une difficulté qui a ce filtre, celle d'un mod aussi ; jamais un monstre
+  marqué `NEVERFAST`.
+
+**Écarts voulus** (choix de l'utilisateur) : elle est au menu ; le mot de passe la garde (« Étape 6.4b »). `-skill 5 -warp 1` marche comme dans Kex, avec `-fast` aussi.
 
 ### Sergent, Nightmare Imp et Spectre (vérifiés à l'étape 3.10a)
 - **Sergent** (9, type 8) : santé 30, rayon 32, taille 87, vitesse 8, douleur 170, palette 1
@@ -3643,7 +3680,7 @@ sont celles des fiches de l'exécutable.
 | « Start », sur l'image du titre | `140541480` | 130, 180 | 1 | Start |
 | Principal, « DOOM 64 » | `1405417d0` | 115, 70 | 1 | New Game, Load Game, Options, Bethesda.net, News, Quit Game |
 | Campagne | `1405415c0` | 100, 80 | 1 | DOOM 64, The Lost Levels |
-| Difficulté | `140541250`, `1405413c0` | 102, 80 | 1 | Be Gentle!, Bring It On! (choisie), I Own Doom!, Watch Me Die! |
+| Difficulté | `140541250`, `1405413c0` | 102, 80 | 1 | Be Gentle!, Bring It On! (choisie), I Own Doom!, Watch Me Die! ; dans UCZDoom, aussi « Nightmare! », cachée dans Kex |
 | Pause | `1405419d0` et cinq autres | 112, 80 | 1 | Options, Main Menu, Restart Level, Features, Load Game, Save Game, Quit Game |
 | Oui / Non (« Non » choisi) | `140540980`, `140540d80`, `1405411a0`, `1405405b0` | 144, 96 | 1 | quitter, menu principal, recommencer, écraser |
 | Options | `140540510` | 120, 64 | 1 | Input, Sound, Display, Language, Video, Password, Achievements, Credits (au titre seulement), Return |
@@ -3912,11 +3949,11 @@ Die! », 23 % de monstres, 9 % d'objets, 25 % de secrets, compteurs laissés jus
 **Mot de passe** (80 bits, 16 signes de 5 bits parmi `bcdfghjklmnpqrstvwxyz0123456789?`) :
 | Octet | Contenu |
 |---|---|
-| 0 | carte × 4 + difficulté (0 à 3) |
+| 0 | carte × 4 + difficulté (0 à 3 ; « Nightmare! » y devient 0) |
 | 1 | armes : tronçonneuse, fusil, super fusil, mitrailleuse, lance-roquettes, plasma, BFG, Unmaker (bits 0 à 7) |
 | 2, 3 | balles, cartouches, cellules, roquettes : 4 bits chacune, en huitièmes du maximum (200, 50, 300, 50 ; le double avec le sac), arrondis au-dessus |
 | 4 | santé et armure, en huitièmes de 200, arrondis au-dessus |
-| 5 | type d'armure (bits 0 et 1), artefacts (2 à 4), sac (7) |
+| 5 | type d'armure (bits 0 et 1), artefacts (2 à 4), sac (7) ; bits 5 et 6 jamais lus |
 | 6 à 9 | deux contrôles des trois mots précédents, octet fort d'abord : l'inverse de leur somme, puis l'inverse de leur « ou exclusif » |
 
 Puis chaque octet, dans l'ordre, est mêlé par « ou exclusif » à un autre (1, 8, 9, 5, 6, 2, 7, 0, 4, 3). Preuve : le mot de la vidéo,
@@ -3932,6 +3969,8 @@ Puis chaque octet, dans l'ordre, est mêlé par « ou exclusif » à un autre (1
 - `d64_statscreen 0` rend l'écran d'UZDoom, avec ses réglages et son second écran, sur l'image EVIL.
 - Le son du compteur suit les tics de l'écran, pas ceux du jeu : dans UZDoom, plusieurs tics d'écran peuvent passer pendant un seul tic de jeu.
 - Carte suivante de numéro 40 ou plus (mods) : pas de mot de passe. Kex affiche celui d'un écran précédent, ou seize « b ».
+- « Nightmare! » (31/12/2026) : bit 6 de l'octet 5 (`0x40`), celui que la Team GEC a pris dans DOOM64-RE, dont les mots marchent donc aussi. La difficulté de l'octet 0 est alors
+  3 : Kex, la N64 et Doom64EX ne lisent pas ce bit (relu dans les trois) et donnent « Watch Me Die! », avec les mêmes objets.
 - Tirer et utiliser au même tic pendant le compte : tout s'affiche. Kex reste alors bloqué sur des valeurs incomplètes jusqu'à l'appui suivant.
 - `wi_autoadvance` (UZDoom) fait partir l'écran tout seul, une fois tout affiché.
 - Coopératif et deathmatch : écrans d'UZDoom (Kex n'a pas ces modes).

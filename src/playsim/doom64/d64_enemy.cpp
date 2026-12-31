@@ -746,6 +746,23 @@ DEFINE_ACTION_FUNCTION(AActor, A_D64Look)
 
 //==========================================================================
 //
+// D64_AttacksAtOnce
+//
+// After an attack, a monster turns away and walks up to 7 steps before its
+// next missile. Not with fast monsters (-fast in the Kex engine), nor in the
+// skill "Nightmare!" (gameskill 4, 14015ada0): that is all that this skill
+// changes in the monsters.
+//
+//==========================================================================
+
+static bool D64_AttacksAtOnce(AActor *self)
+{
+	const int nightmare = 16;	// SpawnFilter = Nightmare
+	return self->isFast() || (!(self->flags5 & MF5_NEVERFAST) && (G_SkillProperty(SKILLP_SpawnFilter) & nightmare));
+}
+
+//==========================================================================
+//
 // A_D64Chase
 //
 //==========================================================================
@@ -786,7 +803,7 @@ static void D64_Chase(AActor *self)
 	if (self->flags & MF_JUSTATTACKED)
 	{
 		self->flags &= ~MF_JUSTATTACKED;
-		if (!self->isFast())
+		if (!D64_AttacksAtOnce(self))
 		{
 			D64_NewChaseDir(self);
 		}
@@ -805,7 +822,7 @@ static void D64_Chase(AActor *self)
 	}
 
 	// missile attack: the farther the target, the less often (at most 200 in 256)
-	if (self->MissileState != nullptr && (self->isFast() || self->movecount == 0) && D64_SeesTarget(self))
+	if (self->MissileState != nullptr && (self->movecount == 0 || D64_AttacksAtOnce(self)) && D64_SeesTarget(self))
 	{
 		bool attack = false;
 		if (self->flags & MF_JUSTHIT)

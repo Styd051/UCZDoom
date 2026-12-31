@@ -5,6 +5,9 @@
 // The Kex engine has its own for Spanish.
 //
 // D64_ALLOPTIONS: line of the menu "Options" that opens those of UZDoom.
+//
+// D64_SKILL_NIGHTMARE: fifth skill, named as in the saved games of the Kex engine (140150ac0). The
+// names of the other four are in English in all the languages of Doom64.kpf, so this one too.
 
 [enu default]
 D64HUD_HEALTH = "D64HLTH";
@@ -12,6 +15,7 @@ D64HUD_ARMOR = "D64ARMR";
 D64FEATURES_LEFT = "0";
 D64FEATURES_VALUES = "144";
 D64_ALLOPTIONS = "All Options";
+D64_SKILL_NIGHTMARE = "Nightmare!";
 
 [fr]
 D64HUD_HEALTH = "D64HLTHF";

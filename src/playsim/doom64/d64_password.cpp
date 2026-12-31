@@ -28,6 +28,12 @@
 **   the high byte first as on the N64;
 ** - then each byte, in order, is mixed with another one.
 **
+** Two bits are not enough for the skill "Nightmare!": the Kex engine writes "Be
+** Gentle!" for it. Here, a bit of byte 5 that no game reads tells it, the one that
+** Team GEC chose for this skill of theirs in DOOM64-RE, so that its passwords can be
+** used too. The skill of byte 0 is then "Watch Me Die!", with the same things on the
+** maps: what the Kex engine, the N64 and Doom64EX make of such a password.
+**
 ** The menu "Password" (zscript/ui/menu/doom64_password.zs) types one. What it does
 ** with it follows the Kex engine too (140143dc0, 1401470e0, 1401472c0; kex-notes.md,
 ** "Étape 6.7a"):
@@ -68,6 +74,9 @@ static const char PasswordChars[] = "bcdfghjklmnpqrstvwxyz0123456789?";
 // The byte that each byte is mixed with.
 static const uint8_t MixedWith[10] = { 1, 8, 9, 5, 6, 2, 7, 0, 4, 3 };
 
+static const int SKILL_NIGHTMARE = 4;
+static const uint8_t NIGHTMARE_BIT = 0x40;	// in byte 5
+
 static uint16_t Word(const uint8_t *data, int i)
 {
 	return uint16_t(data[i] << 8 | data[i + 1]);
@@ -94,12 +103,12 @@ FString FD64Password::Encode() const
 	if (map < 1 || map >= MAPS) return FString();
 
 	uint8_t data[10];
-	data[0] = uint8_t(map << 2 | (skill & 3));
+	data[0] = uint8_t(map << 2 | clamp(skill, 0, 3));
 	data[1] = uint8_t(weapons);
 	data[2] = uint8_t(bullets << 4 | shells);
 	data[3] = uint8_t(cells << 4 | rockets);
 	data[4] = uint8_t(health << 4 | armor);
-	data[5] = uint8_t((armortype & 3) | (artifacts & 7) << 2 | (backpack ? 0x80 : 0));
+	data[5] = uint8_t((armortype & 3) | (artifacts & 7) << 2 | (skill == SKILL_NIGHTMARE ? NIGHTMARE_BIT : 0) | (backpack ? 0x80 : 0));
 
 	const uint16_t sum = SumCheck(data), exor = XorCheck(data);
 	data[6] = uint8_t(sum >> 8);
@@ -159,7 +168,7 @@ bool FD64Password::Decode(const char *text)
 
 	FD64Password read;
 	read.map = data[0] >> 2;
-	read.skill = data[0] & 3;
+	read.skill = data[5] & NIGHTMARE_BIT ? SKILL_NIGHTMARE : data[0] & 3;
 	read.weapons = data[1];
 	read.bullets = data[2] >> 4;
 	read.shells = data[2] & 15;
@@ -231,7 +240,7 @@ void FD64Password::Read(player_t *player, int nextmap)
 {
 	*this = FD64Password();
 	map = nextmap;
-	skill = clamp<int>(gameskill, 0, 3);
+	skill = clamp<int>(gameskill, 0, SKILL_NIGHTMARE);
 	if (player == nullptr || player->mo == nullptr) return;
 
 	AActor *mo = player->mo;

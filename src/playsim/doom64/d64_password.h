@@ -26,7 +26,7 @@ struct FD64Password
 	static const int LENGTH = 16;	// characters
 
 	int map = 0;		// the map to start, from 1
-	int skill = 0;		// 0 to 3
+	int skill = 0;		// 0 to 4
 	int weapons = 0;	// bits: chainsaw, shotgun, super shotgun, chaingun, rocket launcher, plasma rifle, BFG, Unmaker
 	int bullets = 0;	// ammo, in eighths of what the player can carry, rounded up
 	int shells = 0;

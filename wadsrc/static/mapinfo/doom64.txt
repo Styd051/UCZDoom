@@ -162,9 +162,12 @@ episode MAP34
 	key = "l"
 }
 
-// The four skills of the DOOM 64 menu (Doom64EX and the Kex engine). Things are filtered with the
-// DOOM 64 map flags: 1 for "Be Gentle!" and "Bring It On!", 2 for "I Own Doom!", 4 for "Watch Me
-// Die!". "Be Gentle!" halves the damage taken and doubles ammo pickups.
+// The four skills of the DOOM 64 menu, and "Nightmare!", which the Kex engine has too but only starts
+// from its command line (-skill 5 -warp 1). Things are filtered with the DOOM 64 map flags: 1 for "Be
+// Gentle!" and "Bring It On!", 2 for "I Own Doom!", 4 for "Watch Me Die!" and "Nightmare!". "Be Gentle!"
+// halves the damage taken and doubles ammo pickups. "Nightmare!" doubles them too, and its monsters
+// attack again at once: a skill with SpawnFilter = Nightmare does that (D64_Chase, d64_enemy.cpp).
+// Monsters that are faster are something else in the Kex engine: -fast.
 clearskills
 
 skill baby
@@ -196,6 +199,14 @@ skill hard
 	SpawnFilter = Hard
 	Name = "$m_skill_wmd"
 	Key = "w"
+}
+
+skill nightmare
+{
+	SpawnFilter = Nightmare
+	AmmoFactor = 2
+	Name = "$D64_SKILL_NIGHTMARE"	// not in Doom64.kpf
+	Key = "n"
 }
 
 // Thing numbers: the 107 numbered types of the Kex thing table (1403e9540, identical to DOOM64-RE and

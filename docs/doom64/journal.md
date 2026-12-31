@@ -6708,3 +6708,31 @@ un plafond voisin, « même dans le sol » : une règle écrite pour un départ 
 **Test de l'utilisateur** (31/12/2026) : le joueur tombe au départ de MAP23, « comme dans le moteur doom 64 original et le moteur doom 64 kex engine et le moteur doom 64 EX ». La règle, lue seulement dans le code jusque-là, est donc confirmée en jeu.
 
 **Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.
+
+### La difficulté « Nightmare! » (demande de l'utilisateur, 31/12/2026)
+L'utilisateur savait que Kex a une difficulté Nightmare dans son code, sans la proposer au menu, et l'a demandée dans le nôtre, juste sous « Watch Me Die! ».
+
+**Trouvé dans Kex** : elle marche, mais seulement en lançant le jeu avec `-skill 5 -warp 1`. Kex l'appelle lui-même « Nightmare! », dans le nom des sauvegardes. Les cartes ont les objets de « Watch Me Die! », les munitions ramassées comptent double, et les monstres
+attaquent de nouveau sans marcher d'abord. Ils ne sont ni plus rapides (c'est `-fast`), ni ressuscités. Son mot de passe est perdu : il ramène à « Be Gentle! ».
+
+**Choix de l'utilisateur** (31/12/2026) : la difficulté exactement comme dans Kex ; le mot de passe la garde.
+
+**Fait** : cinquième difficulté (`mapinfo/doom64.txt`), son nom (`language.txt`), attaques sans pause (`D64_AttacksAtOnce`, `d64_enemy.cpp`), une case libre du mot de passe (`d64_password.cpp`) : celle que la Team GEC a choisie dans DOOM64-RE. Tapé dans Kex ou sur la N64, un tel mot donne
+« Watch Me Die! ». Aucun code partagé avec les autres jeux n'est touché.
+
+**Tests** :
+- **Attaques** : 17 sortes de monstres, chacune seule devant un joueur immobile, en « Watch Me Die! » et en « Nightmare! », avec et sans mode rapide. Les 6 966 décisions sont celles de la règle de Kex, écrite à part et rejouée avec les mêmes nombres au hasard. « Watch Me Die! » et le mode rapide :
+  30 532 relevés identiques à ceux du programme d'avant. Avec des monstres blessés toutes les 3 secondes : 4 904 décisions de plus, dont 138 ripostes, toutes justes.
+- **Dans de vraies cartes** : dix cartes, tous les monstres réveillés pendant 30 secondes : 584 attaques au lieu de 299, soit environ deux fois plus.
+- **Cartes** : mêmes objets que « Watch Me Die! », un par un, dans les 40 cartes et les 61 de DOOM64RR (32 977 objets). Munitions : le double pour les 16 objets et armes. Dégâts reçus : normaux.
+- **Menu** : cinq langues, trois formes d'écran, vraies touches (flèches, N), souris, les deux campagnes.
+- **Elle reste la même** après la carte suivante, une mort, « Restart Level », « Warp To Level », une sauvegarde, une démo. `-skill 5 -warp 1` marche comme dans Kex, avec `-fast` aussi.
+- **Mots de passe** : 4 500 comparés à un second calcul ; 20 000 de « Nightmare! » et des autres relus avec la règle de Kex : tous acceptés ; ceux de la Team GEC reconnus ; tapés dans le menu, ils lancent la bonne partie. Les deux mots des vidéos n'ont pas changé.
+- **Non-régression** : quatre démos identiques à la D.6 à chaque tic ; MAP01, 02 et 05 (900 tics) identiques au pixel ; l'image de MAP12 change d'un passage à l'autre du même programme (son ciel), mais l'état du jeu est identique ; dix cartes en plein combat (600 tics, deux difficultés), même état avec les
+  deux programmes ; 40 cartes, 61 de DOOM64RR ; Doom, Doom II, Heretic, Hexen, Strife, SVE, Unseen Evil, CE : écarts habituels ; sélecteur et noms des mods OK ; aucun nouvel avertissement.
+
+**Erreurs de ma part** : les specs disaient que la difficulté cachée de Kex avait des monstres rapides qui réapparaissent ; c'est Doom64EX. Et mon premier calcul prenait les 15 pas de Doom au lieu des 7 de DOOM 64 : j'avais annoncé 2 à 4 fois plus de tirs ; c'est environ 2 fois.
+
+**Test de l'utilisateur** (31/12/2026) : « tout semble fonctionne correctement », aucun bogue trouvé.
+
+**Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.

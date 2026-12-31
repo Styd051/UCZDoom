@@ -268,7 +268,8 @@ copient dans le `Doom64.kpf` et le `BNet.kpf` du jeu (avec 7-Zip, copie `.bak` a
 | `SKYDEFS`, `cyclepalettes` | phase 5 |
 | Codes de mise en forme des textes (`/r`, `/l`), images `gfx/`, menus | phase 6 |
 | Musique MIDI et OGG, sons stéréo placés dans l'espace | phase 7 |
-| `-skill 5` (difficulté nightmare cachée), `-fast`, dossier `mods/` | phases 3 et 8 |
+| `-skill 5` (difficulté cachée « Nightmare! ») et `-fast` | marchent dans UCZDoom (31/12/2026). Dans Kex, `-skill` ne vaut qu'avec `-warp` : le lanceur rapide du mod n'y donne donc que `-fast` |
+| Dossier `mods/` | phase 8 |
 
 ## 8. Mods UZDoom inspirés de Doom 64 : DOOM 64 CE et Unseen Evil (analysés le 06/12/2026)
 

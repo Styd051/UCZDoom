@@ -623,8 +623,8 @@ feu 17).
   le joueur.
 - **Gravité des objets** : − 2 au départ, puis − 0,75 par tic (`Gravity 0.75` des classes Doom 64,
   posée à l'étape 3.11b).
-- **Option `-fast`** [Ghidra] : seulement par la ligne de commande (la difficulté nightmare cachée
-  ne change que l'IA) :
+- **Option `-fast`** [Ghidra] : seulement par la ligne de commande (la difficulté « Nightmare! » n'en
+  prend que le dernier point, § 14) :
   - Demon et Spectre : tics des états de course, de morsure et de douleur ÷ 2, au moins 1 (états
     `Fast` d'UZDoom) ;
   - monstres sans temps de réaction au départ ;
@@ -837,7 +837,7 @@ feu 17).
   ce que Kex fait et pas encore UCZDoom (« to do »), ce que Kex ne connaît pas non plus (« unknown
   to the Kex engine ») et des notes (sorties, verrous sans clé dans la carte, numéros d'objets
   d'UZDoom). IWAD : 0 « to do » (étape 4.8).
-- 4 difficultés au menu [Ghidra] [EX] [RE], « Bring It On! » proposée par défaut :
+- 4 difficultés au menu de Kex [Ghidra] [EX] [RE], plus « Nightmare! », « Bring It On! » proposée par défaut :
 
   | Difficulté | Objets créés (flags) | Effets |
   |---|---|---|
@@ -845,9 +845,10 @@ feu 17).
   | Bring It On! (`m_skill_bringit`) | `0x1` | aucun |
   | I Own Doom! (`m_skill_iown`) | `0x2` | aucun |
   | Watch Me Die! (`m_skill_wmd`) | `0x4` | aucun |
+  | Nightmare! (`D64_SKILL_NIGHTMARE`) | `0x4` | munitions ramassées × 2 ; les monstres attaquent sans pause |
 
-  Kex et EX ont en plus une difficulté « nightmare » (objets `0x4`, munitions × 2, monstres rapides
-  qui réapparaissent) qui n'est pas proposée au menu.
+  « Nightmare! » est cachée dans Kex : `-skill 5 -warp 1` seulement. UCZDoom la met au menu (demande de l'utilisateur, 31/12/2026), avec les
+  règles de Kex : ni monstres plus rapides (`-fast`), ni retour à la vie. Détail : `kex/kex-notes.md`, « La difficulté cachée ».
 - Campagnes au menu (`m_choose_campaign`) : « DOOM 64 » (MAP01) et « The Lost Levels » (MAP34).
 - **Démos** [données] [Ghidra] (étape D.1, `d64_demo.cpp`) : `DEMO1LMP` à `DEMO4LMP`, sur MAP03, MAP09, MAP17 et MAP32, « I Own Doom! ». 13 mots de configuration des boutons, 1 de sensibilité, puis un mot par tic ;
   le premier est sauté. Rotation à la vitesse de course seulement si le joueur n'avance ni ne recule et si le stick n'est pas à 0 en hauteur. « Demo » rouge centré en y 10, ni santé, ni munitions, ni messages, champ de vision de
@@ -857,7 +858,7 @@ feu 17).
   Secrets montent de 4 par tic, 61 tics entre deux lignes ; le temps vient avec la fin des secrets ; 61 tics plus tard, la carte suivante et son
   mot de passe. Tirer ou utiliser : tout montrer, puis continuer. Pas d'écran si la carte ou le cluster de la suivante a `nointermission`.
   Places, sons et écarts : `kex/kex-notes.md`, « Étape 6.4b ». `d64_statscreen 0` : écran d'UZDoom.
-- **Mots de passe** [Ghidra] [RE] [vidéo] (`d64_password.cpp`) : 16 signes, mêmes que sur la N64 ; format dans `kex/kex-notes.md`, « Étape 6.4b ».
+- **Mots de passe** [Ghidra] [RE] [vidéo] (`d64_password.cpp`) : 16 signes, mêmes que sur la N64 ; format dans `kex/kex-notes.md`, « Étape 6.4b ». « Nightmare! » : bit `0x40` de l'octet 5, que Kex ne lit pas.
   Commande `d64_password` : celui de la carte suivante ; `d64_password <mot>` : ce qu'il contient.
   Menu « Password » [code machine, vidéo] (étape 6.7a, `doom64_password.zs`, dans Options) : grille de 32 signes depuis (84, 60), 16 places en y 160 ; clavier, souris, manette. Le mot est lu au 16ᵉ signe :
   la partie commence, ou « Invalid Password ». Le mot de la dernière carte finie y reste jusqu'à une nouvelle partie. Trois mots secrets débloquent la 4ᵉ démo (`d64_unlockhecticdemo`),
