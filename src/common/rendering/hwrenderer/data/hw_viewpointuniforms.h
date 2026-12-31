@@ -50,6 +50,8 @@ struct HWViewpointUniforms
 	float mThickFogDistance = -1.f;
 	float mThickFogMultiplier = 30.f;
 
+	float mFarClip = 0.f;	// [UCZDoom] nothing is drawn farther than this depth (DOOM 64 maps); 0: no limit
+
 	void CalcDependencies()
 	{
 		NormalViewMatrix.computeNormalMatrix(ViewMatrix);

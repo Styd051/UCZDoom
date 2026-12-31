@@ -581,6 +581,11 @@ void main()
 	if (frag.a <= uAlphaThreshold) discard;
 #endif
 
+#if (DEF_FOG_D64 != 0)
+	// [UCZDoom] The far plane of the DOOM 64 Kex engine and of the N64 (the other renderers: uFarClip in main.vp).
+	if (pixelpos.w > 3808.0) discard;
+#endif
+
 #ifdef DITHERTRANS
 	int index = (int(pixelpos.x) % 2) * 2 + int(pixelpos.y) % 2;
 	if (index != 2) discard;

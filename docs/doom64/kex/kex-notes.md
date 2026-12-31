@@ -2674,6 +2674,12 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
   | 940 (DOOM64RR) | 62 | 615 |
 
   La courbe N64 de RE commence plus loin : 469 pour 985, 296 pour 975.
+- **Rien au-delà de 3 808** (revu le 31/12/2026) : c'est le plan lointain de la projection (`140189330`,
+  `1400706d0`, constante `140423454`) ; aucun `GL_DEPTH_CLAMP`, qui l'empêcherait de couper, trouvé dans
+  l'exécutable, et la vidéo de l'utilisateur montre la coupe. Un mur, un sol ou un objet plus loin n'est pas dessiné ; on voit le ciel à
+  sa place. Avec un `fogfactor` de 999, le brouillard commence à 3 806 : on ne le voit donc jamais.
+  - RE : pareil (`guFrustum`, 8 à 3 808). Doom64EX : pas de plan lointain (`dglViewFrustum`). DZDoom,
+    CE, Unseen Evil : 65 536, celui de GZDoom et d'UZDoom.
 - **Ordre** : le flash d'écran est ajouté **avant** le brouillard (shader de la scène). Une
   surface lointaine dans le brouillard perd donc le flash, et le ciel (autre shader) n'a ni
   brouillard ni flash. UCZDoom l'ajoute aussi dans le shader, avant le brouillard, depuis
@@ -2830,6 +2836,12 @@ l'utilisateur).
 même en pleine lumière (noir pour le rendu additif, comme UZDoom) ; mode de brouillard `-4` des
 shaders OpenGL / Vulkan, variante `DEF_FOG_D64` de GLES ; le ciel reste sans brouillard. Un
 `fogfactor` de 1 000 ou plus ne donne aucun brouillard.
+**Complété le 31/12/2026** (sixième bogue de portage, voir le journal) : la limite de 3 808 manquait, et les
+murs plus lointains étaient peints de la couleur du brouillard. `D64_FarClip` (`hw_d64sky.cpp`) donne la
+limite à la vue (`mFarClip`), et le plan de coupe 0 de `main.vp`, sinon réservé aux portails, coupe là ; en
+GLES, le test est dans `main.fp`. Le plan lointain d'UZDoom ne coupe rien : il est désactivé
+(`SetDepthClamp`). Pas de limite avec `r_distance_cull_type 2`, le brouillard d'UZDoom, ni dans une vue
+isométrique.
 
 ### Étape 5.2b dans UCZDoom : flash dans le shader, courbe N64 en option (16/12/2026)
 **Revérifié dans Kex** :

@@ -111,6 +111,10 @@ void main()
 	{
 		ClipDistance0 = -( (worldcoord.z - uClipLine.y) * uClipLine.z + (uClipLine.x - worldcoord.x) * uClipLine.w ) + 1.0/32768.0;	// allow a tiny bit of imprecisions for colinear linedefs.
 	}
+	else if (uFarClip > 0.0) // [UCZDoom] the far plane of DOOM 64 maps; the one of the projection does not clip, as the depth is clamped.
+	{
+		ClipDistance0 = uFarClip + eyeCoordPos.z;
+	}
 	else
 	{
 		ClipDistance0 = 1;

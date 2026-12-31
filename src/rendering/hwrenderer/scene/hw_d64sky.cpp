@@ -58,6 +58,26 @@
 
 static constexpr float D64_SKYROWS = 240.f;
 
+EXTERN_CVAR(Int, r_distance_cull_type)
+
+//==========================================================================
+//
+// D64_FarClip
+//
+// The projection of the Kex engine (140189330) ends at a depth of 3808, as
+// the one of the N64 (DOOM64-RE r_main.c, guFrustum): what is farther is not
+// drawn, and the sky shows there. The fog is computed on the same 3808
+// (SetFog in hw_setcolor.cpp), so both go together: with the distance fog of
+// UZDoom instead (r_distance_cull_type 2), there is no limit. Doom64EX has
+// none (dglViewFrustum).
+//
+//==========================================================================
+
+float D64_FarClip(const FLevelLocals *Level)
+{
+	return Level->maptype == MAPTYPE_DOOM64 && r_distance_cull_type < 2 ? 3808.f : 0.f;
+}
+
 //==========================================================================
 //
 // One rectangle of the virtual screen.
@@ -165,6 +185,7 @@ static void SkyScreenView(HWDrawInfo *di, FRenderState &state, float width)
 	vp.ProjectionMatrix.ortho(0, width, D64_SKYROWS, 0, -1.0f, 1.0f);
 	vp.mClipLine.X = -10000000.0f;
 	vp.mClipHeightDirection = 0.f;
+	vp.mFarClip = 0.f;
 	vp.CalcDependencies();
 	screen->mViewpoints->SetViewpoint(state, &vp);
 }
@@ -209,6 +230,7 @@ static void SkyClouds(HWDrawInfo *di, FRenderState &state, const FDoom64SkyDef *
 	vp.ProjectionMatrix.perspective(74.f, aspect, 0.1f, 1000.f);
 	vp.mClipLine.X = -10000000.0f;
 	vp.mClipHeightDirection = 0.f;
+	vp.mFarClip = 0.f;
 	vp.CalcDependencies();
 	screen->mViewpoints->SetViewpoint(state, &vp);
 

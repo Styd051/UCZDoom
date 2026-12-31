@@ -401,7 +401,8 @@ feu 17).
   `mix(couleur, brouillard, f)`, alpha conservé ; couleur = clé `fogcolor` des SKYDEFS ;
   `near = 2 × fogfactor / ((1000 − fogfactor) × (1000 + fogfactor))`, `far = min(10 × near, 1)`,
   `zFar` = 3808 [Ghidra] (985 : de 252 à 2 520 unités ; 975 : de 150 à 1 504 ; 995 : de 760 à
-  3 808). Le flash est ajouté avant le brouillard ; le ciel n'a ni brouillard ni flash. Choix du
+  3 808). Le flash est ajouté avant le brouillard ; le ciel n'a ni brouillard ni flash. Rien n'est
+  dessiné à plus de 3 808 unités de profondeur : on y voit le ciel. Choix du
   projet : Kex par défaut, courbe N64 en option.
 - **Filtrage des textures** [données] [Ghidra] : Kex émule le **filtre 3 points de la N64**
   (interpolation sur un triangle de trois texels, départ décalé de −0,75 texel) ; actif par défaut

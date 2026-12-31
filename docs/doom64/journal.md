@@ -6622,3 +6622,28 @@ lui donnait le sol de sa nouvelle place, et elle y était posée au tic suivant 
 **Test de l'utilisateur** (31/12/2026) : « tout semble fonctionn correctement » dans MAP33 de DOOM64RR ; la caméra ne saute plus.
 
 **Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés, avec le bogue suivant.
+
+### Une forme verte au loin (sixième bogue de portage avant la phase 8, 31/12/2026)
+Signalé avec le précédent : au loin, dans l'écran-titre de DOOM64RR (MAP33), une forme vert foncé chez nous, rien dans Kex.
+
+**Ce que c'était** : ni un brouillard ni une texture, mais les montagnes à plus de 3 808 unités, entièrement peintes de la couleur du brouillard. Kex ne dessine rien au-delà de cette distance, la Nintendo 64 non plus : on y voit le ciel, noir dans cette carte.
+Le vert vient de la façon dont Kex lit les couleurs : le mod écrit `0c 0 0`, sans doute pour un rouge sombre, et Kex lit `0`, `c`, `0`. Personne ne l'a vu dans Kex, car ce brouillard ne commence qu'à 3 806. Mesuré : (0, 23, 0) dans la vidéo, (0, 24, 0) calculé.
+
+**Cause** : oubli de l'étape 5.2a. Mes notes disaient déjà que Kex ne dessine rien au-delà de 3 808 ; je n'avais repris que le brouillard, pas la limite.
+
+**Preuve** : à 27 s de la vidéo, les deux caméras sont au même endroit. Les deux décors sont les mêmes, sauf la zone verte, noire dans Kex.
+
+**Correction** : `D64_FarClip` (`hw_d64sky.cpp`) donne la limite à la vue, et un plan de coupe qui existait déjà pour les portails coupe à cette distance (`main.vp` ; `main.fp` en GLES). Les autres jeux n'ont pas de limite, comme avant.
+
+**Tests** :
+- Bogue reproduit avant ; après, plus de vert, et la même image que Kex aux mêmes tics.
+- Quatre objets placés à 3 800, 3 807, 3 809 et 3 816 : les deux premiers se voient, pas les deux autres. Vue inclinée de 20° : la coupe suit la profondeur. Pareil avec Vulkan, OpenGL et GLES. Avec `r_distance_cull_type 2`, tout se voit.
+- **Autres cartes** : 82 vues prises aux endroits d'où l'on voit le plus loin, dans 10 cartes du jeu et 26 de DOOM64RR, avant et après. Seule MAP33 de DOOM64RR change à l'œil (5 à 18 % de l'image) ; ailleurs, 0,3 % au plus, et rien dans le jeu
+  (une vue de MAP13, tombée à l'intérieur d'un objet, ne compte pas).
+
+**Non-régression des deux corrections** : quatre démos identiques aux relevés de la D.6 à chaque tic ; MAP01, 02, 05 et 12 (900 tics) identiques au pixel ; 40 cartes, mêmes objets ; 61 cartes de DOOM64RR sans erreur. Strife, CE et Unseen Evil identiques ; Doom, Doom II,
+Heretic, Hexen et SVE : bruit habituel, mesuré avec trois passages du même programme. Sélecteur et noms des mods OK ; compilation sans nouvel avertissement.
+
+**Test de l'utilisateur** (31/12/2026) : « tout semble fonctionn correctement » dans MAP33 de DOOM64RR ; plus de forme verte au loin.
+
+**Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.
