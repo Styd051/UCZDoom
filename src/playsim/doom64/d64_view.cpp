@@ -326,6 +326,37 @@ bool D64_SetAimCamera(FLevelLocals *Level, AActor *activator, int tag, bool aim)
 
 //==========================================================================
 //
+// D64_PlaceCamera
+//
+// The Kex engine writes the new place in the camera and nothing else: the
+// floor and the ceiling that bound its height (floorz, ceilingz) stay those
+// of the place where the map put it. A camera that flies into a floor goes
+// on through it, instead of jumping on top of it. SetOrigin would take the
+// heights of the new place.
+// Maps also fly a common thing, an item for example. In the Kex engine it
+// stays in the block of its first place, so a player that it flies through
+// does not pick it up: here it leaves the blocks.
+//
+//==========================================================================
+
+static void D64_PlaceCamera(AActor *camera, const DVector3 &pos, bool moving)
+{
+	const double floorz = camera->floorz, ceilingz = camera->ceilingz, dropoffz = camera->dropoffz;
+	if (!(camera->flags & MF_NOBLOCKMAP))
+	{
+		FLinkContext ctx;
+		camera->UnlinkFromWorld(&ctx);
+		camera->flags |= MF_NOBLOCKMAP;
+		camera->LinkToWorld(&ctx);
+	}
+	camera->SetOrigin(pos, moving);
+	camera->floorz = floorz;
+	camera->ceilingz = ceilingz;
+	camera->dropoffz = dropoffz;
+}
+
+//==========================================================================
+//
 // DDoom64MoveCamera (Kex engine 140154630)
 //
 // Special 243. Each tic, the thing of the view:
@@ -392,7 +423,7 @@ public:
 		// Move along the path.
 		if (++m_Tic < D64_CAMMOVETICS)
 		{
-			view->SetOrigin(DVector3(FixedToFloat(pos[0] + m_Step[0]), FixedToFloat(pos[1] + m_Step[1]), FixedToFloat(pos[2] + m_Step[2])), true);
+			D64_PlaceCamera(view, DVector3(FixedToFloat(pos[0] + m_Step[0]), FixedToFloat(pos[1] + m_Step[1]), FixedToFloat(pos[2] + m_Step[2])), true);
 			return;
 		}
 		AActor *next = D64_FindThing(Level, m_Next, true);
@@ -443,7 +474,7 @@ bool D64_SetMovingCamera(FLevelLocals *Level, AActor *activator, int tag)
 	AActor *view = D64_ViewThing(player);
 	Level->CreateThinker<DDoom64MoveCamera>(playernum, mo->Pos(), mo->tid + 1);
 	mo->Angles.Yaw = view->Angles.Yaw;
-	mo->SetOrigin(DVector3(view->X(), view->Y(), mo->Z()), false);
+	D64_PlaceCamera(mo, DVector3(view->X(), view->Y(), mo->Z()), false);
 	D64_SetView(player, mo);
 	return true;
 }

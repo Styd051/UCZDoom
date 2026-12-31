@@ -2262,6 +2262,12 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
     de 1 / 164 (virgule fixe) ;
   - sans caméra suivante, le thinker finit et la vue reste là.
   Le special réussit toujours. Une macro attend la fin des deux thinkers.
+- **Place d'une caméra qui vole** (relu le 31/12/2026) : le thinker écrit x, y et z dans l'objet, rien
+  d'autre. Le sol et le plafond qui bornent sa hauteur (`140153bb0`) restent donc ceux de sa place de
+  départ : elle traverse un sol plus haut sans être posée dessus. Elle reste aussi dans la case de sa
+  place de départ : un joueur traversé par un objet qui vole ne le ramasse pas.
+- **Hauteur de la vue** (`140188d70`) : le `z` de l'objet, quel qu'il soit, sans borne de sol ni de
+  plafond. Pour un joueur, celle de ses yeux.
 - **Usage** [données] : 201 puis 200 sur le joueur (MAP01, MAP07, MAP08), 243 (MAP32 : armure bleue
   ; MAP33 : écran titre, caméras 100 à 111).
 
@@ -2272,6 +2278,7 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
 | 243 | réussit ; thinker fini sans caméra suivante | échoue ; thinker sans fin | réussit | — | script ZScript | — |
 | Tid du joueur | celui de son départ | idem | idem | — | — | — |
 | Arme, flashs | cachés pendant une caméra | arme et HUD cachés | — | — | — | — |
+| Sol plus haut sur le trajet | traversé | idem (`T_MoveCamera`) | idem (`T_MovingCamera`) | place écrite directement (`SetXYZ`) | caméra d'UZDoom (`InterpolationPoint`) | — |
 
 **UCZDoom** (étape 4.6b) :
 - `d64_view.cpp` : `D64_SetAimCamera`, `D64_SetMovingCamera`, thinkers `DDoom64AimCamera` et
@@ -2280,7 +2287,10 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
 - pas de flash d'écran pendant une caméra (`D64_DrawFlash`) ;
 - le joueur prend le tid de son départ dans les cartes Doom 64 (`FPlayerStart::tid`,
   `SpawnPlayer`) ;
-- `Doom64Camera` : `CameraHeight 0` (UZDoom met l'œil à mi-hauteur par défaut) ;
+- `Doom64Camera` : `CameraHeight 0` (UZDoom met l'œil à mi-hauteur par défaut) ; depuis le 31/12/2026,
+  la vue de tout objet de DOOM 64 est à son `z`, sans borne (`R_SetupFrame`, `d64Camera`) ;
+- depuis le 31/12/2026, `D64_PlaceCamera` : la caméra qui vole garde le sol et le plafond de sa place de
+  départ, et quitte les cases (cinquième bogue de portage, voir le journal) ;
 - un activateur qui n'est pas un joueur prend le premier joueur pour 200 / 201 (Kex lirait un
   joueur nul ; RE n'a qu'une caméra) ;
 - non faits ici : le HUD caché pendant une caméra (HUD Doom 64, phase 6).

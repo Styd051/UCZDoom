@@ -1057,6 +1057,9 @@ void R_SetupFrame(FRenderViewpoint& viewPoint, const FViewWindow& viewWindow, AA
 	AActor* const client = players[consoleplayer].mo;
 	const bool matchPlayer = gamestate != GS_TITLELEVEL && viewPoint.camera->player == nullptr && (viewPoint.camera->renderflags2 & RF2_CAMFOLLOWSPLAYER);
 	const bool usePawn = matchPlayer ? mainView.camera != client : false;
+	// [UCZDoom] The view of a camera of a DOOM 64 map, whatever the thing, is at its own height, wherever that is (Kex engine
+	// 140188d70): neither at its middle nor kept between the floor and the ceiling.
+	const bool d64Camera = viewPoint.ViewLevel->maptype == MAPTYPE_DOOM64 && viewPoint.camera->player == nullptr && (viewPoint.camera->flags9 & MF9_D64PHYSICS);
 	//==============================================================================================
 	// Sets up the view position offset.
 	{
@@ -1087,7 +1090,7 @@ void R_SetupFrame(FRenderViewpoint& viewPoint, const FViewWindow& viewWindow, AA
 		}
 		else
 		{
-			camPos = { mo->Pos().XY(), mo->player != nullptr ? mo->player->viewz : mo->Z() + mo->GetCameraHeight() };
+			camPos = { mo->Pos().XY(), mo->player != nullptr ? mo->player->viewz : mo->Z() + (d64Camera ? 0. : mo->GetCameraHeight()) };
 		}
 
 		viewPoint.showviewer = false;
@@ -1209,14 +1212,15 @@ void R_SetupFrame(FRenderViewpoint& viewPoint, const FViewWindow& viewWindow, AA
 
 	// Keep the view within the sector's floor and ceiling
 	// But allow VPSF_ALLOWOUTOFBOUNDS camera viewpoints to go out of bounds when using hardware renderer
-	if (viewPoint.sector->PortalBlocksMovement(sector_t::ceiling) && (!viewPoint.bDoOob || !V_IsHardwareRenderer()))
+	// [UCZDoom] Nor for a camera of a DOOM 64 map: it can fly through a floor.
+	if (!d64Camera && viewPoint.sector->PortalBlocksMovement(sector_t::ceiling) && (!viewPoint.bDoOob || !V_IsHardwareRenderer()))
 	{
 		const double z = viewPoint.sector->ceilingplane.ZatPoint(viewPoint.Pos) - 4.0;
 		if (viewPoint.Pos.Z > z)
 			viewPoint.Pos.Z = z;
 	}
 
-	if (viewPoint.sector->PortalBlocksMovement(sector_t::floor) && (!viewPoint.bDoOob || !V_IsHardwareRenderer()))
+	if (!d64Camera && viewPoint.sector->PortalBlocksMovement(sector_t::floor) && (!viewPoint.bDoOob || !V_IsHardwareRenderer()))
 	{
 		const double z = viewPoint.sector->floorplane.ZatPoint(viewPoint.Pos) + 4.0;
 		if (viewPoint.Pos.Z < z)

@@ -315,7 +315,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 240 | utilise une ligne tirée au hasard (`P_Random % n`) parmi celles du tag dont le special diffère ; Kex : sans limite de nombre, même pendant une macro (RE : 16 au plus, rien si une macro tourne) [Ghidra] |
 | 241 | split : plafond + n, sol − n, 2/tic, muet ; si gêné, les deux plans reviennent [Ghidra] |
 | 242 | fondu de sortie des objets de tid = tag (− 8 par tic, puis retirés ; pas les destinations de téléport) [Ghidra] |
-| 243 | la vue vole de l'ancienne vue vers les caméras tid + 1, tid + 2… (164 tics chacune), tournée et inclinée vers la caméra tid, 1° par tic au plus ; réussit [Ghidra] |
+| 243 | la vue vole de l'ancienne vue vers les caméras tid + 1, tid + 2… (164 tics chacune), tournée et inclinée vers la caméra tid, 1° par tic au plus ; réussit ; elle traverse les sols et la vue est au `z` de l'objet, qui peut être n'importe lequel [Ghidra] |
 | 244 / 245 | sol / plafond à la hauteur `macrointeger`, instantané (12 288 / 8 192 unités par tic) |
 | 246 | reprise de batch (voir § 8) |
 | 247 / 252 | sol (3/tic) / plafond (2/tic) jusqu'à la hauteur `macrointeger` |

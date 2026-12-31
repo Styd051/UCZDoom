@@ -6599,3 +6599,26 @@ Arachnotrons. DOOM64RR : 38 cartes ont des écraseurs et de tels monstres, dont 
 **Test de l'utilisateur** (31/12/2026) : validé. La macro 6 part quand tous les monstres de tag 14 meurent sous les écraseurs, comme dans Kex.
 
 **Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.
+
+### La caméra qui saute (cinquième bogue de portage avant la phase 8, 31/12/2026)
+L'utilisateur a comparé l'écran-titre de DOOM64RR (MAP33) dans les deux moteurs, avec une vidéo de chacun. Au début, chez nous, la caméra monte d'un coup ; dans Kex, elle avance sans saut. Il a signalé en même temps une forme verte au loin : c'est le
+sixième bogue, sans lien avec celui-ci.
+
+**Cause** : erreur de l'étape 4.6b. La caméra vole de la hauteur 56 à 320, et son trajet passe dans une montagne haute de 500. Kex n'écrit que la place de la caméra : elle garde le sol de sa place de départ et traverse la montagne. Chez nous, `SetOrigin`
+lui donnait le sol de sa nouvelle place, et elle y était posée au tic suivant : de 127 à 500 au 47ᵉ tic de la carte. UZDoom garde en plus toute vue 4 unités au-dessus du sol.
+
+**Trouvé en comparant chaque vol à la règle de Kex** : dans huit cartes de DOOM64RR (MAP01, 03, 11, 21, 22, 24, 29 et 62), l'objet qui vole n'est pas une caméra, mais une armure, une clé, un lanceur de fléchettes ou un déclencheur. UZDoom mettait alors la vue
+à mi-hauteur de l'objet, 8 unités trop haut. De plus, un joueur traversé par cet objet aurait pu le ramasser, et la vue aurait été perdue ; dans Kex, l'objet reste dans la case de sa place de départ. Le jeu d'origine n'a que des caméras.
+
+**Correction** : `D64_PlaceCamera` (`d64_view.cpp`) garde le sol et le plafond de la place de départ, et sort l'objet des cases ; dans `R_SetupFrame` (`r_utility.cpp`), la vue d'un objet de DOOM 64 est à sa hauteur exacte, sans borne. Les autres jeux ne changent pas.
+
+**Tests** :
+- Bogue reproduit avant, aux mêmes tics que dans la vidéo ; après, mêmes images que Kex aux mêmes tics, avant et après l'endroit du saut.
+- Les 19 vols de caméra (2 dans le jeu, 17 dans 10 cartes de DOOM64RR) comparés tic par tic à la règle de Kex, rejouée à part : place, angle et inclinaison justes, hauteur de la vue comprise. Dans MAP22, notre contrôle compte un tic faux : l'objet part d'un secteur fermé, et le
+  contrôle simplifie ce premier tic.
+- Sauvegarde et chargement pendant que la caméra est dans la montagne : 104 tics repris identiques. `d64_kexmoves 0` : pas de saut non plus. Joueur qui marche pendant que l'objet part de sa place (MAP01 de DOOM64RR) : le vol continue.
+- Lancement normal jusqu'à l'écran-titre, pour le jeu et pour DOOM64RR.
+
+**Test de l'utilisateur** (31/12/2026) : « tout semble fonctionn correctement » dans MAP33 de DOOM64RR ; la caméra ne saute plus.
+
+**Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés, avec le bogue suivant.
