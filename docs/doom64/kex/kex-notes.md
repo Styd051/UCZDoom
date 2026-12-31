@@ -2307,6 +2307,12 @@ et `P_SpawnMobj` `140162e70`, renaissance `140140990`, tic du joueur `1401806e0`
 - **Remis à 0 dans le joueur** : pouvoirs et clés (`14017ee20`) ; compteurs de dégâts, de ramassage et
   du BFG (les deux fonctions) ; tirs à la suite (`refire`), recul de la vue et messages (`1401631e0`).
   La hauteur de la vue revient à 56 et l'arme remonte du bas de l'écran.
+- **Hauteur du départ** : celle du sol, plus le `z` du départ dans la carte (`1401631e0` : `z` de l'objet
+  + `z` du départ). Le sol et le plafond sont ceux du secteur sous le centre du joueur (`140162e70`) ;
+  un plafond plus bas juste à côté ne compte pas. Un départ en l'air fait donc tomber le joueur : sans
+  prise sur ses touches pendant la chute, vue tassée et son 25 à l'arrivée. Un départ sous le sol ou
+  au-dessus du plafond est ramené au premier tic.
+  Vu en jeu dans MAP23 par l'utilisateur (31/12/2026) : Kex, la Nintendo 64 et Doom64EX.
 - **Gardés** : santé, armure, armes, munitions, triches, et **la lumière de la visière** (`1406692e4`).
   Toutes les instructions de l'exécutable qui la touchent ont été relues : seules une renaissance et
   une partie chargée la remettent en place. Le pouvoir, lui, est retiré : la lumière baisse de 4 par
@@ -2318,7 +2324,8 @@ et `P_SpawnMobj` `140162e70`, renaissance `140140990`, tic du joueur `1401806e0`
   le fait ; UCZDoom les remet à 0.
 - **Usage** [données] : aucune macro du jeu ne quitte sa carte pendant un blocage. Dans DOOM64RR, 30
   macros de 25 cartes le font ; MAP01 demande 9 000 tics pour une scène d'environ 1 300. Tid des
-  départs du jeu : 6 (MAP01), 47 (MAP07), 52 (MAP08), 33 (MAP32), 26 (MAP38), 0 ailleurs.
+  départs du jeu : 6 (MAP01), 47 (MAP07), 52 (MAP08), 33 (MAP32), 26 (MAP38), 0 ailleurs. Départs qui ont
+  un `z` : MAP23 (360) et MAP31 (64) ; DOOM64RR, 8 cartes sur 61.
 
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
 |---|---|---|---|---|---|---|
@@ -2326,6 +2333,7 @@ et `P_SpawnMobj` `140162e70`, renaissance `140140990`, tic du joueur `1401806e0`
 | Joueur de la carte suivante | nouvel objet | idem (`P_SpawnPlayer`) | idem | le même objet (GZDoom) | le même (UZDoom) | le même (UZDoom) |
 | Son tid | celui du départ | idem | idem | l'ancien | l'ancien | l'ancien |
 | Recul, éclair du BFG | remis à 0 | éclair seulement | les deux | — | — | — |
+| Hauteur du départ | sol du secteur + `z` | idem | idem | sol (GZDoom ; `z` seulement sur demande de la carte) | idem (UZDoom) | idem (UZDoom) |
 | Lumière de la visière | gardée | coupée (`ST_InitEveryLevel`) | gardée | — | — | — |
 
 **UCZDoom** (31/12/2026) :
@@ -2335,7 +2343,10 @@ et `P_SpawnMobj` `140162e70`, renaissance `140140990`, tic du joueur `1401806e0`
   nouveau ;
 - `Doom64Player.Travelled` : recul et éclair du BFG à 0 ; la lumière de la visière continue
   (`D64VisorFactor`, `Doom64LightAmpFade`) ;
-- sur une carte qui n'est pas de DOOM 64, le tid et le blocage suivent la règle d'UZDoom.
+- `LoadDoom64Things` (`maploader/doom64.cpp`) demande la hauteur du départ (`LEVEL_USEPLAYERSTARTZ`), que
+  les autres cartes d'UZDoom n'utilisent pas. Cela évite aussi une règle d'UZDoom qui fait descendre un
+  joueur sous le plafond voisin, même dans le sol (MAP35 de DOOM64RR) ;
+- sur une carte qui n'est pas de DOOM 64, le tid, le blocage et la hauteur suivent la règle d'UZDoom.
 
 ### Secrets, dégâts, 666 et écrasement (vérifiés à l'étape 4.7)
 

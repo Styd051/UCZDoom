@@ -6686,3 +6686,25 @@ autres jeux gardent la règle d'UZDoom.
 normal, comme avec la règle de Kex.
 
 **Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés.
+
+### La hauteur du départ (huitième bogue de portage avant la phase 8, 31/12/2026)
+Trouvé en testant le précédent. Dans MAP35 de DOOM64RR, le joueur ne marchait pas, même en commençant par cette carte : il était 128 unités sous le sol. J'ai alors comparé la hauteur de tous les départs à la règle de Kex.
+
+**Cause** : oubli de l'étape 2.3. Kex pose le joueur sur le sol du secteur, plus la hauteur (`z`) écrite dans le départ ; la Nintendo 64 et Doom64EX aussi. UZDoom ne regarde cette hauteur que si la carte le demande. De plus, il fait descendre un joueur dont la tête dépasse
+un plafond voisin, « même dans le sol » : une règle écrite pour un départ d'exec.wad.
+
+**Cartes touchées** [données et essais] : dans le jeu, MAP23, où le joueur doit tomber de 360 unités au départ, et MAP31, de 64. Dans DOOM64RR, MAP09, 14, 23, 30, 38 et 39 (chutes de 128 à 2 000 unités), MAP35 (coincé sous le sol) ; MAP45 et 56 sans effet visible.
+
+**Correction** : `LoadDoom64Things` (`maploader/doom64.cpp`) demande la hauteur du départ. Les autres jeux ne changent pas.
+
+**Tests** :
+- Les 101 départs (40 cartes et 61 de DOOM64RR) comparés à la règle de Kex : place, angle et hauteur justes. Avant : 2 hauteurs fausses dans le jeu, 9 dans DOOM64RR. Quatre départs de DOOM64RR sont au-dessus de leur plafond : nous les ramenons dessous tout de suite, Kex au premier tic.
+- Chutes de MAP23 et de MAP31 : même hauteur que la règle de Kex à chaque tic, sol touché aux tics 28 et 12 ; pareil en venant de MAP22.
+- MAP35 : le joueur est sur le sol et sort en courant ; avant, il restait coincé même en courant. En marchant, il touche encore la porte fermée juste derrière lui : la règle de Kex donne la même chose.
+
+**Non-régression des deux corrections** : test complet des cinq jeux refait avec le programme final, aucun écart avec UZDoom d'origine. Quatre démos identiques aux relevés de la D.6 à chaque tic ; MAP01, 02, 05 et 12 (900 tics) identiques au pixel ; 40 cartes, mêmes objets (7 834) ;
+61 cartes de DOOM64RR sans nouveau message. Unseen Evil identique, CE : bruit habituel. Sélecteur et noms des mods OK ; compilation sans nouvel avertissement.
+
+**Test de l'utilisateur** (31/12/2026) : le joueur tombe au départ de MAP23, « comme dans le moteur doom 64 original et le moteur doom 64 kex engine et le moteur doom 64 EX ». La règle, lue seulement dans le code jusque-là, est donc confirmée en jeu.
+
+**Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.

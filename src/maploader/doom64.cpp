@@ -431,7 +431,8 @@ void MapLoader::FinishLoadingDoom64Sides()
 // Converts the things as the Kex engine spawns them (P_SpawnMapThing,
 // docs/doom64/specs.md, section 2): skill bits 1, 2 and 4, angle rounded
 // down to 45 degrees, height added to the floor (or to the ceiling for
-// SPAWNCEILING things, which UZDoom counts downwards), thing id, triggers
+// SPAWNCEILING things, which UZDoom counts downwards), also for the start of
+// a player (P_SpawnPlayer, 1401631e0), thing id, triggers
 // on touch (0x40) and on death (0x80) as the flags D64TRIGTOUCH and
 // D64TRIGDEATH. Things with option 0x20 are held back: converted the same
 // way, without the option, into FLevelLocals::Doom64HeldThings, until special
@@ -472,6 +473,7 @@ int MapLoader::LoadDoom64Things(MapData *map)
 
 	MapThingsConverted.Clear();
 	Level->Doom64HeldThings.Clear();
+	Level->flags |= LEVEL_USEPLAYERSTARTZ;
 	for (int i = 0; i < numthings; i++, mt++)
 	{
 		const int type = LittleShort(mt->type);

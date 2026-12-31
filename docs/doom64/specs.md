@@ -37,7 +37,8 @@ Un point introuvable dans Kex est signalé avant de coder, avec un repli propos�
 `int16 x, y, z, angle, type, options, tid`
 
 - Angle arrondi au multiple de 45°. Hauteur : sol (ou plafond si le type a `SPAWNCEILING`) + `z`.
-- Type 1 = départ du joueur 1 ; **type 0 = caméra** (objet réel, à ne pas ignorer).
+- Type 1 = départ du joueur 1, avec la même règle de hauteur ; **type 0 = caméra** (objet réel, à ne
+  pas ignorer).
 - Type absent de la table de Kex (107 numéros, plus le 1) : **rien n'apparaît**, sans message
   [Ghidra] (RE et EX : erreur fatale). UCZDoom : rien non plus pour un numéro qu'aucun MAPINFO ne
   connaît ; les numéros d'UZDoom (départs 2-4 et 11, caméra 32000) restent des ajouts.
@@ -693,7 +694,7 @@ feu 17).
   Kex, « Joueur ».
 - Joueur, d'une carte à l'autre [Ghidra] : Kex crée un nouvel objet à chaque carte. Plus de blocage
   (233), plus de recul ni d'éclair du BFG, tid du nouveau départ (les 200 rendent la vue au joueur
-  par ce tid). Gardés : santé, armure, armes, munitions, artefacts et lumière de la visière. UCZDoom :
+  par ce tid). Hauteur : sol du secteur + `z` du départ (MAP23 : 360 ; MAP31 : 64), donc une chute. Gardés : santé, armure, armes, munitions, artefacts et lumière de la visière. UCZDoom :
   `D64_PlayerArrives`, `Doom64Player.Travelled` ; notes Kex, « Le joueur d'une carte à l'autre ».
 - **Sons du joueur** [Ghidra] : joués par ses états, comme RE, mais sans le son de douleur que RE
   joue en plus dans `P_DamageMobj` : douleur 4 tics après chaque coup (son 20, `SFX_052`), cri de
