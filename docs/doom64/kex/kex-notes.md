@@ -1061,7 +1061,7 @@ nouvelle action tout de suite, sans enchaîner les états à 0 tic. Le joueur fa
     plus grand du facteur et de `g_brightness`, plus 100 (`140160b30`, constante 100.0 en
     `140423380`) : 400 % au lieu de 150 % par défaut ; quand la visière est finie, le facteur
     baisse de 4 par tic jusqu'à 0. Remis à 0 quand le joueur renaît (`140140990`), sauvegardé
-    avec la partie. RE : plus grand de `brightness + 100` et du facteur, baisse pendant les 120
+    avec la partie, mais pas remis à 0 par la carte suivante (« Le joueur d'une carte à l'autre »). RE : plus grand de `brightness + 100` et du facteur, baisse pendant les 120
     derniers tics ;
   - les voiles d'écran (blanc d'invulnérabilité, rouge de furie, vert de combinaison) font partie
     des flashs additifs (`ST_UpdateFlash` de RE, voir étape 3.7c).
@@ -1862,7 +1862,8 @@ de chaque fonction sera revérifié à l'étape qui l'utilise.
   - autres objets : alpha 0, puis fondu de + 8 par tic jusqu'à l'alpha de la table (`140164140`) ;
   - drapeaux « tirable » et « à ramasser » retirés pendant le fondu ; RE retire « tirable »
     seulement, ou les trois (avec « solide ») pour un objet non tirable : à revérifier à l'étape.
-- **233** : `reactiontime` de l'activateur = tag.
+- **233** : `reactiontime` de l'activateur = tag. Le blocage finit avec la carte (voir « Le joueur d'une
+  carte à l'autre »).
 - **242** : fondu de sortie (− 8 par tic jusqu'à 0, `140164140`) des objets du tid, sauf les
   destinations de téléport (type 21) ; un objet avec le déclencheur à la mort (`0x2000`) perd tous
   ses drapeaux.
@@ -1977,7 +1978,7 @@ Doom), `MF_SHADOW` `0x40000000`, `MF_NOINFIGHTING` `0x80000000`.
   missile a une cible** ; DOOM64-RE la vérifie toujours. Les fléchettes partent donc des niches des
   murs. Les traceurs de MAP02 (lanceurs à 14,1 unités d'un mur en diagonale, boîte de 11) y
   touchent le mur : ils explosent au départ, dans Kex comme dans UCZDoom.
-- **233** : `reactiontime` de l'activateur = tag.
+- **233** : `reactiontime` de l'activateur = tag ; finit avec la carte.
 - **249** : première destination (type 21) du tid ; pour un joueur, télé-fragmentation à
   l'arrivée (10 000 de dégâts à chaque objet tirable à moins de rayon du joueur + 4 + son rayon,
   qui perd `MF_SOLID` et `MF_SHOOTABLE`) ; puis `P_TryMove` avec `MF_TELEPORT`, z au sol, angle de
@@ -2251,8 +2252,8 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
   objet du tid `tag` devient la caméra, la vue y saute sans interpolation. Si c'est le joueur, la
   vue lui revient. Sinon, avec 200, la caméra se tourne vers le joueur et un thinker `AimCamera` la
   tourne ensuite d'au plus 5° par tic (`ANG5`) tant qu'elle reste la vue. Réussit si l'objet
-  existe. Le joueur prend le tid de son départ (`P_SpawnPlayer`) : les cartes rendent la vue au
-  joueur par un 200 sur ce tid.
+  existe. Le joueur prend à chaque carte le tid de son départ (`P_SpawnPlayer`) : les cartes rendent
+  la vue au joueur par un 200 sur ce tid.
 - **243** (thinker `MoveCamera`) : avec un joueur activateur seulement ; le premier objet du tid
   `tag` devient la vue, après avoir pris l'angle et la position (pas la hauteur) de l'ancienne
   vue. À chaque tic, la vue :
@@ -2286,7 +2287,7 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
   d'UZDoom (`player_t::camera`), qui cache déjà l'arme et entend les sons depuis la caméra ;
 - pas de flash d'écran pendant une caméra (`D64_DrawFlash`) ;
 - le joueur prend le tid de son départ dans les cartes Doom 64 (`FPlayerStart::tid`,
-  `SpawnPlayer`) ;
+  `SpawnPlayer`) ; depuis le 31/12/2026, aussi quand il vient d'une autre carte (`D64_PlayerArrives`) ;
 - `Doom64Camera` : `CameraHeight 0` (UZDoom met l'œil à mi-hauteur par défaut) ; depuis le 31/12/2026,
   la vue de tout objet de DOOM 64 est à son `z`, sans borne (`R_SetupFrame`, `d64Camera`) ;
 - depuis le 31/12/2026, `D64_PlaceCamera` : la caméra qui vole garde le sol et le plafond de sa place de
@@ -2294,6 +2295,47 @@ Fonctions de Kex lues : `1401540f0` (200 / 201), thinkers `AimCamera` `140153eb0
 - un activateur qui n'est pas un joueur prend le premier joueur pour 200 / 201 (Kex lirait un
   joueur nul ; RE n'a qu'une caméra) ;
 - non faits ici : le HUD caché pendant une caméra (HUD Doom 64, phase 6).
+
+### Le joueur d'une carte à l'autre (relu le 31/12/2026, septième bogue de portage)
+
+Fonctions de Kex relues : fin d'une carte `14017ee20`, début `14017eb30`, `P_SpawnPlayer` `1401631e0`
+et `P_SpawnMobj` `140162e70`, renaissance `140140990`, tic du joueur `1401806e0`.
+
+- **Kex crée un nouvel objet pour le joueur à chaque carte.** Ce que la carte d'avant a fait à l'objet
+  finit donc avec elle : temps sans bouger (233), compteur de cible, élan de la tronçonneuse. Son tid
+  est celui du départ de la nouvelle carte, 0 s'il n'en a pas.
+- **Remis à 0 dans le joueur** : pouvoirs et clés (`14017ee20`) ; compteurs de dégâts, de ramassage et
+  du BFG (les deux fonctions) ; tirs à la suite (`refire`), recul de la vue et messages (`1401631e0`).
+  La hauteur de la vue revient à 56 et l'arme remonte du bas de l'écran.
+- **Gardés** : santé, armure, armes, munitions, triches, et **la lumière de la visière** (`1406692e4`).
+  Toutes les instructions de l'exécutable qui la touchent ont été relues : seules une renaissance et
+  une partie chargée la remettent en place. Le pouvoir, lui, est retiré : la lumière baisse de 4 par
+  tic dès le début de la carte suivante. Le joueur passe après les lumières dans le tic : elle
+  l'emporte donc sur la montée depuis le noir. La carte commence à 396 % et revient à la normale en
+  63 tics.
+- Les décalages du séisme (`140669324`, `140669328`) ne sont pas remis à 0 non plus : une carte quittée
+  pendant un séisme laisserait la vue décalée dans la suivante. Aucune macro du jeu ni de DOOM64RR ne
+  le fait ; UCZDoom les remet à 0.
+- **Usage** [données] : aucune macro du jeu ne quitte sa carte pendant un blocage. Dans DOOM64RR, 30
+  macros de 25 cartes le font ; MAP01 demande 9 000 tics pour une scène d'environ 1 300. Tid des
+  départs du jeu : 6 (MAP01), 47 (MAP07), 52 (MAP08), 33 (MAP32), 26 (MAP38), 0 ailleurs.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| 233 | temps sans bouger = `tag` | idem | idem | script : joueur figé, attente de `tag` tics, joueur libéré | le même script | pas cette action ; joueur figé à la sortie, libéré avant la carte suivante |
+| Joueur de la carte suivante | nouvel objet | idem (`P_SpawnPlayer`) | idem | le même objet (GZDoom) | le même (UZDoom) | le même (UZDoom) |
+| Son tid | celui du départ | idem | idem | l'ancien | l'ancien | l'ancien |
+| Recul, éclair du BFG | remis à 0 | éclair seulement | les deux | — | — | — |
+| Lumière de la visière | gardée | coupée (`ST_InitEveryLevel`) | gardée | — | — | — |
+
+**UCZDoom** (31/12/2026) :
+- UZDoom emmène le même objet d'une carte à l'autre. `D64_PlayerArrives` (`d64_things.cpp`), appelée à
+  l'arrivée par `RemoveTravellingObjects` (`g_level.cpp`), le rend comme neuf : blocage et compteur de
+  cible remis à leur départ, tid du départ. Elle passe avant la ligne 999, qui peut le bloquer de
+  nouveau ;
+- `Doom64Player.Travelled` : recul et éclair du BFG à 0 ; la lumière de la visière continue
+  (`D64VisorFactor`, `Doom64LightAmpFade`) ;
+- sur une carte qui n'est pas de DOOM 64, le tid et le blocage suivent la règle d'UZDoom.
 
 ### Secrets, dégâts, 666 et écrasement (vérifiés à l'étape 4.7)
 

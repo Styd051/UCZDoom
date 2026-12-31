@@ -587,7 +587,8 @@ class Doom64Infrared : Infrared
 }
 
 // The visor brightens the map's colours for the console player: light factor
-// 300 while it lasts, then lowered by 4 per tic (Doom64LightAmpFade).
+// 300 while it lasts, then lowered by 4 per tic (Doom64LightAmpFade). The
+// player remembers it, for the next map (Doom64Player.Travelled).
 class Doom64PowerLightAmp : Powerup
 {
 	Default
@@ -595,28 +596,21 @@ class Doom64PowerLightAmp : Powerup
 		Powerup.Duration 3600;
 	}
 
-	bool IsConsolePlayer()
-	{
-		return Owner != null && Owner.player != null && Owner.PlayerNumber() == consoleplayer;
-	}
-
 	override void DoEffect()
 	{
 		Super.DoEffect();
-		if (IsConsolePlayer())
+		if (Owner != null && Owner.player != null)
 		{
-			Owner.D64SetInfraredFactor(300);
+			Doom64LightAmpFade.SetFactor(Owner, 300);
 		}
 	}
 
 	override void EndEffect()
 	{
 		Super.EndEffect();
-		if (IsConsolePlayer())
+		if (Owner != null && Owner.player != null)
 		{
-			let fade = Doom64LightAmpFade(new("Doom64LightAmpFade"));
-			fade.Player = Owner;
-			fade.Factor = 300;
+			Doom64LightAmpFade.Start(Owner, 300);
 		}
 	}
 }
@@ -625,6 +619,26 @@ class Doom64LightAmpFade : Thinker
 {
 	Actor Player;
 	int Factor;
+
+	static void Start(Actor who, int factor)
+	{
+		let fade = new("Doom64LightAmpFade");
+		fade.Player = who;
+		fade.Factor = factor;
+	}
+
+	static void SetFactor(Actor who, int factor)
+	{
+		let pawn = Doom64Player(who);
+		if (pawn != null)
+		{
+			pawn.D64VisorFactor = factor;
+		}
+		if (who.player != null && who.PlayerNumber() == consoleplayer)
+		{
+			who.D64SetInfraredFactor(factor);
+		}
+	}
 
 	override void Tick()
 	{
@@ -635,7 +649,7 @@ class Doom64LightAmpFade : Thinker
 			return;
 		}
 		Factor = max(0, Factor - 4);
-		Player.D64SetInfraredFactor(Factor);
+		SetFactor(Player, Factor);
 		if (Factor == 0)
 		{
 			Destroy();

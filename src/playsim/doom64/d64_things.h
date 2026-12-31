@@ -19,6 +19,7 @@
 
 class AActor;
 struct FLevelLocals;
+struct FPlayerStart;
 
 // Fade of the Kex engine (P_FadeMobj 140164140): a Doom64MobjFade (ZScript)
 // changes the opacity of the thing by amount (out of 255) each tic up to
@@ -37,6 +38,9 @@ bool D64_AllowInfighting(FLevelLocals *Level, int tid);		// 93
 bool D64_AlertThings(FLevelLocals *Level, int tid, AActor *activator);	// 94
 bool D64_FreezeActivator(AActor *activator, int tics);		// 233
 bool D64_SilentTeleport(FLevelLocals *Level, int tid, AActor *activator);	// 249
+
+// A player who comes from another map: as new, with the thing id of the start.
+void D64_PlayerArrives(AActor *mo, const FPlayerStart *start);
 
 // 202 (darts) and 231 (tracers) from the dart launchers of thing id tid
 // (in d64_enemy.cpp, with the missiles of the monsters).

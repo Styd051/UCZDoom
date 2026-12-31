@@ -94,6 +94,7 @@
 #include "d64_password.h"
 #include "d64_random.h"
 #include "d64_story.h"
+#include "d64_things.h"
 #include "d64_title.h"
 #include "d64_demo.h"
 #include "d64_wipe.h"
@@ -1874,6 +1875,7 @@ static int RemoveTravellingObjects(FLevelLocals& level, TArray<DThinker*>& toCal
 		mo->player->mo = mo;
 		mo->player->camera = mo;
 		mo->player->viewheight = mo->player->DefaultViewHeight();
+		D64_PlayerArrives(mo, start);	// [UCZDoom] DOOM 64: nothing of the last map is left on the player
 
 		if (mapDoll != nullptr)
 		{

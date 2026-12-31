@@ -43,6 +43,8 @@ class Doom64Player : DoomPlayer
 	int D64MockTime;
 	// Green screen flash of the BFG (Kex bfgcount): 100, then 6 less every tic.
 	int D64BFGCount;
+	// Light of the visor that is left: 300, then 4 less every tic (Doom64LightAmpFade).
+	int D64VisorFactor;
 
 	Default
 	{
@@ -233,6 +235,29 @@ class Doom64Player : DoomPlayer
 	override int D64GetBFGCount()
 	{
 		return D64BFGCount;
+	}
+
+	//===========================================================================
+	//
+	// Arrival in the next map. The Kex engine makes a new player there, without
+	// recoil nor green flash (1401631e0, 14017ee20). But only a new game or a
+	// death ends the light of the visor (140140990): what is left of it goes on
+	// fading (1401806e0), brighter than the dark beginning of the map.
+	// The rest is in D64_PlayerArrives (src/playsim/doom64/d64_things.cpp).
+	//
+	//===========================================================================
+
+	override void Travelled()
+	{
+		Super.Travelled();
+
+		D64RecoilPitch = 0;
+		D64BFGCount = 0;
+		A_SetViewPitch(0);
+		if (D64VisorFactor > 0)
+		{
+			Doom64LightAmpFade.Start(self, D64VisorFactor);
+		}
 	}
 
 	override void PlayerThink()

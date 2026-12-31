@@ -6647,3 +6647,42 @@ Heretic, Hexen et SVE : bruit habituel, mesuré avec trois passages du même pro
 **Test de l'utilisateur** (31/12/2026) : « tout semble fonctionn correctement » dans MAP33 de DOOM64RR ; plus de forme verte au loin.
 
 **Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.
+
+### Le joueur bloqué dans la carte suivante (septième bogue de portage avant la phase 8, 31/12/2026)
+L'utilisateur a joué MAP01 de DOOM64RR jusqu'au bout. Sa macro 1 bloque le joueur (`Player_Freeze`) pendant une scène de caméras, puis change de carte. Le texte du cluster 8 s'affiche, MAP02 commence, et chez nous le joueur ne peut plus bouger ; ses armes marchent. Dans
+Kex, il bouge tout de suite. Une vidéo de chaque moteur le montre.
+
+**Cause** : l'action est juste, c'est le changement de carte qui ne l'était pas. Oubli de l'étape 4.3. La macro demande 9 000 tics de blocage pour une scène d'environ 1 300 : il en reste environ 7 700, soit 4 min 17 s. Kex crée un nouvel objet pour le joueur à
+chaque carte, et ce reste disparaît. UZDoom emmène le même objet d'une carte à l'autre, avec son blocage.
+
+**Le même oubli touchait plus que ce blocage**, vu en relisant tout ce que Kex remet à neuf, puis vérifié en jeu avant de corriger :
+- **Le tid du joueur** restait celui de sa première carte. Dans le jeu, les caméras de MAP07 (3 scènes) et de MAP08 (5) rendent la vue au joueur par ce tid : en venant de la carte d'avant, la vue restait sur la caméra. DOOM64RR : 14 cartes, dont MAP02.
+- Pour la même raison, dans MAP23, un joueur mort une fois dans MAP07 empêchait la macro 22 de partir à la mort de ses Hell Knights ; dans MAP15, `Thing_Dissolve` effaçait le joueur lui-même.
+- Le recul de l'arme, l'éclair vert du BFG et le compteur de cible passaient aussi à la carte suivante.
+- **L'inverse** : la lumière de la visière, que nous coupions. Kex ne la remet à 0 que pour une nouvelle partie ou une mort : la carte suivante commence très claire. La Nintendo 64, elle, la coupe. On suit Kex.
+
+**Correction** : `D64_PlayerArrives` (`d64_things.cpp`), appelée par `RemoveTravellingObjects` (`g_level.cpp`), rend le joueur comme neuf et lui donne le tid de son nouveau départ ; `Doom64Player.Travelled` arrête le recul et l'éclair, et garde la lumière de la visière. Les
+autres jeux gardent la règle d'UZDoom.
+
+**Tests** :
+- Bogue reproduit avant, avec la scène entière : MAP01, le texte quitté avec une vraie touche, puis MAP02. Avant : 7 771 tics de blocage à l'arrivée, et pas un pas en 1 260 tics, touche « avancer » tenue. Après : plus de blocage, et le joueur marche dès l'arrivée jusqu'au mur d'en
+  face (40 passages, plus 20 sans le texte).
+- **Toutes les arrivées** : un joueur bloqué, blessé, avec du recul et l'éclair vert, emmené dans les 40 cartes puis dans les 61 de DOOM64RR. Avant : 96 arrivées fausses sur 96. Après : aucune ; tid du départ partout, et le joueur marche. Seules exceptions : MAP03 de DOOM64RR, l'histoire
+  filmée où il est écrasé, et MAP35 (bogue suivant).
+- Caméras de MAP07 et de MAP08 en venant de la carte d'avant, et macro 2 de MAP02 de DOOM64RR : la vue revient au joueur à la fin du blocage, comme en commençant dans la carte. MAP15 : `Thing_Dissolve` ne touche plus le joueur. MAP23 : la macro 22 part.
+- Visière prise dans MAP02 : la lumière de MAP03 suit la règle de Kex à chaque tic (252, 248, 244 … puis 150 %). Sans visière, la montée depuis le noir ne change pas.
+- `Player_Freeze` : 60 tics demandés, 60 tics sans commande ; même compte après une sauvegarde et un chargement au milieu ; une mort l'arrête ; un blocage demandé par la macro de départ de la nouvelle carte reste entier.
+
+**Test complet des cinq autres jeux**, demandé par l'utilisateur. La référence est UZDoom d'origine, dans la version exacte dont nous partons (`8c5fe895cb`), compilé à part, hors du dépôt. Un petit programme de test joue la même chose dans les deux moteurs, avec le même hasard :
+- **Chaque carte seule** : Doom 36, Doom II 32, Heretic 48, Hexen 46 et Strife 34, plus Deathkings 26 et la Veteran Edition 38, soit 260 cartes. Un joueur mené par le programme marche, saute, tire et change d'arme ; les monstres sont réveillés, les lignes à action déclenchées (sauf les
+  sorties), puis tout est tué. À sept moments, empreinte de tous les objets, secteurs et lignes, et du joueur : 1 928 relevés, aucun écart, aucune erreur.
+- **Les campagnes à la suite**, avec le même joueur et ses armes, aller et retour, dans les sept jeux et avec les trois classes de Hexen : 1 257 arrivées. Place, santé, armes, munitions, clés, blocage et tid à chaque arrivée, empreinte de la carte au départ : 1 411 relevés, aucun écart.
+- **Une image de chaque carte** : les deux moteurs ne diffèrent pas plus entre eux que deux passages du même (textures animées).
+- Le même test, avant la correction, donnait déjà zéro écart : nos changements pour DOOM 64 n'ont rien cassé dans ces jeux.
+
+**Erreur de ma part pendant les tests** : un de mes programmes de test, modifié puis lancé sans contrôle, a ouvert une fenêtre d'erreur ZScript devant l'utilisateur. Rien à voir avec le moteur. Mes deux lanceurs refusent maintenant tout programme de test qui n'a pas passé le contrôle sans fenêtre.
+
+**Test de l'utilisateur** (31/12/2026) : MAP01 de DOOM64RR jusqu'au bout, puis MAP02 : « le bug a été corrigé, je peux déplacer le joueur désormais ». Visière prise dans MAP02, puis sortie au plus vite : dans MAP03, sa lumière reste environ 2,5 secondes, puis l'éclairage redevient
+normal, comme avec la règle de Kex.
+
+**Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés.

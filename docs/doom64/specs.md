@@ -308,7 +308,7 @@ sol 3, plafond 2, porte 2 (rapide 8), plateforme 2 [RE].
 | 226-229 | plafond (8/tic, instantané) / sol (12/tic, instantané) ± `macrointeger` ; instantané = 8 192 / 12 288 unités par tic dans Kex, muet [Ghidra] |
 | 231 | traceur depuis les lanceurs de tid = tag, sur l'activateur, à 2 × la hauteur du lanceur |
 | 232 | écrase une fois : 8/tic jusqu'au sol + 8, remonte même si une chose est dessous, s'arrête ; au dernier pas de la descente, un écraseur peut blesser deux fois dans le même tic [Ghidra] |
-| 233 | gèle l'activateur (`tag` tics) |
+| 233 | gèle l'activateur (`tag` tics) ; finit avec la carte : le joueur est neuf dans la suivante [Ghidra] |
 | 234 | la première lumière (LIGHTS) de tag `tag` prend en 64 tics la couleur de chaque lumière de tag `macrointeger` (Kex ; RE dans l'autre sens) |
 | 235 | les cinq couleurs des secteurs de tag `tag` prennent en 64 tics celles du premier secteur de tag `macrointeger` (Kex : gris compris ; RE : couleurs ≥ 256 seulement) ; les secteurs qui partagent une couleur changent ensemble, depuis la même couleur de départ |
 | 236-239 | plateformes de `macrointeger` : descendre-attendre-remonter (236 à 8/tic, 237 à 16) ou l'inverse (238, 239) ; Kex garde le point bas sous le sol et le point haut au-dessus [Ghidra] |
@@ -691,6 +691,10 @@ feu 17).
   la mort, vue jusqu'à 8, phrase moqueuse toutes les 1 800 tics, renaissance seulement vue à 8
   (tirer ou utiliser). La limite de ±16 ne vaut que pour la poussée des dégâts. Détails : notes
   Kex, « Joueur ».
+- Joueur, d'une carte à l'autre [Ghidra] : Kex crée un nouvel objet à chaque carte. Plus de blocage
+  (233), plus de recul ni d'éclair du BFG, tid du nouveau départ (les 200 rendent la vue au joueur
+  par ce tid). Gardés : santé, armure, armes, munitions, artefacts et lumière de la visière. UCZDoom :
+  `D64_PlayerArrives`, `Doom64Player.Travelled` ; notes Kex, « Le joueur d'une carte à l'autre ».
 - **Sons du joueur** [Ghidra] : joués par ses états, comme RE, mais sans le son de douleur que RE
   joue en plus dans `P_DamageMobj` : douleur 4 tics après chaque coup (son 20, `SFX_052`), cri de
   mort 10 tics après la mort quelle que soit la santé (son 39, `SFX_071`), gibs sous − 100 (son 23,
@@ -778,7 +782,8 @@ feu 17).
     Kex range leur message dans une ligne d'interface à part (phase 6).
 - Bonus de pouvoir [Ghidra] : invulnérabilité 900 tics, invisibilité 1800 (joueur à l'alpha 127,
   clignotant pendant les 61 derniers tics), combinaison 1800, visière 3600 (lumière des cartes à
-  plus grand de 300 et de la luminosité, plus 100, puis − 4 par tic une fois finie), furie (santé
+  plus grand de 300 et de la luminosité, plus 100, puis − 4 par tic une fois finie ; cette baisse
+  continue dans la carte suivante), furie (santé
   100, poing), carte refusée si déjà connue. Voiles d'écran : flashs additifs (§ 12, étape 3.7c).
   UCZDoom : étape 3.7b.
 - Hasard [Ghidra] : table `rndtable` de Doom, un index pour la simulation (`P_Random`) et un pour le

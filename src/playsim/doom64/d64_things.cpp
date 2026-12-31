@@ -4,6 +4,7 @@
 ** [UCZDoom] DOOM 64 line specials acting on things: held back things
 ** (224), fade out (242), infighting (93), alert (94), freeze (233) and
 ** silent teleport (249). Darts and tracers (202, 231) are in d64_enemy.cpp.
+** Also the arrival of the player in the next map.
 **
 ** Behaviour of the Kex engine (14017a910 and the functions it calls; see
 ** docs/doom64/kex/kex-notes.md, "Objets"), compared with DOOM64-RE and
@@ -229,6 +230,30 @@ bool D64_FreezeActivator(AActor *activator, int tics)
 	if (activator == nullptr) return false;
 	activator->reactiontime = tics;
 	return true;
+}
+
+//==========================================================================
+//
+// D64_PlayerArrives
+//
+// The Kex engine makes a new thing for the player at each map (P_SpawnPlayer
+// 1401631e0), as DOOM64-RE and Doom64EX. UZDoom takes the same one from map to
+// map, so what the last map did to it has to end here: above all the freeze of
+// special 233, which a map may ask for much longer than it lasts. The thing id
+// becomes that of the start: the specials 200 and 201 look for it to give the
+// view back to the player.
+// The line tagged 999 runs after this, and may freeze the player again.
+//
+//==========================================================================
+
+void D64_PlayerArrives(AActor *mo, const FPlayerStart *start)
+{
+	if (mo->Level->maptype != MAPTYPE_DOOM64) return;
+
+	mo->reactiontime = mo->GetDefault()->reactiontime;
+	mo->threshold = 0;
+	mo->flags &= ~MF_JUSTATTACKED;
+	mo->SetTID(start != nullptr ? start->tid : 0);
 }
 
 //==========================================================================
