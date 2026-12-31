@@ -55,7 +55,8 @@ class Doom64Monster : Actor
 	{
 	// A corpse crushed by a floor or ceiling (Kex engine PIT_ChangeSector 1401555f0, step 4.7):
 	// state 498, the gibs A027 A for ever, and sound 23; UZDoom's Grind makes it flat and
-	// not solid.
+	// not solid. As in the Kex engine, only once its death has ended (tics -1): its last frames,
+	// with A_D64OnDeathTrigger, are always played.
 	Crush:
 		A027 A -1 A_StartSound("misc/gibbed", CHAN_BODY);
 		Stop;

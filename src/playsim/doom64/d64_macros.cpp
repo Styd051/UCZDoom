@@ -98,6 +98,7 @@ public:
 	int m_QueueTag[QUEUESIZE] = {};
 	int m_QueueWrite = 0;
 	int m_QueueRead = 0;
+	bool m_QueueFull = false;			// the last trigger filled the last place (the Kex engine then sees an empty queue)
 };
 
 IMPLEMENT_CLASS(DDoom64Macros, false, true)
@@ -133,7 +134,8 @@ void DDoom64Macros::Serialize(FSerializer &arc)
 		("lineflags", m_LineFlags)
 		("wait", m_Wait)
 		("queuewrite", m_QueueWrite)
-		("queueread", m_QueueRead);
+		("queueread", m_QueueRead)
+		("queuefull", m_QueueFull);
 	arc.Array("queueactivators", m_QueueActivator, QUEUESIZE);
 	arc.Array("queuetags", m_QueueTag, QUEUESIZE);
 
@@ -263,8 +265,9 @@ bool DDoom64Macros::Suspend()
 		First(macro)->batch = 0;
 	}
 
-	if (m_QueueRead != m_QueueWrite)
+	if (m_QueueRead != m_QueueWrite || m_QueueFull)
 	{
+		m_QueueFull = false;
 		AActor *activator = m_QueueActivator[m_QueueRead];
 		const int tag = m_QueueTag[m_QueueRead];
 		m_QueueActivator[m_QueueRead] = nullptr;
@@ -308,8 +311,13 @@ bool DDoom64Macros::Restart(int tag)
 
 //==========================================================================
 //
-// Queue (Kex engine 14015a450): 4 places in a ring; a full queue loses its
-// oldest trigger, as in the Kex engine.
+// Queue (Kex engine 14015a450): 4 places in a ring. Nothing checks for room:
+// a fifth trigger leaves only itself in the queue, as in the Kex engine.
+//
+// One difference, on purpose: in the Kex engine (and DOOM64-RE), a queue with
+// all its places taken looks empty, so 4, 8, 12 or 16 triggers in a row are
+// all lost. In MAP28, that many monsters crushed by the last gate would leave
+// the game without its Mother Demon. Here such a queue is full.
 //
 //==========================================================================
 
@@ -319,6 +327,7 @@ void DDoom64Macros::Queue(AActor *activator, int tag)
 	m_QueueActivator[m_QueueWrite] = activator;
 	m_QueueTag[m_QueueWrite] = tag;
 	m_QueueWrite = (m_QueueWrite + 1) & (QUEUESIZE - 1);
+	m_QueueFull = m_QueueWrite == m_QueueRead;
 }
 
 //==========================================================================
@@ -483,9 +492,11 @@ CCMD(d64_macro)
 		Printf("Macro %d running: next record %d (batch %d), counter %d, waiting for %s\n", macros->m_Macro, macros->m_Record,
 			macros->Record(macros->m_Record)->batch, macros->m_Counter, wait != nullptr ? wait->GetClass()->TypeName.GetChars() : "nothing");
 	}
-	for (int i = macros->m_QueueRead; i != macros->m_QueueWrite; i = (i + 1) & (DDoom64Macros::QUEUESIZE - 1))
+	const int places = DDoom64Macros::QUEUESIZE;
+	const int queued = macros->m_QueueFull ? places : (macros->m_QueueWrite - macros->m_QueueRead) & (places - 1);
+	for (int i = 0; i < queued; i++)
 	{
-		Printf("Queued trigger: %d\n", macros->m_QueueTag[i]);
+		Printf("Queued trigger: %d\n", macros->m_QueueTag[(macros->m_QueueRead + i) & (places - 1)]);
 	}
 	if (argv.argc() > 1)
 	{

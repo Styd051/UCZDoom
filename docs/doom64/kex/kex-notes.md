@@ -1771,8 +1771,14 @@ de chaque fonction sera revérifié à l'étape qui l'utilise.
   UCZDoom arrête simplement la macro.
 - **File** (`14015a450`) : 4 places en anneau (index & 3), `{activateur, tag}`, remplie par les
   déclencheurs au toucher et à la mort dont la ligne n'a rien fait (3.15) ; une entrée est vidée à
-  chaque fin de macro. Pas de test de place : une file pleine écrase la plus ancienne entrée.
-  Identique à RE.
+  chaque fin de macro (`140160cb0`). Pas de test de place, et la file est dite vide quand l'index
+  d'écriture vaut celui de lecture : après 5 déclenchements, il n'en reste qu'un ; après exactement
+  4, 8, 12 ou 16, la file paraît vide et **tous sont perdus**. Taille 4 et masque 3 lus dans
+  l'exécutable (`140540eb8`, `140540ec0`). Identique à RE.
+  **Écart voulu d'UCZDoom** (choix de l'utilisateur, 31/12/2026) : une file dont les 4 places sont
+  prises compte comme pleine, pas comme vide. Tous les autres cas sont ceux de Kex. Sans cela, dans
+  MAP28, 4, 8, 12 ou 16 monstres écrasés ensemble par le dernier portail empêchaient la Mother Demon
+  de venir (trois de nos essais, avec 8 signaux) ; d'après ce code, Kex se bloquerait aussi.
 - **203** : thinker d'attente de `tag` tics (`140162170`).
 - **204** : `macrointeger = tag` (valeur globale, gardée d'une macro à l'autre et sauvegardée).
 - **246** (reprise), si une macro tourne :
@@ -1796,7 +1802,7 @@ de chaque fonction sera revérifié à l'étape qui l'utilise.
 | Moteur | natif | natif | natif | scripts ACS par carte (conversion GEC) | scripts ACS repris de DZDoom | aucun (cartes de Doom II) |
 | Lots sans thinker | lot suivant dans le même tic | idem | un lot par tic (décalage d'un tic, relevé par Kaiser) | `Delay` ACS | idem DZDoom | — |
 | Activateur | celui du lancement, joueur 0 s'il manque | celui du lancement | joueur 0 si le déclencheur est un objet à ramasser | activateur ACS | idem | — |
-| File | 4 places, vidée en fin de macro, `{activateur, tag}` | idem | 16 tids, joués quand aucune macro ne tourne, par le joueur 0 | 16 tags en ACS, sans activateur | idem DZDoom | — |
+| File | 4 places, vidée en fin de macro, `{activateur, tag}` ; 4 d'affilée : tous perdus | idem | 16 tids, joués quand aucune macro ne tourne, par le joueur 0 | 16 tags en ACS, sans activateur | idem DZDoom | — |
 | Special de la ligne de départ | effacé au lancement | effacé à la fin | effacé à la fin | — | — | — |
 | 246 | compteur `tag`, reprise au lot `macrointeger` | idem | autre compteur | ACS | ACS | — |
 | 248 | fin + une entrée de la file | idem | retire le thinker attendu | ACS | ACS | — |
@@ -2297,8 +2303,11 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
   l'écrasement passe en mode 2 : toute chose tirable qui n'a plus la place prend `0x7fffffff`
   (morte, même invulnérable), que le mécanisme écrase ou non.
 - **Écrasement** (`1401555f0`) : pour une chose qui n'a plus la place :
-  - cadavre au repos (santé ≤ 0, durée − 1) : état 498 (`A027 A`, tas de chair), son 23, hauteur
-    et rayon 0 ;
+  - mort au repos (santé ≤ 0 **et** durée − 1, donc animation de mort finie) : état 498 (`A027 A`,
+    tas de chair), son 23. Hauteur et rayon ne changent pas (DOOM64-RE les met à 0 ; sans effet) ;
+  - mort dont l'animation n'est pas finie : elle continue jusqu'au bout, avec ses actions (cri,
+    signal `A_OnDeathTrigger` `14015b2d0`, âmes du Pain Elemental) ; la chose n'est plus tirable,
+    donc elle ne bloque pas ;
   - objet lâché (`0x20000`) : retiré ;
   - chose non tirable : ne bloque pas ;
   - chose tirable : bloque ; mode 2 : `0x7fffffff` ; sinon, si le mécanisme écrase, 10 tous les 4
@@ -2313,7 +2322,8 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
 | Rythme des dégâts | tics de la carte | tics du jeu (`gametic`) | tics de la carte | dégâts de GZDoom | dégâts d'UZDoom | — |
 | 666 | `0x7fffffff` à toute chose coincée | `MAXINT` | 99 999 | — | special `AutoKill` d'UZDoom | — |
 | Sang d'écrasement | 4 tirages de Kex | idem | idem | GZDoom | UZDoom | — |
-| Cadavre écrasé | état 498 (`A027`), son 23 | idem | — | GZDoom | UZDoom | — |
+| Tas de chair | état 498 (`A027`), son 23, seulement au repos | idem | idem | GZDoom : dès qu'il est écrasé | UZDoom : dès qu'il est écrasé | UZDoom |
+| Mort en cours sous l'écraseur | continue, signal compris | idem | idem | coupée | coupée | coupée |
 
 **UCZDoom** (étape 4.7) :
 - `D64_PlayerInSpecialSector` (`d64_scroll.cpp`) : secrets (compteurs d'UZDoom par
@@ -2323,8 +2333,26 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
   et sang de Kex (`Doom64Blood`, tirages de Kex) au lieu du sang et des éclaboussures d'UZDoom ;
 - état `Crush` (`A027 A`, son 23) de `Doom64Monster` et `Doom64Player`, que le `Grind` d'UZDoom
   prend pour un cadavre écrasé ;
-- écarts gardés : UZDoom écrase aussi un cadavre encore en train de tomber (Kex : seulement au
-  repos) ; les objets lâchés et les choses non tirables suivent le `Grind` d'UZDoom.
+- `Grind` (`p_mobj.cpp`), sur une carte DOOM 64 : un mort ne devient un tas de chair que si sa
+  durée est − 1 (31/12/2026). Jusque-là, il le devenait dès que le plafond atteignait son quart de
+  hauteur, soit 12 à 34 tics après sa mort sous un écraseur rapide ou un 666 ; le signal, qui part
+  15 à 85 tics après la mort selon le monstre, était perdu (bogue de MAP28) ;
+- écart gardé : les objets lâchés et les choses non tirables suivent le `Grind` d'UZDoom.
+
+**Durée de la mort** (table des états `1403e31a0`, tics depuis la mort ; de 0 à 1 en moins, tirés au
+hasard, et 1 de plus en moins si un écraseur tue, car il passe avant les choses dans le tic) :
+
+| Chose | Signal | Repos | Chose | Signal | Repos |
+|---|---|---|---|---|---|
+| Zombieman, Shotgun Guy | 15 | 20 | Hell Knight, Baron | 32 | 40 |
+| Imp, Nightmare Imp | 22 | 28 | Arachnotron | 41 | 48 |
+| Demon | 24 | 28 | Mancubus | 24 | 30 |
+| Spectre | 25 | 29 | Cyberdemon | 64 | 68 |
+| Cacodemon | 32 | 40 | Pain Elemental | 16 | disparaît (52) |
+| Lost Soul | 15 | disparaît (33) | Mother Demon | 85 | disparaît (90) |
+
+Le joueur est au repos après 50 tics. Un Pain Elemental, un Lost Soul, une Mother Demon et un
+tonneau ne deviennent donc jamais un tas de chair.
 
 ### Mouvement d'un sol ou d'un plafond (relu le 30/12/2026, bogue de MAP02)
 

@@ -6564,3 +6564,38 @@ Les autres jeux ne changent pas.
 **Test de l'utilisateur** (30/12/2026) : « Tout fonctionne correctement » ; les vitres de DOOM64RR sont transparentes chez nous, comme dans Kex.
 
 **Accord de l'utilisateur** (30/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.
+
+### Les monstres écrasés ne lançaient plus la macro 6 (quatrième bogue de portage avant la phase 8, 31/12/2026)
+
+**Son bogue** : dans l'arène finale de MAP28, les trois interrupteurs à artefact ferment les trois portails sur 48 monstres de tag 14. À leur mort, la ligne 17 doit lancer la macro 6 : la Mother Demon arrive, sa cage et les marches se
+lèvent. Chez nous, rien ne se passait, et la partie ne pouvait plus finir ainsi. Il a filmé la scène chez nous et dans Kex, et donné les macros décompilées de la carte.
+
+**Cause** : erreur de l'étape 4.7. J'avais noté qu'UZDoom change un mort en tas de chair avant la fin de sa mort, et gardé cet écart en croyant qu'il ne changeait que l'image. Or le signal (`A_OnDeathTrigger`) part pendant l'animation de
+mort, 15 à 85 tics après le coup selon le monstre, et un écraseur rapide atteint le corps après 12 à 34 tics. Kex (`1401555f0`), DOOM64-RE et Doom64EX attendent que le mort soit au repos. Se perdaient aussi : le cri, les trois âmes d'un Pain
+Elemental, la mort du joueur. Un écraseur lent (action 25) laissait le temps de mourir ; il était déjà juste.
+
+**Trouvé en testant la scène entière : la file des macros de Kex perd des signaux.** Pendant la macro du dernier portail, les signaux attendent dans une file de 4 places en anneau (`14015a450`, `140160cb0`, taille et masque relus dans
+l'exécutable). Après exactement 4, 8, 12 ou 16 signaux, Kex la croit vide : tous sont perdus. Trois de nos essais, joués avec les mêmes délais, en donnaient 8, et la Mother Demon ne venait pas ; d'après ce code, Kex se bloquerait aussi, et la
+Nintendo 64 de même (`p_macros.c` de DOOM64-RE). Aucune source trouvée sur le web n'en parle. **Choix de l'utilisateur** : protéger. Une file dont les 4 places sont prises compte comme pleine ; tous les autres cas restent ceux de Kex.
+
+**Cartes touchées** [données et essais] : MAP28 ; dans MAP02, 23, 29, 34 et 37, seulement si un monstre qui doit lancer quelque chose passe sous un écraseur. MAP32 ne l'était pas : son écraseur ne part qu'après la mort des trois
+Arachnotrons. DOOM64RR : 38 cartes ont des écraseurs et de tels monstres, dont MAP44 (la même arène), MAP45, 46 et 51.
+
+**Correction** : `Grind` (`p_mobj.cpp`), sur une carte DOOM 64, laisse un mort finir sa mort ; `DDoom64Macros` (`d64_macros.cpp`) sait que sa file est pleine, aussi dans une sauvegarde. Les autres jeux ne changent pas.
+
+**Tests** :
+- Bogue reproduit avant, avec les vrais interrupteurs (les lignes 347, 348 et 413 ne sont que des modèles : la macro 1 copie leur action sur les lignes 387, 395 et 403) : 48 morts, 48 tas de chair, pas de macro 6.
+- Après : la macro 6 part au tic où finit celle du troisième portail, dans 12 variantes (délais, ordre des interrupteurs) où le joueur tue ceux qui sortent (5 à 7 signaux), avec 8 et avec 16 signaux ; et à la mort du dernier, quand le joueur le tue
+  plus tard. Sauvegarde et chargement pendant l'écrasement ou pendant que les signaux attendent : même suite.
+- Délai entre le troisième interrupteur et les marches : 192 tics, soit 6,4 s ; environ 6,6 s dans la vidéo de Kex. Mother Demon tuée, fin de la carte et statistiques ; boucle de munitions `loop(9)` suivie jusqu'à son dixième passage.
+- Règle de Kex rejouée à part avec sa table d'états : chaque image de la mort, tic du repos et tic du tas de chair, pour les 15 monstres, les trois bots, le joueur et le tonneau, sous un écraseur lent, un rapide et un 666 : 60 cas sur 60
+  justes (23 sur 57 avant).
+- MAP32 : les trois Arachnotrons lancent la macro 3 une fois. DOOM64RR : les huit signaux essayés partent (MAP44 : 48 monstres ; MAP45, 46, 51).
+- Anciens tests des écraseurs : les secteurs des 8 cartes égaux à la règle de Kex à chaque tic ; DOOM64RR, 11 cartes sur 13, et les deux cas déjà connus de MAP47 et MAP52 ; hauteurs finales des macros identiques ; cas « bloqué puis libéré »
+  identiques, sauf le joueur tué, qui joue maintenant sa mort.
+- Quatre démos identiques aux relevés de la D.6 à chaque tic. MAP01, 02, 05 et 12 (900 tics) identiques au pixel. 40 cartes : mêmes objets ; 61 cartes de DOOM64RR sans erreur. Strife, CE et Unseen Evil identiques ; Doom, Doom II, Heretic,
+  Hexen et SVE : bruit habituel. Sélecteur et noms des mods OK ; compilation sans nouvel avertissement.
+
+**Test de l'utilisateur** (31/12/2026) : validé. La macro 6 part quand tous les monstres de tag 14 meurent sous les écraseurs, comme dans Kex.
+
+**Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage qu'il trouvera ; la phase 8 attend son mot.

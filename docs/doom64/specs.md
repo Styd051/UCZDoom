@@ -208,7 +208,8 @@ un terminateur : Kex force son lot à 0 et garde le reste. Format vérifié sur 
 - fin (ou special 248) : si la ligne de départ n'est pas répétable, la macro est épuisée (premier
   lot à 0) et la ligne perd son special ; puis un déclenchement de la file part ;
 - file circulaire de 4 déclenchements en attente (morts et ramassages dont la ligne n'a rien
-  fait) ; 4 déclenchements d'affilée la font paraître vide ;
+  fait) ; dans Kex, 4 déclenchements d'affilée la font paraître vide et sont perdus ; dans UCZDoom,
+  elle est alors pleine (écart voulu, 31/12/2026, pour que MAP28 ne se bloque jamais) ;
 - 203 = attente de `tag` tics ; 204 = `macrointeger = tag` (valeur globale, jamais remise à 0,
   sauvegardée) ; 246 = reprise au premier lot `macrointeger`, `tag` = nombre de reprises (négatif =
   sans fin) ; 250 / 251 = activer / désactiver la macro `tag − 256` ;
@@ -355,6 +356,9 @@ laisse). Détail : notes Kex, « Lumières ».
 | 205 | lumière en chaîne : + 2 par tic jusqu'à 48, puis − 2 ; à 8, allume les secteurs voisins sans special de tag + 1 |
 | 666 | un sol ou un plafond qui bouge dans ce secteur tue aussitôt (`0x7fffffff`) toute chose tirable qu'il coince, qu'il écrase ou non [Ghidra] |
 | 13 / 18 / 207 | sans effet ; message « P_AddSectorSpecial: Unknown Sector Special » dans la console [Ghidra] |
+
+Mort écrasé (tout mécanisme) : il finit son animation de mort, avec ses actions (`A_OnDeathTrigger`), et ne devient un
+tas de chair (`A027`, son 23) qu'une fois au repos, si un plan bouge encore et qu'il n'a pas la place [Ghidra, 31/12/2026].
 
 Specials de secteur présents dans les cartes Kex : 1, 2, 3, 8, 9, 11, 13, 17, 18, 202, 204-208, 666.
 SYNCSPECIALS : pas de thinker propre ; la lumière du secteur du premier thinker du même genre est

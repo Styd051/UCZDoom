@@ -1567,8 +1567,12 @@ void AActor::CallTouch(AActor *toucher)
 static int Grind(AActor* actor, int items)
 {
 	PARAM_NULLCHECK(actor, actor);
+	// [UCZDoom] DOOM 64 maps: as in the Kex engine (1401555f0), only a body at rest. One that still dies goes
+	// on to its end, where it can run the line of its tid (A_D64OnDeathTrigger), and does not stop the crusher.
+	const bool dying = actor->Level->maptype == MAPTYPE_DOOM64 && actor->tics != -1;
+
 	// crunch bodies to giblets
-	if ((actor->flags & MF_CORPSE) && !(actor->flags3 & MF3_DONTGIB) && (actor->health <= 0))
+	if ((actor->flags & MF_CORPSE) && !(actor->flags3 & MF3_DONTGIB) && (actor->health <= 0) && !dying)
 	{
 		FState * state = actor->FindState(NAME_Crush);
 
