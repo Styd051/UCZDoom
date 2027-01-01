@@ -2704,6 +2704,8 @@ Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni
 - **Image** (`pic`, sans `cloud`) :
   - lignes `128 − hauteur` à 128 (SPACE 256 × 128 : lignes 0 à 128), opaque ;
   - `u` = −angle / 2³⁰ : 4 répétitions par tour ;
+  - `v` de **0,006** à 1 (`14018be10`, constante `140423174`, revu le 01/01/2027) : le bord du haut n'est pas montré. L'image paraît un peu plus haute : 0,8 ligne en haut, rien en bas. Doom64EX et
+    DZDoom : pareil ; RE : 0. Fait dans UCZDoom (`PICTURE_TOP`), aussi pour les montagnes et l'écran-titre ;
   - largeur de l'écran = 240 × rapport texels, soit 1,25 répétition à 4:3.
 - **Fond** (`backpic`, sans `fadeinbackground`) : même dessin jusqu'à la ligne 170, avec la
   transparence de l'image (montagnes).
@@ -3278,8 +3280,12 @@ Demande de l'utilisateur : « vas-y lance étape 5.5 ». Réglage par défaut ch
   les sprites et les grilles : bords nets au seuil de 0,5. Les sprites sont mélangés depuis
   l'étape 5.6, les grilles depuis la correction avant la phase 6.
 - Sans filtre, Kex lit le texel au plus proche après un recul d'un quart de texel. UCZDoom garde
-  son propre filtrage (`d64_filtering 0`, et toujours pour l'arme) : écart d'un quart de texel,
-  invisible.
+  son propre filtrage (`d64_filtering 0`) : écart d'un quart de texel, invisible. Pour l'arme, jamais
+  filtrée, cela faisait un pixel sur un écran de 1920 × 1080 : corrigé le 01/01/2027
+  (`HUDSprite::GetWeaponRect`).
+- Kex coupe net le bord d'un objet dont l'image est pleine jusqu'au bord (vu de près sur la boîte de
+  munitions du départ de MAP01). UZDoom ajoute un bord transparent à chaque image d'objet : le filtre
+  y adoucit les quatre côtés.
 - Kex tronque vers 0 un indice de texel négatif (`GetRemappedCoordinates`) ; UCZDoom répète
   normalement la texture.
 - La silhouette verte des objets nightmare est calculée après le filtre ; Kex filtre la palette 16
@@ -3615,6 +3621,8 @@ Chaque écran a quatre fonctions : début, fin, dessin, tic. L'écran suivant es
   en 78 / 89 / 100. Une clé refusée clignote : 8 tics par moitié, 7 moitiés, son 24 à chaque apparition.
 - **Clé qui clignote** (`14017a910`, types de clés `14017e3c0`) : le crâne si la carte a un crâne de cette couleur, sinon la
   carte ; objets retenus compris. Dans RE, un seul crâne suffit pour les trois couleurs.
+- **Libellés anglais** (`140197a00`) : « ARMOR » est lu 0,19 point plus loin que son bord dans STATUS (0,0025 de sa largeur), et les deux libellés sur 5,8 lignes au lieu de 6. C'est moins d'un pixel : ils
+  restent à leur place exacte dans UCZDoom.
 - **Caché** avec la carte automatique (`14017f280`), sur l'écran-titre et dans les démos (`140730c70`).
   Réglages `st_showhud` et `st_showmessages`, à 1.
 

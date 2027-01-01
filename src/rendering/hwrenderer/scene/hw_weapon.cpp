@@ -553,6 +553,16 @@ bool HUDSprite::GetWeaponRect(HWDrawInfo *di, DPSprite *psp, float sx, float sy,
 	y1 = viewwindowy + vh / 2 - (ftexturemid * scale);
 	y2 = y1 + (r.height * scale) + 1;
 
+	// [UCZDoom] Without its filter, the shader of the Kex engine (doomSceneMain.shader) shows on each
+	// pixel what is a quarter of a texel before it: the weapon is that much to the right and lower.
+	if (di->Level->maptype == MAPTYPE_DOOM64)
+	{
+		x1 += 0.25f * scalex;
+		x2 += 0.25f * scalex;
+		y1 += 0.25f * scale;
+		y2 += 0.25f * scale - 1;
+	}
+
 	const bool flip = (psp->Flags & PSPF_FLIP);
 	if (!(mirror) != !(flip))
 	{

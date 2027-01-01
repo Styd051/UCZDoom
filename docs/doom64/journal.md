@@ -6766,3 +6766,22 @@ trop tôt. Corrigés ici. Le ciel et l'arme : entrée suivante.
 0,002 % en hauteur.
 
 **Accord de l'utilisateur** (01/01/2027) : commit et envoi demandés.
+
+### Le ciel et l'arme au pixel près (01/01/2027)
+Trouvé en mesurant les deux captures du bogue précédent : dans Kex, le ciel était 2 pixels plus haut que chez nous, et l'arme 1 pixel plus à droite et plus bas.
+
+**Cause** : Kex lit l'image du ciel à partir de 0,6 % de sa hauteur, et son shader recule d'un quart de point pour choisir les points de l'arme. Je ne l'avais pas vu pour le ciel à l'étape 5.1a ; pour l'arme, je
+l'avais noté à l'étape 5.5 et laissé.
+
+**Fait** : une constante dans `SkyPicture` (`hw_d64sky.cpp`) et un décalage dans `GetWeaponRect` (`hw_weapon.cpp`), sur les cartes DOOM 64 seulement.
+
+**Tests** :
+- **Contre la capture de Kex** : le ciel est à 0,03 pixel près, l'arme à 0 ; avec les deux corrections, 0,03 % des points restent très différents, au lieu de 2,4 % sur la capture de l'utilisateur.
+- **Ciels** : étoiles et montagnes décalées comme calculé, à un dixième de pixel près. **Armes** : les dix, au repos et avec leurs éclairs, toutes décalées d'un pixel, sans vide en bas de l'écran.
+- Après 900 tics de MAP01, 02 et 05, rien d'autre ne change que l'arme et le ciel. Non-régression : voir l'entrée précédente, faite avec le programme final.
+
+**Écart restant** : le bord d'un objet tout proche est coupé net dans Kex, adouci chez nous.
+
+**Test de l'utilisateur** (01/01/2027) : le même que pour l'entrée précédente. Sur sa nouvelle capture, l'arme est à 0 pixel de Kex et le ciel à moins d'un dixième ; 0,03 % des points restent très différents.
+
+**Accord de l'utilisateur** (01/01/2027) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.

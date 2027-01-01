@@ -106,9 +106,12 @@ static void SkyColor(FRenderState &state, float width, PalEntry color, float alp
 
 //==========================================================================
 //
-// A picture repeated across the screen, its bottom on 'row'.
+// A picture repeated across the screen, its bottom on 'row'. The Kex engine
+// (14018be10) and Doom64EX do not show the very top of the picture.
 //
 //==========================================================================
+
+static constexpr float PICTURE_TOP = 0.006f;
 
 static void SkyPicture(FRenderState &state, float width, FTextureID texid, float row, double yaw)
 {
@@ -122,7 +125,7 @@ static void SkyPicture(FRenderState &state, float width, FTextureID texid, float
 	const float u1 = float(u0) + width / texwidth;
 
 	state.SetMaterial(tex, UF_Texture, 0, CLAMP_LINEAR_Y, 0, -1, nullptr);
-	SkyQuad(state, 0, row - texheight, width, row, float(u0), 0, u1, 1);
+	SkyQuad(state, 0, row - texheight, width, row, float(u0), PICTURE_TOP, u1, 1);
 }
 
 //==========================================================================
