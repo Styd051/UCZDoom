@@ -6736,3 +6736,33 @@ attaquent de nouveau sans marcher d'abord. Ils ne sont ni plus rapides (c'est `-
 **Test de l'utilisateur** (31/12/2026) : « tout semble fonctionne correctement », aucun bogue trouvé.
 
 **Accord de l'utilisateur** (31/12/2026) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.
+
+### La vue un peu trop proche (neuvième bogue de portage avant la phase 8, 01/01/2027)
+L'utilisateur a comparé le départ de MAP01 dans UCZDoom et dans Kex : chez nous, tout paraissait un tout petit peu plus proche. Son idée était la bonne : cela venait du champ de vision.
+
+**Mesuré sur ses deux captures** : notre image était plus grande de 0,46 % en largeur et de 0,48 % en hauteur, autour du centre exact de l'écran. La place du joueur et les couleurs étaient les mêmes.
+
+**Cause** : Kex voit 74° de haut en bas. Le 90 d'UZDoom se compte en largeur sur un écran 4:3 et fait 73,74° de haut en bas. À l'étape 2.4c, j'avais écrit que c'était la même chose. La réglette de
+l'étape 6.6c était juste, sauf à 74, sa valeur de départ. D'après son code, la Nintendo 64 a l'angle que nous avions ; Doom64EX a celui de Kex.
+
+**Trouvé en mesurant** : les caméras de DOOM 64 ignoraient le réglage du joueur ; un écran 5:4 montrait trop de hauteur ; une estimation d'UZDoom découvrait parfois des lignes de la carte automatique un peu
+trop tôt. Corrigés ici. Le ciel et l'arme : entrée suivante.
+
+**Fait** : `D64_FieldOfView` (`d64_view.cpp`) donne au réglage 90 la valeur exacte des 74° de Kex ; `D64_PictureAngle` donne le bord exact de l'image ; réglette accordée. Les réglages enregistrés ne changent pas.
+
+**Tests** :
+- **Contre la capture de Kex**, même vue en 1920 × 1080 : 0,001 % d'écart de taille, au lieu de 0,46 % et 0,51 % avec l'ancien programme. Vulkan, OpenGL et GLES.
+- **Rien d'autre n'a bougé** : l'ancien programme réglé à 90,27 donne les mêmes pixels que le nouveau. Départ de 32 cartes sur 40 ; les 8 autres changent aussi d'un passage à l'autre du même programme (ciels
+  animés, caméra de MAP33). MAP01, 02 et 05 après 900 tics.
+- **Formes d'écran** : 4:3, 5:4, 16:9 et 21:9 montrent le même décor à la même taille.
+- **Réglette** : 74 donne 90, 100 donne 115,4, 140 donne 149,3 ; à 100 et à 140, mêmes images qu'avant. Vraies touches, et retour à 90 par « Réinitialiser par défaut ».
+- **Caméra de MAP01** avec le réglage à 100 : l'image rétrécit comme calculé (0,632) ; avant, elle ne changeait pas. Carte-titre et démo : même vue à 90 et à 120.
+- **Carte automatique** : au départ des 40 cartes, seules 24 lignes changent, dans 5 cartes ; toutes sont au-delà de la limite de Kex. Vue tournée dans 16 directions, à 74 puis à 100, droite et
+  penchée, dans six cartes : rien ne manque sur les bords de l'image.
+- **Non-régression** : quatre démos identiques à la D.6 à chaque tic ; 40 cartes, 61 de DOOM64RR ; avec le même hasard, Doom, Doom II (et `-fast`), Heretic, Hexen et Strife identiques au pixel ; SVE et Unseen Evil
+  aussi ; CE : bruit habituel. Sélecteur et noms des mods OK ; aucun nouvel avertissement.
+
+**Test de l'utilisateur** (01/01/2027) : « tout semble fonctionne correctement », aucun bogue trouvé. Sa nouvelle capture du départ de MAP01, mesurée contre la sienne de Kex : 0,000 % d'écart de taille en largeur,
+0,002 % en hauteur.
+
+**Accord de l'utilisateur** (01/01/2027) : commit et envoi demandés.

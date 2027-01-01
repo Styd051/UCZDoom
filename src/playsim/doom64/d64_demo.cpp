@@ -73,7 +73,7 @@ CVAR(Bool, d64_debugdemo, false, 0)
 CVAR(Bool, d64_demofast, false, 0)
 
 static const int DEMO_SKILL = 2;
-static const float DEMO_FOV = 90;	// 74 vertically
+static const float DEMO_FOV = 90;	// 74 from top to bottom (D64_FieldOfView)
 static const int DEMO_MAPS[] = { 3, 9, 17, 32 };
 
 static const uint32_t PAD_START = 0x10000000;

@@ -45,6 +45,7 @@
 EXTERN_CVAR(Float, r_visibility)
 EXTERN_CVAR(Int, r_distance_cull_type)
 EXTERN_CVAR(Float, r_line_distance_cull)
+EXTERN_CVAR(Int, vr_mode)
 CVAR(Bool, gl_bandedswlight, false, CVAR_ARCHIVE)
 CVAR(Bool, gl_sort_textures, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 CVAR(Bool, gl_no_skyclear, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
@@ -487,10 +488,17 @@ void HWDrawInfo::CreateScene(bool drawpsprites)
 {
 	const auto &vp = Viewpoint;
 	angle_t a1 = FrustumAngle(); // horizontally clip the back of the viewport
-	if (Level->maptype == MAPTYPE_DOOM64 && !Viewpoint.bDoOob && a1 < ANGLE_180)
+	if (Level->maptype == MAPTYPE_DOOM64 && !Viewpoint.bDoOob && a1 < ANGLE_180)	// [UCZDoom]
 	{
-		mClipper->SafeAddClipRangeDoom64(vp.Angles.Yaw.BAMs(), a1,
-			DAngle::fromDeg(D64_ViewAngle(Viewpoint.FieldOfView.Degrees(), r_viewwindow.WidescreenRatio)).BAMs());	// [UCZDoom]
+		const double fov = Viewpoint.FieldOfView.Degrees();
+		const double aspect = r_viewwindow.WidescreenRatio;
+		angle_t side = a1;
+		// The exact side of the picture and a degree more; not for a rolled view or the two eyes of a 3D screen.
+		if (vr_mode == 0 && vp.HWAngles.Roll.Degrees() == 0)
+		{
+			side = min(side, DAngle::fromDeg(min(D64_PictureAngle(fov, aspect, vp.HWAngles.Pitch.Degrees()) + 1, 179.)).BAMs());
+		}
+		mClipper->SafeAddClipRangeDoom64(vp.Angles.Yaw.BAMs(), side, DAngle::fromDeg(D64_ViewAngle(fov, aspect)).BAMs());
 	}
 	else mClipper->SafeAddClipRangeRealAngles(vp.Angles.Yaw.BAMs() + a1, vp.Angles.Yaw.BAMs() - a1);
 	Viewpoint.FrustAngle = a1;

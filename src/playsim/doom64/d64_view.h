@@ -1,8 +1,8 @@
 /*
 ** d64_view.h
 **
-** [UCZDoom] DOOM 64 effects on the view: the quake of line special 225 and
-** the cameras of specials 200, 201 and 243.
+** [UCZDoom] DOOM 64 effects on the view: the quake of line special 225, the
+** cameras of specials 200, 201 and 243, and the field of view.
 **
 **---------------------------------------------------------------------------
 **
@@ -38,10 +38,19 @@ bool D64_ViewFromCamera(const player_t *player);
 // Special 225: the view shakes for 'tics' tics (true: it always succeeds).
 bool D64_StartQuake(FLevelLocals *Level, int tics);
 
+// The angle of the picture for the 'fov' of the player or of the camera that
+// the view comes from, in the unit of UZDoom (the width of a 4:3 screen).
+// In DOOM 64, 90 is exactly the 74 degrees up and down of the Kex engine, and a
+// camera takes the angle of the player.
+double D64_FieldOfView(player_t *player, double fov);
+
 // How far to each side of the view, in degrees, the Kex engine walks through
 // the map to draw it: more than what is seen, which decides what the automap
-// shows. 'fov' is UZDoom's (90 is the 74 degrees up and down of Kex).
+// shows. 'fov' is the angle of the picture (D64_FieldOfView).
 double D64_ViewAngle(double fov, double aspect);
+
+// How far to each side of the view, in degrees, the picture goes.
+double D64_PictureAngle(double fov, double aspect, double pitch);
 
 // Sets the field of view that a player wants. UZDoom then moves the view to it, unless the game is
 // paused; the Kex engine changes it at once, and shows it behind the menu that has its slider.

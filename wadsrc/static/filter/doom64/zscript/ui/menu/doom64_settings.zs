@@ -159,18 +159,20 @@ class ListMenuItemDoom64StatusBar : ListMenuItemDoom64Option
 	}
 }
 
-// The Kex engine counts it from the top to the bottom of the screen. That of UZDoom is the width of
-// a 4:3 screen: 90 is 74 for the Kex engine.
+// The Kex engine counts it from the top to the bottom of the screen: 74 at first. That of UZDoom is
+// the width of a 4:3 screen, and its 90 stands for these 74 in DOOM 64 (D64_FieldOfView, d64_view.cpp).
 class ListMenuItemDoom64FieldOfView : ListMenuItemDoom64Slider
 {
+	const KEX_FOV = 74;
+
 	override double GetNumber()
 	{
-		return 2 * atan(tan(Super.GetNumber() / 2) * 3 / 4);
+		return 2 * atan(tan(Super.GetNumber() / 2) * tan(KEX_FOV / 2));
 	}
 
 	override void SetNumber(double value)
 	{
-		Super.SetNumber(value > mFirst ? 2 * atan(tan(value / 2) * 4 / 3) : 90);
+		Super.SetNumber(value == KEX_FOV ? 90 : 2 * atan(tan(value / 2) / tan(KEX_FOV / 2)));
 	}
 }
 

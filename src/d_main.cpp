@@ -120,6 +120,7 @@
 #include "d64_title.h"
 #include "d64_demo.h"
 #include "d64_mouse.h"
+#include "d64_view.h"
 #include "types.h"
 #include "v_draw.h"
 #include "v_palette.h"
@@ -1333,7 +1334,7 @@ void D_Display ()
 		DAngle fov = DAngle::fromDeg(90.);
 		AActor *cam = players[consoleplayer].camera;
 		if (cam)
-			fov = DAngle::fromDeg(cam->GetFOV(I_GetTimeFrac()));
+			fov = DAngle::fromDeg(D64_FieldOfView(&players[consoleplayer], cam->GetFOV(I_GetTimeFrac())));	// [UCZDoom]
 
 		R_SetFOV(vp, fov);
 	}

@@ -42,6 +42,7 @@
 
 #include "d64_macros.h"
 #include "d64_random.h"
+#include "d64_title.h"
 #include "d64_view.h"
 
 // The quake sound: Kex sound 83 (SFX_115), which loops (sound/d64_sound.cpp).
@@ -481,6 +482,38 @@ bool D64_SetMovingCamera(FLevelLocals *Level, AActor *activator, int tag)
 
 //==========================================================================
 //
+// D64_FieldOfView
+//
+// Kex engine 140189330: r_fov is the angle from the top to the bottom of the
+// screen, whatever its shape and wherever the view comes from: 74 degrees,
+// unless the player changes it; always 74 in the title map and in the demos.
+// UZDoom counts the width of a 4:3 screen: its 90 is 73.74 from top to
+// bottom, as on the N64 (DOOM64-RE r_main.c, guFrustum), and everything looks
+// 0.47 % bigger. So 90 stands for the 74 of the Kex engine here, and the other
+// angles follow.
+//
+//==========================================================================
+
+static constexpr double KEX_FOV = 74;
+static constexpr double UZDOOM_FOV = 90;
+
+double D64_FieldOfView(player_t *player, double fov)
+{
+	if (!(gameinfo.flags & GI_DOOM64)) return fov;
+
+	AActor *camera = player->camera;
+	const bool ownview = camera == nullptr || camera->player != nullptr;
+	// A mod can give its own angle to a camera.
+	if (ownview || ((camera->flags9 & MF9_D64PHYSICS) && camera->CameraFOV == UZDOOM_FOV))
+	{
+		if (D64_IsTitleMap()) fov = UZDOOM_FOV;
+		else if (!ownview) fov = player->DesiredFOV;
+	}
+	return 2 * g_atan(g_tan(fov * M_PI / 360) * g_tan(KEX_FOV * M_PI / 360) / 0.75) * 180 / M_PI;
+}
+
+//==========================================================================
+//
 // D64_ViewAngle
 //
 // Kex engine 140189330: half a radian is added to the field of view up and
@@ -490,8 +523,25 @@ bool D64_SetMovingCamera(FLevelLocals *Level, AActor *activator, int tag)
 
 double D64_ViewAngle(double fov, double aspect)
 {
-	const double vertical = round(2 * g_atan(g_tan(fov * M_PI / 360) * 0.75) * 180 / M_PI);
-	return floor(g_atan(g_tan((vertical * M_PI / 180 + 0.5) * 0.5) * aspect) * 180 / M_PI);
+	const double vertical = 2 * g_atan(g_tan(fov * M_PI / 360) * 0.75);
+	return floor(g_atan(g_tan((vertical + 0.5) * 0.5) * aspect) * 180 / M_PI);
+}
+
+//==========================================================================
+//
+// D64_PictureAngle
+//
+// The side of the picture itself: the one of its corners in a tilted view.
+// UZDoom only guesses it (HWDrawInfo::FrustumAngle), up to 9 degrees too
+// wide, which can be more than D64_ViewAngle.
+//
+//==========================================================================
+
+double D64_PictureAngle(double fov, double aspect, double pitch)
+{
+	const double top = g_tan(fov * M_PI / 360) * 0.75;
+	const double ahead = g_cos(pitch * M_PI / 180) - top * fabs(g_sin(pitch * M_PI / 180));
+	return ahead > 0 ? g_atan(top * aspect / ahead) * 180 / M_PI : 180;
 }
 
 //==========================================================================

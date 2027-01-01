@@ -2666,6 +2666,30 @@ Comparé à :
 - **UCZDoom aujourd'hui** : toute texture `F_SKY…` est le ciel (`D64_TextureOfIndex`) ; les
   ciels nommés de DOOM64RR ne le sont pas.
 
+### Champ de vision (relu le 01/01/2027, neuvième bogue de portage)
+`140189330` calcule la vue de chaque image ; c'est le seul endroit qui lit `r_fov`.
+- **74° de haut en bas** au départ, quelle que soit la forme de l'écran : `1400706d0` prend `tan(74° / 2)` en hauteur, puis multiplie par largeur / hauteur. Un écran plus large montre donc plus sur
+  les côtés, jamais plus en haut ni en bas ; un écran 5:4 montre moins sur les côtés.
+- **Toutes les vues** : celle du joueur, et aussi celles des caméras (200, 201, 243), suivent le réglage.
+- **Toujours 74** dans la carte-titre et dans les démos (drapeau `140730c70`, constante `140423370`).
+- **Parcours de la carte** : 0,5 radian de plus, puis l'angle sur le côté coupé au degré, 65 en 16:9 (« Lignes vues » dans « Carte automatique »).
+- Les nuages ont leur propre vue, toujours à 74 (`14018c380`). L'arme, l'affichage et les images du ciel ne dépendent pas de cet angle.
+
+| Point | Kex | RE (N64) | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| De haut en bas | 74° | 73,74° (`guFrustum`, 8 × 6 à 8 : 90° de large en 4:3) | 74° (`r_fov`, `dglViewFrustum`) | 73,74° (les 90° de GZDoom) | 73,74° (les 90° d'UZDoom, `pixelratio` 1,0) | les 90° d'UZDoom |
+| Caméras | le réglage du joueur | la même vue | le réglage du joueur | 90 | 90 | 90, et un angle à elle dans ses crédits |
+| Écran 5:4 | 74° | sans objet | 74° | 90° de large, donc plus de hauteur | idem | idem |
+
+**Dans UCZDoom** : le réglage `fov` d'UZDoom est l'angle en largeur sur un écran 4:3. Son 90 fait 73,74° de haut en bas : depuis l'étape 2.4c, notre image était 0,47 % plus grande que celle de Kex, soit
+4 à 5 pixels au bord d'un écran de 1920 × 1080 (mesuré sur deux captures de l'utilisateur : 0,46 % en largeur, 0,48 % en hauteur).
+- `D64_FieldOfView` (`d64_view.cpp`, appelée par `D_Display`) donne maintenant à 90 la valeur exacte de 74 ; les autres angles suivent : `tan(v / 2) = tan(fov / 2) × tan(37°)`. Le réglage enregistré des
+  joueurs, 90, n'a pas à changer.
+- Une caméra de DOOM 64 prend l'angle du joueur, sauf si un mod lui donne le sien (`CameraFOV`) ; avant, elle restait à 90.
+- Même hauteur sur tous les écrans, aussi en 5:4 (`hw_entrypoint.cpp`) ; avant, UZDoom y gardait la largeur : 77,3°.
+- **Lignes vues** : l'angle de côté d'UZDoom (`FrustumAngle`) est une estimation, jusqu'à 9° trop large. Dans une vue en diagonale, il dépassait celui de Kex : 24 lignes découvertes trop tôt au départ
+  de MAP05, 14, 17, 31 et 34. `D64_PictureAngle` donne le bord exact de l'image, et la règle de Kex décide seule.
+
 ### Dessin du ciel [Ghidra]
 Le ciel est un **fond dessiné avant le monde**, à l'écran, sans brouillard ni flash :
 - il n'est dessiné que si une surface de ciel était visible à l'image précédente : précisément,
@@ -4202,7 +4226,7 @@ langues `14014bbc0`, souris en jeu `140180fb0`, sang `14018e2d0`), sur une vidé
 | `st_showhud`, `st_showmessages`, `r_filtering` | Off, On ; On | `screenblocks` (12 ou 10), `show_messages`, `d64_filtering` |
 | `r_antialiasing` | Off, SMAA (7), FXAA (5), FXAA-Fast (6) ; Off | `gl_fxaa` : 0, 3, 1 |
 | `cl_engineFPS` | 60, 120, 144, 240, fréquence de l'écran, Max ; 60 | `vid_maxfps`, Max = 0 (sans limite) |
-| `r_fov` | 74 à 140, 0,66, 74 | `fov` = 2 × atan(4 / 3 × tan(v / 2)) : 90 à 149,5 |
+| `r_fov` | 74 à 140, 0,66, 74 | `fov` = 2 × atan(tan(v / 2) / tan(37°)) : 90 à 149,3 (voir « Champ de vision ») |
 | `r_greenblood` | 0, 1 ; 0 | `d64_greenblood` |
 | `snd_musicvolume`, `snd_volume` | 0 à 1, 0,01 ; 0,5 et 0,85 (`default.cfg`) | `d64_musicvolume`, `d64_soundvolume` (étape 7.2) |
 | `cl_mbasesensitivity`, `cl_msensitivityx` | 0 à 0,8, 0,01, 0,5 ; 1 à 10, 0,09, 5 | `m_sensitivity_x`, `m_yaw`, cent pas chacun |

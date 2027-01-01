@@ -126,9 +126,8 @@ automap
 }
 
 // Map defaults (they also apply to the maps of the Kex MAPINFO).
-// - DOOM 64 has square pixels: no 1.2 vertical stretch like Doom's 320x200 screen. The Kex engine
-//   renders with a 74-degree vertical field of view (r_fov), which is UZDoom's 90-degree view at 4:3
-//   without that stretch.
+// - DOOM 64 has square pixels: no 1.2 vertical stretch like Doom's 320x200 screen. The field of view
+//   of the Kex engine, 74 degrees from top to bottom, is set in D64_FieldOfView (d64_view.cpp).
 // - Things are infinitely tall for each other: in the Kex engine (140164950), DOOM64-RE
 //   (PIT_CheckThing) and Doom64EX, only missiles compare heights with things.
 // - Dropped items appear on the floor without being tossed, like the Kex engine's P_KillMobj

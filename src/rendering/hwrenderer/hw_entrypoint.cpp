@@ -405,7 +405,8 @@ sector_t* RenderView(player_t* player)
 		// now render the main view
 		float fovratio;
 		float ratio = r_viewwindow.WidescreenRatio;
-		if (r_viewwindow.WidescreenRatio >= 1.3f)
+		if (r_viewwindow.WidescreenRatio >= 1.3f
+			|| (gameinfo.flags & GI_DOOM64))	// [UCZDoom] as high on every screen (Kex engine 140189330)
 		{
 			fovratio = 1.333333f;
 		}

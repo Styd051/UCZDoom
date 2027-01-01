@@ -420,7 +420,10 @@ feu 17).
   de texture au décalage Y de la section haute et du milieu ancré en bas [Ghidra]. Une coordonnée en
   miroir ne se décale que d'un nombre pair de répétitions (Kex ajoute 512) : un nombre impair
   retournerait la texture, en hauteur comme en largeur.
-- **Projection** : 90°, 4:3, sans Z-buffer (tri de l'arrière vers l'avant).
+- **Projection** : 74° de haut en bas, quelle que soit la forme de l'écran, pour le joueur comme pour
+  les caméras (Kex `140189330`, Doom64EX) ; la N64 : 73,74°, soit 90° de large en 4:3. Dans UCZDoom,
+  le 90 du réglage `fov` vaut exactement ces 74° (`D64_FieldOfView`). Sans Z-buffer (tri de l'arrière
+  vers l'avant).
 - **Ordre de dessin et mélange** [Ghidra] : Kex dessine la scène sans test ni écriture de
   profondeur (`1400530d0`), avec le mélange `SRC_ALPHA` / `ONE_MINUS_SRC_ALPHA` et sans rejeter de
   pixel. Les sous-secteurs vont de l'arrière vers l'avant (`140189950`) ; dans chacun : murs, sols et
