@@ -3028,8 +3028,8 @@ toute la géométrie. La texture `BLANK` n'est pas en cause : MAP01 n'en a aucun
   qui est derrière elle quand :
   - elle porte `0x200` ou `0x400` ;
   - ou l'un des quatre plans (sols et plafonds des deux côtés) est le ciel.
-  Sinon, elle masque si elle est à une face, ou fermée : secteur arrière fermé, plafond arrière ≤
-  sol avant, ou sol arrière ≥ plafond avant. Les textures ne comptent pas.
+  Sinon, elle masque si elle est à une face, ou fermée : sol et plafond arrière à la même hauteur,
+  plafond arrière ≤ sol avant, ou sol arrière ≥ plafond avant. Les textures ne comptent pas.
 - `1401854a0` (murs) :
   - section basse du sol arrière au sol avant ;
   - section haute du plafond avant au plafond arrière, sauf si les deux plafonds sont du ciel ;
@@ -3071,6 +3071,10 @@ donne le même résultat que Kex.
 **Test de l'utilisateur** (16/12/2026) : MAP01, MAP09 et MAP31 comme dans Kex. Sur MAP31, le ciel
 coupe le haut de deux poutres volantes. La capture de Kex au même endroit montre le même défaut :
 c'est le comportement de Kex, gardé.
+
+**Suite oubliée, corrigée le 01/01/2027** : les murs de ciel d'UZDoom cachaient aussi ce qu'il dessine
+en trop derrière un mur. Sans eux, des plafonds entiers dépassaient dans le ciel (MAP17, MAP37). Voir
+« Ce que la vue atteint ».
 
 ### Étape 5.3 dans UCZDoom : sols liquides, textures des sols sur 64 unités (17/12/2026)
 **Revérifié dans Kex** (`140186e40`, dessin des sols et plafonds d'un sous-secteur) :
@@ -3591,6 +3595,74 @@ secteur pour cacher le reste. Derrière une vitre, rien ne le cache : la pierre 
 calage, sur les cartes DOOM 64 seulement ; `D64_SetMiddleGradient` (`hw_walls.cpp`) pour le dégradé étiré. `d64_line` affiche le
 bas et le haut du milieu.
 
+### Ce que la vue atteint (relu le 01/01/2027, dixième bogue de portage)
+L'utilisateur a vu un morceau de plafond flotter dans le ciel de MAP17, puis disparaître dès qu'il bougeait un peu. C'était le plafond
+entier du secteur 22 (hauteur 400), dans l'escalier courbe du couloir nord, derrière le mur de la cour. Kex, la Nintendo 64 et Doom64EX ne le
+montrent pas.
+
+**Kex** parcourt la carte avec les nœuds du WAD, depuis la vue :
+- `140182310` : à chaque nœud, le côté proche **et** le côté lointain ne sont parcourus que si leur boîte n'est pas cachée par les murs déjà
+  vus (`140181cc0`, `140181970`) ;
+- `140182090` : un sous-secteur atteint (un « morceau ») est noté, avec la liste de ses segs visibles (`140181e30`). Avec moins de trois côtés dans
+  `LEAFS`, il est sauté, ses murs aussi. Son secteur est celui de son premier seg qui a un côté (`140177f30`) ;
+- `140181e30` : un seg visible est noté tel quel ; s'il ferme la vue, il cache ce qui est derrière lui (règle de la « correction avant la
+  5.3 »). Ses secteurs sont ceux de ses propres côtés. Un secteur arrière n'est fermé que si son sol et son plafond sont **à la même hauteur** : un sol
+  plus haut que le plafond ne ferme rien par lui-même (MAP11, et 14 cartes de DOOM64RR) ;
+- `140189950` : dessin de l'arrière vers l'avant, morceau par morceau : ses **segs visibles**, un par un (`1401854a0` : section basse, puis haute, puis
+  milieu) ; **son** sol et **son** plafond, le polygone de `LEAFS` (`140186e40`) ; puis les objets ;
+- objets : un objet n'est pris que si son propre morceau est atteint (`14018e2d0`) ; son image est alors découpée par tous les morceaux **atteints**
+  que touche sa boîte (`14018dd80`, `14018eec0`). Ce qui tombe dans un morceau non atteint n'est pas dessiné. Un mur à une face ne le coupe pas : un
+  objet au bord du vide garde la partie qui dépasse.
+
+Ce qu'un mur plus proche cache n'est donc pas dessiné du tout, et ne peut pas dépasser au-dessus de ce mur, sous un ciel ouvert. À l'inverse, tout ce que la
+vue atteint est dessiné, même une partie de la carte séparée du reste par des lignes à une face, si ces lignes ne cachent rien (`0x200`, `0x400`).
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Découpage | celui du WAD | celui de la cartouche (`R_RenderBSPNode`) | celui du WAD | refait pour ses cartes converties | refait pour ses cartes converties | cartes de Doom II |
+| Partie proche cachée par un mur | pas parcourue | idem | idem (`R_RenderBSPNode`) | parcourue | parcourue | parcourue |
+| Sols et plafonds | les morceaux atteints | idem (`R_RenderWorld`) | idem (`R_AddLeaf`) | idem (`DrawSubsectors` de GZDoom 1.9.1) | le secteur entier | le secteur entier |
+| Murs | les segs visibles | idem (`R_AddLine`) | idem (`R_AddClipLine`) | toute la ligne | toute la ligne | toute la ligne |
+| Objets | si leur morceau est atteint | idem (`R_AddSprite`) | idem (`R_AddSprites`) | tous ceux du secteur | tous ceux du secteur | tous ceux du secteur |
+| Derrière un mur, sous le ciel | pas dessiné | pas dessiné | pas dessiné | caché par le ciel de GZDoom | caché par le ciel d'UZDoom | caché par le ciel |
+
+**Cause dans UCZDoom** : dès qu'un morceau d'un secteur était atteint, UZDoom dessinait tout le plafond, toute la ligne et tous les objets du secteur ;
+son ciel cache d'habitude ce qui dépasse. Je l'avais retiré le 16/12/2026 (« correction avant la 5.3 ») sans voir cette suite. UZDoom refaisait
+aussi son propre découpage de la carte, et n'examinait pas la partie proche.
+
+**Données** :
+- calculé depuis 3 000 places par carte avec le découpage du WAD : cela pouvait se voir dans MAP12, 13, 17, 22, 23, 31, 34 et 38 (et, pour les
+  objets seulement, MAP11) ; dans au moins 13 cartes de DOOM64RR. Avec le découpage d'UZDoom, MAP37 aussi (vu dans une image) ;
+- les découpages du WAD sont complets, avec des morceaux convexes. Leurs coins sont arrondis à 1/65 536 d'unité, le plus souvent à moins de 0,02 unité de la
+  ligne qui les a coupés, au pire à 0,1 ; un coin d'un morceau tombe souvent au milieu d'un côté du voisin. Un morceau de MAP35 et six de DOOM64RR ont
+  moins de trois côtés. Trois morceaux du jeu et 122 de DOOM64RR touchent plusieurs secteurs.
+
+**Vu aussi dans Kex** : dans la cour de MAP17, un minuscule bout de ces plafonds, dans 7 vues sur 10 000. Avec `noclip`, seulement les morceaux atteints :
+le 765, puis les 764 et 765 (vidéo de l'utilisateur).
+
+**Fait** (cartes DOOM 64 seulement) :
+- `MapLoader::LoadDoom64Nodes` (`doom64.cpp`) : le niveau garde les nœuds, les sous-secteurs et les segs du WAD. Les coins d'un morceau qui tombent sur un côté
+  du voisin (à 0,1 unité près) sont ajoutés à ce côté : aucun pixel ne reste ouvert entre deux morceaux. Les segs du WAD sont gardés à part, tels quels
+  (`Level->Doom64Segs`). Données mauvaises ou `gennodes 1` : UZDoom refait les siens, et les règles suivantes valent pour eux aussi ;
+- `HWDrawInfo::RenderBSPNode`, `DoSubsector`, `AddDoom64Segs`, `AddLine` (`hw_bsp.cpp`) : côté proche examiné, segs du WAD vérifiés et dessinés un par un, objets
+  ajoutés une fois le parcours fini (`AddDoom64Things`). Les « morceaux de carte séparés » d'UZDoom (`mapsection`) ne limitent plus rien ;
+- `HWWall::Process` (`hw_walls.cpp`) : un mur par seg ; la plaque d'un interrupteur, une seule fois par ligne ;
+- `D64_DrawReachedFlats` (`hw_d64pieces.cpp`) : les triangles des morceaux atteints ; `CreateVerticesForDoom64Subsector` (`hw_vertexbuilder.cpp`) fait ces triangles ;
+- `HWSprite::PutDoom64Sprite` (`hw_sprites.cpp`) : l'image d'un objet est coupée par les morceaux qu'elle traverse, et seules ses parties dans les morceaux atteints
+  sont dessinées ;
+- `D64_CheckClip` (`hw_fakeflat.cpp`) : règle exacte du secteur fermé, avec ses vraies hauteurs (UZDoom « ferme » d'office un secteur dont le sol dépasse le plafond) ;
+- commande `d64_pieces [images]` : écrit dans le journal la place de la vue et les morceaux atteints, avec leurs segs visibles.
+
+**Comparé à la règle de Kex**, rejouée à part depuis les données du WAD : 10 000 vues au hasard dans les 40 cartes (664 542 morceaux, 917 984 bouts de murs) et 3 416 dans les
+61 cartes de DOOM64RR (1 504 499 et 2 116 421) : aucun écart. Nos calculs sont exacts, ceux de Kex arrondis (angles en `float32`, côté d'un nœud en unités entières) : avec ses
+arrondis, environ 2 vues sur 1 000 changent, d'un morceau de bord invisible à l'œil.
+
+**DOOM64RR** : des décors entiers manquaient chez nous, parce qu'UZDoom ne dessine pas une partie de carte séparée de celle du joueur par des lignes à une face. Dans 32 de ses cartes, une
+vue peut en atteindre une : le château au loin de MAP25 (dès le départ), 26 et 27, des bâtiments de MAP02, 06, 19, 23, 31 et 40, des statues de MAP16 et 18. Ils sont là maintenant. Dans le jeu, 9 cartes
+en ont, mais aucune des 400 vues comparées ne change pour cette raison.
+
+**Écart gardé** : Kex efface en entier un objet dont le propre morceau n'est pas atteint. Ici, la partie qui dépasse d'un coin de mur reste visible.
+
 ## Interface (analyse de la phase 6, 22/12/2026)
 Lu dans l'export Ghidra, plus deux fonctions décompilées à part (`14019d220`, `14019da60`). Tout est dessiné
 dans un écran virtuel de 320 × 240, sans filtre (`st_hudlinearfilter` 0). Couleurs en R, V, B, alpha.
@@ -3881,8 +3953,8 @@ formes (les 35 sous-secteurs jugeables), et 400 points des sols à la même coul
 calculé 83,8. « Map Everything » activé puis désactivé : triangles, lignes blanches, retour à l'état d'avant. La vidéo ne montre ni le zoom, ni le
 déplacement, ni la mort : ces points viennent du code seul. Des données de compte sont lisibles dans la console : vidéos hors du dépôt.
 
-**Fait** : `d64_automap.cpp` a les règles, `am_map.cpp` dessine. Le chargeur garde les sous-secteurs du WAD (`Doom64Subsectors`), le jeu utilise toujours
-ceux qu'UZDoom reconstruit. `Clipper::SafeAddClipRangeDoom64` élargit le parcours du monde comme Kex, sans changer l'image. UZDoom ne notait pas
+**Fait** : `d64_automap.cpp` a les règles, `am_map.cpp` dessine. Le chargeur garde les sous-secteurs du WAD (`Doom64Subsectors`) ; le rendu utilisait
+encore ceux qu'UZDoom reconstruit, jusqu'au 01/01/2027 (« Ce que la vue atteint »). `Clipper::SafeAddClipRangeDoom64` élargit le parcours du monde comme Kex, sans changer l'image. UZDoom ne notait pas
 « vues » les lignes sans texture dont les deux côtés sont dans le même secteur : 56 dans l'IWAD, dont 12 jaunes (MAP10, MAP28, MAP31, MAP36).
 
 **Écarts voulus** :

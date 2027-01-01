@@ -694,6 +694,7 @@ set( FASTMATH_SOURCES
 	rendering/hwrenderer/scene/hw_portal.cpp
 	rendering/hwrenderer/scene/hw_renderhacks.cpp
 	rendering/hwrenderer/scene/hw_sky.cpp
+	rendering/hwrenderer/scene/hw_d64pieces.cpp
 	rendering/hwrenderer/scene/hw_d64sky.cpp
 	rendering/hwrenderer/scene/hw_skyportal.cpp
 	rendering/hwrenderer/scene/hw_sprites.cpp

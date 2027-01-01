@@ -41,6 +41,7 @@
 #include "m_round.h"
 #include "d64_defs.h"
 #include "d64_textures.h"
+#include "hw_d64pieces.h"
 
 #ifdef _DEBUG
 CVAR(Int, gl_breaksec, -1, 0)
@@ -211,6 +212,11 @@ void HWFlat::DrawSubsectors(HWDrawInfo *di, FRenderState &state)
 	}
 	state.SetLightIndex(dynlightindex);
 
+	if (di->Level->maptype == MAPTYPE_DOOM64)
+	{
+		D64_DrawReachedFlats(di, state, section, iboindex);	// [UCZDoom] not the whole section
+		return;
+	}
 
 	state.DrawIndexed(DT_Triangles, iboindex + section->vertexindex, section->vertexcount);
 	flatvertices += section->vertexcount;

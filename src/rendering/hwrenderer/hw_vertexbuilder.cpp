@@ -73,6 +73,44 @@ static void CreateVerticesForSubsector(subsector_t *sub, VertexContainer &gen, i
 
 //=============================================================================
 //
+// [UCZDoom] A subsector of a DOOM 64 map: a convex outline, with the corners
+// of its neighbours in the middle of its edges (MapLoader::LoadDoom64Nodes).
+// At the first corner of a fan, the triangles along an edge would be flat and
+// the long edge itself would be drawn without these corners. So each of them
+// is first cut off with the real corner that follows it.
+//
+//=============================================================================
+
+static void CreateVerticesForDoom64Subsector(subsector_t *sub, VertexContainer &gen)
+{
+	TArray<vertex_t *> corners(sub->numlines);
+	for (unsigned i = 0; i < sub->numlines; i++) corners.Push(sub->firstline[i].v1);
+
+	auto corner = [&](unsigned i) { return corners[i % corners.Size()]; };
+	auto triangle = [&](unsigned i, unsigned j, unsigned k)
+	{
+		gen.AddIndexForVertex(corner(i), -1);
+		gen.AddIndexForVertex(corner(j), -1);
+		gen.AddIndexForVertex(corner(k), -1);
+	};
+	auto inedge = [&](unsigned i)
+	{
+		const DVector2 start = corner(i + corners.Size() - 1)->fPos(), edge = corner(i + 1)->fPos() - start, off = corner(i)->fPos() - start;
+		return fabs(off.X * edge.Y - off.Y * edge.X) <= 0.11 * edge.Length();
+	};
+
+	for (unsigned i = 0; i < corners.Size() && corners.Size() > 3; i++)
+	{
+		if (!inedge(i) || inedge(i + 1)) continue;
+		triangle(i, i + 1, i + 2);
+		corners.Delete((i + 1) % corners.Size());
+		i = ~0u;	// from the start again
+	}
+	for (unsigned i = 2; i < corners.Size(); i++) triangle(0, i - 1, i);
+}
+
+//=============================================================================
+//
 //
 //
 //=============================================================================
@@ -99,7 +137,12 @@ static void CreateVerticesForSection(FSection &section, VertexContainer &gen, bo
 	{
 		for (auto sub : section.subsectors)
 		{
-			CreateVerticesForSubsector(sub, gen, -1);
+			// [UCZDoom] The subsectors of a DOOM 64 map are drawn one by one: remember where each one is.
+			auto Level = section.sector->Level;
+			const unsigned start = gen.indices.Size();
+			if (Level->maptype == MAPTYPE_DOOM64 && !(sub->flags & SSECF_HOLE)) CreateVerticesForDoom64Subsector(sub, gen);
+			else CreateVerticesForSubsector(sub, gen, -1);
+			if (Level->maptype == MAPTYPE_DOOM64) Level->Doom64FlatRanges[sub->Index()] = { start, gen.indices.Size() - start };
 		}
 	}
 	else
@@ -128,6 +171,12 @@ static void CreateVerticesForSector(sector_t *sec, VertexContainer &gen)
 TArray<VertexContainer> BuildVertices(TArray<sector_t> &sectors)
 {
 	TArray<VertexContainer> verticesPerSector(sectors.Size(), true);
+	if (sectors.Size() > 0 && sectors[0].Level->maptype == MAPTYPE_DOOM64)	// [UCZDoom]
+	{
+		auto Level = sectors[0].Level;
+		Level->Doom64FlatRanges.Resize(Level->subsectors.Size());
+		for (auto &range : Level->Doom64FlatRanges) range = {};
+	}
 	for (unsigned i=0; i< sectors.Size(); i++)
 	{
 		CreateVerticesForSector(&sectors[i], verticesPerSector[i]);

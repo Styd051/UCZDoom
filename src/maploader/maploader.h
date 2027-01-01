@@ -353,6 +353,7 @@ public:
 	void LoadDoom64Macros(MapData *map);
 	void LoadDoom64Subsectors(MapData *map);
 	void LoadDoom64Blocks(MapData *map);
+	bool LoadDoom64Nodes(MapData *map);
 
 	MapLoader(FLevelLocals *lev)
 	{

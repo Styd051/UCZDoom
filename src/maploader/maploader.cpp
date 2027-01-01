@@ -2654,6 +2654,7 @@ void MapLoader::GroupLines (bool buildmap)
 	// look up sector number for each subsector
 	for (auto &sub : Level->subsectors)
 	{
+		if (sub.firstline->sidedef == nullptr) continue;	// [UCZDoom] a few subsectors of a DOOM 64 map (SetRenderSector)
 		sub.sector = sub.firstline->sidedef->sector;
 	}
 	for (auto &sub : Level->subsectors)
@@ -3040,6 +3041,11 @@ void MapLoader::LoadLevel(MapData *map, const char *lumpname, int position)
 	SummarizeMissingTextures(missingtex);
 	bool reloop = false;
 
+	// [UCZDoom] A DOOM 64 map keeps its own nodes, as in the Kex engine (doom64.cpp), unless they are not
+	// valid or something asked for new ones. The rest is always built: its BLOCKMAP is not one of Doom's.
+	const bool d64nodes = map->isDoom64 && !ForceNodeBuild && LoadDoom64Nodes(map);
+	if (map->isDoom64) ForceNodeBuild = true;
+
 	if (!ForceNodeBuild)
 	{
 		// Check for compressed nodes first, then uncompressed nodes
@@ -3112,7 +3118,11 @@ void MapLoader::LoadLevel(MapData *map, const char *lumpname, int position)
 		Level->sides[i].sidenum = i;
 	}
 
-	if (ForceNodeBuild)
+	if (d64nodes)
+	{
+		BuildGLNodes = true;	// [UCZDoom] they are complete
+	}
+	else if (ForceNodeBuild)
 	{
 		BuildGLNodes = true;
 		// In case the compatibility handler made changes to the map's layout
@@ -3178,8 +3188,11 @@ void MapLoader::LoadLevel(MapData *map, const char *lumpname, int position)
 	GroupLines(false);
 	FloodZones();
 	SetRenderSector();
-	FixMinisegReferences();
-	FixHoles();
+	if (!d64nodes)	// [UCZDoom] they mend the nodes UZDoom builds
+	{
+		FixMinisegReferences();
+		FixHoles();
+	}
 
 	// Create the item indices, after the last function which may change the data has run.
 	CalcIndices();

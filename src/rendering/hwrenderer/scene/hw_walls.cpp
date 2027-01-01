@@ -2279,7 +2279,8 @@ CVAR(Int, bottomskew, 0, 0)
 //
 //
 //==========================================================================
-void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, sector_t * backsector, bool isculled)
+// [UCZDoom] firstpart: false for the next segs of a DOOM 64 line that is already drawn in this frame, in part
+void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, sector_t * backsector, bool isculled, bool firstpart)
 {
 	vertex_t * v1, *v2;
 	float fch1;
@@ -2337,6 +2338,8 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 		v2 = seg->linedef->v1;
 	}
 
+	// [UCZDoom] so are the walls of a DOOM 64 map (HWDrawInfo::AddLine)
+	const bool d64 = di->Level->maptype == MAPTYPE_DOOM64;
 	if (!(seg->sidedef->Flags & WALLF_POLYOBJ))
 	{
 		glseg.fracleft = 0;
@@ -2347,7 +2350,7 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 			if (v2->dirty) v2->RecalcVertexHeights();
 		}
 	}
-	else	// polyobjects must be rendered per seg.
+	if ((seg->sidedef->Flags & WALLF_POLYOBJ) || d64)	// polyobjects must be rendered per seg.
 	{
 		if (fabs(v1->fX() - v2->fX()) > fabs(v1->fY() - v2->fY()))
 		{
@@ -2359,8 +2362,8 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 			glseg.fracleft = (seg->v1->fY() - v1->fY()) / (v2->fY() - v1->fY());
 			glseg.fracright = (seg->v2->fY() - v1->fY()) / (v2->fY() - v1->fY());
 		}
-		v1 = seg->v1;
-		v2 = seg->v2;
+		if (!d64 || glseg.fracleft != 0) v1 = seg->v1;	// [UCZDoom] an end of the line keeps its vertex, which knows the heights around it
+		if (!d64 || glseg.fracright != 1) v2 = seg->v2;
 		flags |= HWF_NOSPLITUPPER | HWF_NOSPLITLOWER;	// seg-splitting not needed for single segs.
 	}
 
@@ -2374,6 +2377,7 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 	glseg.y2 = v2->fY();
 	Colormap = frontsector->Colormap;
 	flags = 0;
+	if (d64 && seg->sidedef->numsegs == 0) flags |= HWF_NOSPLITUPPER | HWF_NOSPLITLOWER;	// [UCZDoom] a seg shorter than a unit that is no edge of its subsector
 	dynlightindex = -1;
 	lightlist = NULL;
 
@@ -2726,8 +2730,8 @@ void HWWall::Process(HWWallDispatcher *di, seg_t *seg, sector_t * frontsector, s
 		}
 	}
 
-	// [UCZDoom] DOOM 64 switches are plates drawn in front of the wall.
-	if (seg->linedef->Index() < (int)di->Level->Doom64LineFlags.Size())
+	// [UCZDoom] DOOM 64 switches are plates drawn in front of the wall, once for the whole line.
+	if (firstpart && seg->linedef->Index() < (int)di->Level->Doom64LineFlags.Size())
 	{
 		DoDoom64SwitchPlate(di, seg, frontsector, backsector);
 	}
@@ -2796,8 +2800,7 @@ void HWWall::DoDoom64SwitchPlate(HWWallDispatcher *di, seg_t *seg, sector_t *fro
 	if (platetexture == nullptr || !platetexture->isValid()) return;
 
 	// 32 units wide along this side, centred on the middle of the line, 2 units in front of it.
-	const DVector2 start = vertexes[0]->fPos();
-	const DVector2 dir = (vertexes[1]->fPos() - start).Unit();
+	const DVector2 dir = line->Delta().Unit() * (side == line->sidedef[0] ? 1. : -1.);
 	const DVector2 front(dir.Y, -dir.X);
 	const DVector2 centre = line->v1->fPos() + line->Delta() / 2 + front * 2.;
 	const DVector2 left = centre - dir * 16., right = centre + dir * 16.;

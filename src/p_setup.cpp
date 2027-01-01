@@ -360,6 +360,9 @@ void FLevelLocals::ClearLevelData(bool fullgc)
 	Doom64SectorFlags.Clear();
 	Doom64Subsectors.Clear();
 	Doom64Outlines.Clear();
+	Doom64Segs.Clear();
+	Doom64SegStarts.Clear();
+	Doom64FlatRanges.Clear();
 	Doom64BlockStarts.Clear();
 	Doom64BlockLines.Clear();
 	Doom64BlockThings.Clear();
@@ -749,7 +752,7 @@ CCMD(listmapsections)
 		{
 			for (auto &sub : Level->subsectors)
 			{
-				if (sub.mapsection == i)
+				if (sub.mapsection == i && sub.firstline->linedef != nullptr)	// [UCZDoom] a few subsectors of a DOOM 64 map have no line
 				{
 					Printf("Mapsection %d, sector %d, line %d\n", i, sub.render_sector->Index(), sub.firstline->linedef->Index());
 					break;

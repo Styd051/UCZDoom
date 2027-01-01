@@ -39,8 +39,9 @@ extern thread_local bool isWorkerThread;
 // - never with DRAWMASKED (0x200) or DONTOCCLUDE (0x400);
 // - a one-sided line (no back sector) always otherwise;
 // - a two-sided line never when one of the four planes is the sky, else
-//   only when it is closed: back sector closed, back ceiling at or under
-//   the front floor, or back floor at or over the front ceiling.
+//   only when it is closed: back floor and ceiling at the same height (not
+//   the floor over the ceiling), back ceiling at or under the front floor,
+//   or back floor at or over the front ceiling.
 // The textures do not matter, unlike in hw_CheckClip: a closed line with
 // BLANK sections still hides what is behind it.
 //
@@ -53,6 +54,9 @@ bool D64_CheckClip(line_t *linedef, sector_t *frontsector, sector_t *backsector)
 	if (index < Level->Doom64LineFlags.Size() && (Level->Doom64LineFlags[index] & (D64_ML_DRAWMASKED | D64_ML_DONTOCCLUDE))) return false;
 	if (backsector == nullptr) return true;
 
+	// The heights as they are: hw_FakeFlat closes a back sector with its floor over its ceiling.
+	backsector = &Level->sectors[backsector->sectornum];
+
 	if (frontsector->GetTexture(sector_t::floor) == skyflatnum || frontsector->GetTexture(sector_t::ceiling) == skyflatnum ||
 		backsector->GetTexture(sector_t::floor) == skyflatnum || backsector->GetTexture(sector_t::ceiling) == skyflatnum) return false;
 
@@ -60,7 +64,7 @@ bool D64_CheckClip(line_t *linedef, sector_t *frontsector, sector_t *backsector)
 	const double fc1 = frontsector->ceilingplane.ZatPoint(linedef->v1), fc2 = frontsector->ceilingplane.ZatPoint(linedef->v2);
 	const double bf1 = backsector->floorplane.ZatPoint(linedef->v1), bf2 = backsector->floorplane.ZatPoint(linedef->v2);
 	const double bc1 = backsector->ceilingplane.ZatPoint(linedef->v1), bc2 = backsector->ceilingplane.ZatPoint(linedef->v2);
-	return (bc1 <= bf1 && bc2 <= bf2) || (bc1 <= ff1 && bc2 <= ff2) || (bf1 >= fc1 && bf2 >= fc2);
+	return (fabs(bc1 - bf1) < EQUAL_EPSILON && fabs(bc2 - bf2) < EQUAL_EPSILON) || (bc1 <= ff1 && bc2 <= ff2) || (bf1 >= fc1 && bf2 >= fc2);
 }
 
 //==========================================================================

@@ -1339,6 +1339,15 @@ void MapLoader::SetRenderSector()
 			}
 		}
 
+		// [UCZDoom] With the nodes of a DOOM 64 map, the sector of a subsector, whose floor and ceiling it shows,
+		// is the one of its first seg in SSECTORS, whatever its outline (Kex engine 140177f30, 140186e40).
+		const unsigned num = unsigned(&ss - &Level->subsectors[0]);
+		if (Level->maptype == MAPTYPE_DOOM64 && Level->Doom64SegStarts.Size() > 0 && num < Level->Doom64SubsectorSectors.Size())
+		{
+			ss.sector = ss.render_sector = &Level->sectors[Level->Doom64SubsectorSectors[num]];
+			continue;
+		}
+
 		seg = ss.firstline;
 		for(j=0; j<ss.numlines; j++)
 		{

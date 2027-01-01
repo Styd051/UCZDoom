@@ -112,7 +112,14 @@ struct FDoom64Subsector
 	int sector;
 	int line;				// line of its first seg: once seen, the automap shows the floor
 	unsigned firstpoint;	// outline, in Doom64Outlines
-	unsigned numpoints;
+	unsigned numpoints;		// 0: no outline
+};
+
+// [UCZDoom] A corner of a subsector, and what follows it: a one-sided wall or not.
+struct FDoom64OutlinePoint
+{
+	DVector2 pos;
+	bool wall;
 };
 
 // [UCZDoom] A node of a DOOM 64 map (NODES lump), for the moves of the Kex engine: a vector (16.16), then a child for its
@@ -121,6 +128,12 @@ struct FDoom64Node
 {
 	int x, y, dx, dy;
 	uint16_t children[2];
+};
+
+// [UCZDoom] The triangles of a subsector of a DOOM 64 map in the index list of its sector's floor and ceiling.
+struct FDoom64FlatRange
+{
+	unsigned start, count;
 };
 
 struct FLevelLocals
@@ -599,8 +612,11 @@ public:
 	int Doom64NoiseSectors[MAXPLAYERS] = {};	// sector where the shots of each player were last heard, + 1 (d64_shoot.cpp)
 	TArray<uint16_t> Doom64LineAngles;		// direction of each line, from the first of its segs
 	TArray<int> Doom64LineCrossed;			// when a fast player last ran each line before being past it
-	TArray<FDoom64Subsector> Doom64Subsectors;	// subsectors of the map's own nodes, for the automap (d64_automap.cpp)
-	TArray<DVector2> Doom64Outlines;		// their corners
+	TArray<FDoom64Subsector> Doom64Subsectors;	// subsectors of the map's own nodes, for the automap (d64_automap.cpp) and for the things (hw_d64pieces.cpp)
+	TArray<FDoom64OutlinePoint> Doom64Outlines;	// their corners
+	TArray<seg_t> Doom64Segs;				// the segs of the map's own nodes: the parts of walls the Kex engine draws
+	TArray<unsigned> Doom64SegStarts;		// first of them of each subsector, and one more (empty: UZDoom built the nodes)
+	TArray<FDoom64FlatRange> Doom64FlatRanges;	// triangles of each subsector: only those the view reaches are drawn (hw_d64pieces.cpp)
 	int Doom64SkyIndex = -1;				// texture list entry of the map's sky (SKYDEFS), -1 if none (d64_sky.cpp)
 	int Doom64SkyFade = 0;					// opacity of the background faded in by special 254 (0 to 255)
 	bool Doom64SkyFadeOn = false;			// special 254 started the fade

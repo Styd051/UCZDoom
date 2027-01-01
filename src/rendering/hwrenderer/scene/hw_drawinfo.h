@@ -195,6 +195,7 @@ struct HWDrawInfo
 	TArray<uint8_t> section_renderflags;
 	TArray<uint8_t> ss_renderflags;
 	TArray<uint8_t> no_renderflags;
+	TArray<subsector_t *> D64ThingSubs;	// [UCZDoom] DOOM 64: subsectors whose sector's things wait for the end of the walk (AddDoom64Things)
 
 	// This is needed by the BSP traverser.
 	BitArray CurrentMapSections;	// this cannot be a single number, because a group of portals with the same displacement may link different sections.
@@ -217,10 +218,12 @@ private:
 
 	bool IsDistanceCulled(seg_t *line);
 	void AddLine(seg_t *seg, bool portalclip);
+	void AddDoom64Segs(subsector_t *sub, sector_t *sector);
 	void PolySubsector(subsector_t * sub);
 	void RenderPolyBSPNode(void *node);
 	void AddPolyobjs(subsector_t *sub);
 	void AddLines(subsector_t * sub, sector_t * sector);
+	void AddDoom64Things();
 	void AddSpecialPortalLines(subsector_t * sub, sector_t * sector, linebase_t *line);
 	public:
 	void RenderThings(subsector_t * sub, sector_t * sector);

@@ -170,8 +170,11 @@ Les cartes Kex utilisent les flags jusqu'à `0xC7FFFFFF` [données].
 ## 7. Géométrie [données] [RE]
 
 - VERTEXES 8 octets (`fixed x, y`), SEGS 12, SSECTORS 4, NODES 28 : comme Doom.
-- LEAFS : pour chaque sous-secteur, `int16 n` puis `n × {int16 vertex, int16 seg ou −1}` (polygone
-  convexe utilisé pour les sols ; inutile si UZDoom reconstruit ses nœuds).
+- LEAFS : pour chaque sous-secteur, `int16 n` puis `n × {int16 vertex, int16 seg ou −1}` : un polygone
+  convexe, celui du sol et du plafond. Coins arrondis : jusqu'à 0,1 unité à côté du bord du voisin.
+- La carte est dessinée avec **son propre découpage** (NODES, SSECTORS, SEGS, LEAFS), comme dans Kex :
+  il décide de ce que la vue atteint (§ 12). UCZDoom le garde depuis le 01/01/2027
+  (`LoadDoom64Nodes`) et ne refait le sien que si ces données sont mauvaises.
 - REJECT standard. **BLOCKMAP sans 0 en tête de liste** (642 listes sur 644 dans MAP01) : à
   reconstruire plutôt qu'à lire tel quel.
 - Vérifié sur les 40 cartes [données] : aucune ligne de longueur nulle, aucun secteur ouvert, aucun
@@ -436,6 +439,13 @@ feu 17).
   la correction avant la phase 6 (réglage `d64_maskblend`, activé par défaut) : leurs texels
   transparents noirs, mêlés par le filtre, épaississent les barreaux d'un dégradé sombre, comme
   dans Kex.
+- **Ce que la vue atteint** [Ghidra] (`140182310`, `140182090`, `140181e30`, `140189950`) : Kex parcourt les
+  nœuds de la carte depuis la vue et laisse de côté ce que des murs plus proches cachent, la partie la plus
+  proche comprise. Il ne dessine que les sous-secteurs atteints : leurs segs visibles, un par un, leur sol et
+  leur plafond à eux (jamais ceux de tout le secteur), et les objets qui s'y trouvent. Derrière un mur, rien ne
+  dépasse donc dans un ciel ouvert. Fait dans UCZDoom le 01/01/2027 (`hw_bsp.cpp`, `hw_d64pieces.cpp`, commande
+  `d64_pieces`). Écart voulu : un objet dont le centre est caché garde la partie qui dépasse d'un coin de
+  mur ; Kex l'efface en entier.
 - **Alignement** [RE] [Ghidra] : comme Doom pour le haut et le bas (les hauteurs de texture divisent
   128). Milieu : avec DONTPEGBOTTOM, ancré en bas ; sinon avec DONTPEGTOP, **ancré à la hauteur 0 du
   monde** (`v = (décalage − z) / hauteur`, propre à Doom 64 ; 1 526 lignes à une face et 112
@@ -505,9 +515,9 @@ feu 17).
   n'y a pas de surface de ciel, et le monde se dessine par-dessus le fond, même au-dessus d'un
   plafond de ciel ou sous un sol de ciel. **Occlusion** (`140181e30`, comme Doom64EX) : une ligne
   ne masque jamais ce qui est derrière elle avec `0x200` ou `0x400`, ni si l'un des quatre plans de
-  ses deux secteurs est le ciel ; sinon seulement si elle est à une face ou fermée (secteur arrière
-  fermé, plafond arrière ≤ sol avant, ou sol arrière ≥ plafond avant), quelles que soient ses
-  textures. Détail : [kex/kex-notes.md](kex/kex-notes.md), « Ciels, brouillard et effets ».
+  ses deux secteurs est le ciel ; sinon seulement si elle est à une face ou fermée (sol et plafond
+  arrière à la même hauteur, plafond arrière ≤ sol avant, ou sol arrière ≥ plafond avant), quelles que
+  soient ses textures. Détail : [kex/kex-notes.md](kex/kex-notes.md), « Ciels, brouillard et effets ».
   **UCZDoom** : SKYDEFS, choix du ciel, vide, image, fond et fondu faits à l'étape 5.1a
   (`d64_skydefs.cpp`, `d64_sky.cpp`, `hw_d64sky.cpp`) ; nuages et éclairs à l'étape 5.1b (plan en
   perspective 74°, du haut de l'écran à l'horizon ; défilement selon la vue ; éclairs tirés par

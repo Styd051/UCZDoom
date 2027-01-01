@@ -55,6 +55,7 @@
 #include "p_visualthinker.h"
 #include "d64_laser.h"
 #include "d64_sprites.h"
+#include "hw_d64pieces.h"
 
 extern TArray<spritedef_t> sprites;
 extern TArray<spriteframe_t> SpriteFrames;
@@ -635,6 +636,59 @@ inline void HWSprite::PutSprite(HWDrawInfo *di, bool translucent)
 
 //==========================================================================
 //
+// [UCZDoom] A thing of a DOOM 64 map: only the parts of its picture that are
+// in the subsectors the view reaches, as in the Kex engine (14018dd80,
+// 14018eec0, hw_d64pieces.cpp). What a nearer wall hides of it does not show
+// above this wall. A model, a piece of laser and the pictures that UZDoom
+// turns are drawn whole as soon as one part is reached.
+//
+// start, end: where the picture stands. x1 to x2 may be closer to the camera
+// (gl_spriteclip -1), along the same lines of sight.
+//
+//==========================================================================
+
+void HWSprite::PutDoom64Sprite(HWDrawInfo *di, bool translucent, DVector2 start, DVector2 end)
+{
+	TArray<FD64PicturePart> parts;
+	if (d64laser)
+	{
+		start = DVector2(d64laserv[0].X, d64laserv[0].Z);
+		end = DVector2(d64laserv[1].X, d64laserv[1].Z);
+	}
+	else if (modelframe)
+	{
+		const double radius = actor->RenderRadius();
+		start = DVector2(x - radius, y - radius);
+		end = DVector2(x + radius, y + radius);
+	}
+	D64_FindReachedParts(di, actor, start, end, parts);
+	if (modelframe && parts.Size() == 0) D64_FindReachedParts(di, actor, DVector2(start.X, end.Y), DVector2(end.X, start.Y), parts);
+	if (parts.Size() == 0) return;
+
+	const bool facescamera = hw_force_cambbpref ? gl_billboard_faces_camera :
+		(gl_billboard_faces_camera && !(actor->renderflags2 & RF2_BILLBOARDNOFACECAMERA)) || (actor->renderflags2 & RF2_BILLBOARDFACECAMERA);
+	if (modelframe || d64laser || facescamera || (actor->renderflags & (RF_SPRITETYPEMASK | RF_ROLLSPRITE)) != RF_FACESPRITE ||
+		(actor->renderflags2 & RF2_ISOMETRICSPRITES) || (parts[0].start <= 0 && parts[0].end >= 1))
+	{
+		PutSprite(di, translucent);
+		return;
+	}
+
+	for (auto &part : parts)
+	{
+		HWSprite cut = *this;
+		cut.x1 = x1 + (x2 - x1) * part.start;
+		cut.y1 = y1 + (y2 - y1) * part.start;
+		cut.ul = ul + (ur - ul) * part.start;
+		cut.x2 = x1 + (x2 - x1) * part.end;
+		cut.y2 = y1 + (y2 - y1) * part.end;
+		cut.ur = ul + (ur - ul) * part.end;
+		cut.PutSprite(di, translucent);
+	}
+}
+
+//==========================================================================
+//
 //
 //
 //==========================================================================
@@ -1193,6 +1247,8 @@ void HWSprite::Process(HWDrawInfo *di, AActor* thing, sector_t * sector, area_t 
 		texture = nullptr;
 	}
 
+	const DVector2 picturestart(x1, y1), pictureend(x2, y2);	// [UCZDoom]
+
 	depth = (float)((x - vp.Pos.X) * vp.TanCos + (y - vp.Pos.Y) * vp.TanSin);
 	if(thing->renderflags2 & RF2_ISOMETRICSPRITES) depth = depth * vp.PitchCos - vp.PitchSin * z2; // Helps with stacking actors with small xy offsets
 	if(actor && (thing->renderflags2 & RF2_ANGLEDROLL) && !(thing->renderflags & RF_ROLLCENTER))
@@ -1528,7 +1584,8 @@ void HWSprite::Process(HWDrawInfo *di, AActor* thing, sector_t * sector, area_t 
 		lightlist = nullptr;
 	}
 
-	PutSprite(di, hw_styleflags != STYLEHW_Solid);
+	if (di->Level->maptype == MAPTYPE_DOOM64 && !thruportal) PutDoom64Sprite(di, hw_styleflags != STYLEHW_Solid, picturestart, pictureend);	// [UCZDoom]
+	else PutSprite(di, hw_styleflags != STYLEHW_Solid);
 	rendered_sprites++;
 }
 

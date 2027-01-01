@@ -27,6 +27,7 @@
 **
 */
 
+#include <algorithm>
 #include "maploader.h"
 #include "actor.h"
 #include "colorspace.h"
@@ -632,11 +633,26 @@ void MapLoader::LoadDoom64Macros(MapData *map)
 
 //===========================================================================
 //
+// The line of the level for each line of the map, -1 if the loader left it
+// out (length 0).
+//
+//===========================================================================
+
+static TArray<int> D64_LineNumbers(unsigned count, const TArray<int> &linemap)
+{
+	TArray<int> newlines(count, true);
+	for (auto &line : newlines) line = -1;
+	for (unsigned i = 0; i < linemap.Size(); i++) newlines[linemap[i]] = i;
+	return newlines;
+}
+
+//===========================================================================
+//
 // MapLoader :: LoadDoom64Subsectors
 //
 // The subsectors of the map's own nodes, whose floors the automap of the Kex
-// engine shows. The game and the renderer use the nodes UZDoom builds. LEAFS
-// gives the outline of each subsector: a count, then vertices and segs.
+// engine shows, and which cut the things in view. LEAFS gives the outline of
+// each subsector: a count, then vertices and segs.
 //
 //===========================================================================
 
@@ -655,10 +671,7 @@ void MapLoader::LoadDoom64Subsectors(MapData *map)
 	const unsigned numsegs = segdata.Size() / sizeof(mapseg64_t);
 	const unsigned leafsize = leafdata.Size() / sizeof(uint16_t);
 
-	// The loader leaves out the lines of length 0.
-	TArray<int> newlines(map->Size(ML_LINEDEFS) / sizeof(maplinedef64_t), true);
-	for (auto &line : newlines) line = -1;
-	for (unsigned i = 0; i < linemap.Size(); i++) newlines[linemap[i]] = i;
+	const TArray<int> newlines = D64_LineNumbers(map->Size(ML_LINEDEFS) / sizeof(maplinedef64_t), linemap);
 
 	unsigned pos = 0;
 	for (unsigned i = 0; i < numsubs; i++)
@@ -671,9 +684,14 @@ void MapLoader::LoadDoom64Subsectors(MapData *map)
 			return;
 		}
 
+		auto findline = [&](unsigned seg)
+		{
+			const unsigned linenum = seg < numsegs ? (uint16_t)LittleShort(segs[seg].linedef) : 0xffff;
+			return linenum < newlines.Size() ? newlines[linenum] : -1;
+		};
 		const unsigned first = (uint16_t)LittleShort(subs[i].firstseg);
-		const unsigned linenum = first < numsegs ? (uint16_t)LittleShort(segs[first].linedef) : 0xffff;
-		const int line = linenum < newlines.Size() ? newlines[linenum] : -1;
+		const int line = findline(first);
+		FDoom64Subsector sub = {};
 		if (count >= 3 && line >= 0)
 		{
 			const sector_t *sector = LittleShort(segs[first].side) ? Level->lines[line].backsector : Level->lines[line].frontsector;
@@ -683,11 +701,14 @@ void MapLoader::LoadDoom64Subsectors(MapData *map)
 			{
 				const unsigned vertex = (uint16_t)LittleShort(leafs[pos + j * 2]);
 				valid = vertex < Level->vertexes.Size();
-				if (valid) Level->Doom64Outlines.Push(Level->vertexes[vertex].fPos());
+				if (!valid) break;
+				const int edgeline = findline((uint16_t)LittleShort(leafs[pos + j * 2 + 1]));
+				Level->Doom64Outlines.Push({ Level->vertexes[vertex].fPos(), edgeline >= 0 && Level->lines[edgeline].backsector == nullptr });
 			}
-			if (valid) Level->Doom64Subsectors.Push({ sector->sectornum, line, firstpoint, count });
+			if (valid) sub = { sector->sectornum, line, firstpoint, count };
 			else Level->Doom64Outlines.Clamp(firstpoint);
 		}
+		Level->Doom64Subsectors.Push(sub);
 		pos += count * 2;
 	}
 }
@@ -726,10 +747,7 @@ void MapLoader::LoadDoom64Blocks(MapData *map)
 	for (int &sector : Level->Doom64NoiseSectors) sector = 0;
 	auto reject = [](const char *what) { Printf("%s: the moves of the player are those of UZDoom on this map\n", what); };
 
-	// The loader leaves out the lines of length 0.
-	TArray<int> newlines(linedata.Size() / sizeof(maplinedef64_t), true);
-	for (auto &line : newlines) line = -1;
-	for (unsigned i = 0; i < linemap.Size(); i++) newlines[linemap[i]] = i;
+	const TArray<int> newlines = D64_LineNumbers(linedata.Size() / sizeof(maplinedef64_t), linemap);
 	auto findline = [&](unsigned num) { return num < newlines.Size() ? newlines[num] : -1; };
 
 	Level->Doom64LineAngles.Resize(Level->lines.Size());
@@ -809,11 +827,313 @@ void MapLoader::LoadDoom64Blocks(MapData *map)
 
 //===========================================================================
 //
+// MapLoader :: LoadDoom64Nodes
+//
+// The nodes of the level are those of the map itself, as in the Kex engine:
+// they decide which subsectors and which segs a view reaches (140182310), and
+// what it does not reach is not drawn, even where it would show above a wall.
+//
+// LEAFS gives the outline of each subsector. A corner of one subsector often
+// lies in the middle of an edge of the next one: it is added to this edge, so
+// that no pixel stays open between the two and that each edge finds its
+// partner. The segs themselves are kept as they are (Level->Doom64Segs): they
+// are the parts of walls the Kex engine draws.
+//
+// Returns false if the lumps are not usable: UZDoom then builds its own nodes.
+//
+//===========================================================================
+
+struct FDoom64Corner
+{
+	unsigned vertex;
+	int seg;			// seg of the map from this corner to the next one, -1 if none
+};
+
+struct FDoom64PairTraits
+{
+	hash_t Hash(uint64_t key) { return hash_t(key >> 32) * 0x9E3779B1u + hash_t(key); }
+	int Compare(uint64_t left, uint64_t right) { return left != right; }
+};
+
+static uint64_t D64_Pair(uint32_t a, uint32_t b)
+{
+	return (uint64_t(a) << 32) | b;
+}
+
+bool MapLoader::LoadDoom64Nodes(MapData *map)
+{
+	auto nodedata = map->Read(ML_NODES);
+	auto ssdata = map->Read(ML_SSECTORS);
+	auto segdata = map->Read(ML_SEGS);
+	auto leafdata = map->Read(ML_LEAFS);
+	auto nodes = (const mapnode64_t *)nodedata.Data();
+	auto subs = (const mapsubsector64_t *)ssdata.Data();
+	auto segs = (const mapseg64_t *)segdata.Data();
+	auto leafs = (const uint16_t *)leafdata.Data();
+	const unsigned numnodes = nodedata.Size() / sizeof(mapnode64_t);
+	const unsigned numsubs = ssdata.Size() / sizeof(mapsubsector64_t);
+	const unsigned numsegs = segdata.Size() / sizeof(mapseg64_t);
+	const unsigned leafsize = leafdata.Size() / sizeof(uint16_t);
+	const unsigned numvertexes = Level->vertexes.Size();
+	const TArray<int> newlines = D64_LineNumbers(map->Size(ML_LINEDEFS) / sizeof(maplinedef64_t), linemap);
+
+	auto word = [](const auto &value) { return unsigned((uint16_t)LittleShort(value)); };
+	auto reject = [&](const char *what)
+	{
+		Level->Doom64Segs.Clear();
+		Level->Doom64SegStarts.Clear();
+		Printf("%s: UZDoom builds the nodes of this map\n", what);
+		return false;
+	};
+
+	// The side a seg runs along.
+	auto findside = [&](unsigned num) -> side_t *
+	{
+		const unsigned linenum = num < numsegs ? word(segs[num].linedef) : 0xffff;
+		const int line = linenum < newlines.Size() ? newlines[linenum] : -1;
+		return line < 0 ? nullptr : Level->lines[line].sidedef[segs[num].side != 0];
+	};
+
+	// A node only leads to the ones before it, so that the walk always ends.
+	if (numsubs == 0 || numnodes >= numsubs) return reject("Bad NODES");
+	for (unsigned i = 0; i < numnodes; i++)
+	{
+		for (auto &num : nodes[i].children)
+		{
+			const unsigned child = word(num);
+			if ((child & 0x8000) ? (child & 0x7fff) >= numsubs : child >= i) return reject("Bad NODES");
+		}
+	}
+
+	// Vertices at the same place count as one, the first of them: most often the end of a line.
+	TMap<uint64_t, unsigned, FDoom64PairTraits> places;
+	TArray<unsigned> samevertex(numvertexes, true);
+	for (unsigned i = 0; i < numvertexes; i++)
+	{
+		const uint64_t place = D64_Pair(Level->vertexes[i].fixX(), Level->vertexes[i].fixY());
+		const unsigned *first = places.CheckKey(place);
+		samevertex[i] = first ? *first : i;
+		if (!first) places.Insert(place, i);
+	}
+
+	// The outlines. A subsector with less than 3 corners keeps none: nothing of it is ever drawn.
+	TArray<FDoom64Corner> corners;
+	TArray<unsigned> firstcorners;
+	unsigned pos = 0;
+	for (unsigned i = 0; i < numsubs; i++)
+	{
+		firstcorners.Push(corners.Size());
+		Level->Doom64SegStarts.Push(Level->Doom64Segs.Size());
+		if (findside(word(subs[i].firstseg)) == nullptr) return reject("Bad SSECTORS");
+
+		const unsigned count = pos < leafsize ? word(leafs[pos]) : 0xffff;
+		pos++;
+		if (count * 2 > leafsize - min(pos, leafsize)) return reject("Bad LEAFS");
+		double area = 0;
+		for (unsigned j = 0; j < count; j++)
+		{
+			const unsigned vertex = word(leafs[pos + j * 2]), next = word(leafs[pos + (j + 1) % count * 2]);
+			const unsigned num = word(leafs[pos + j * 2 + 1]);
+			if (vertex >= numvertexes || next >= numvertexes || (num != 0xffff && num >= numsegs)) return reject("Bad LEAFS");
+			if (count < 3) continue;
+
+			area += Level->vertexes[vertex].fX() * Level->vertexes[next].fY() - Level->vertexes[next].fX() * Level->vertexes[vertex].fY();
+			side_t *side = num == 0xffff ? nullptr : findside(num);
+			corners.Push({ samevertex[vertex], side ? int(num) : -1 });
+			if (side == nullptr) continue;
+
+			const unsigned v1 = word(segs[num].v1), v2 = word(segs[num].v2);
+			if (v1 >= numvertexes || v2 >= numvertexes) return reject("Bad SEGS");
+			seg_t part = {};
+			part.v1 = &Level->vertexes[v1];
+			part.v2 = &Level->vertexes[v2];
+			part.sidedef = side;
+			part.linedef = side->linedef;
+			part.frontsector = side->sector;
+			part.backsector = side == side->linedef->sidedef[0] ? side->linedef->backsector : side->linedef->frontsector;
+			Level->Doom64Segs.Push(part);
+		}
+		if (area > 0.01) return reject("Bad LEAFS");	// the front of a seg is the inside
+		pos += count * 2;
+	}
+	firstcorners.Push(corners.Size());
+	Level->Doom64SegStarts.Push(Level->Doom64Segs.Size());
+
+	// The corners in blocks of 64 units.
+	constexpr int BLOCKSHIFT = FRACBITS + 6;
+	int left = INT_MAX, bottom = INT_MAX, right = INT_MIN, top = INT_MIN;
+	for (auto &corner : corners)
+	{
+		const vertex_t &v = Level->vertexes[corner.vertex];
+		left = min(left, v.fixX() >> BLOCKSHIFT);
+		right = max(right, v.fixX() >> BLOCKSHIFT);
+		bottom = min(bottom, v.fixY() >> BLOCKSHIFT);
+		top = max(top, v.fixY() >> BLOCKSHIFT);
+	}
+	const int columns = right >= left ? right - left + 1 : 0, rows = top >= bottom ? top - bottom + 1 : 0;
+	TArray<int> blocks(columns * rows, true), others(numvertexes, true);
+	for (auto &block : blocks) block = -1;
+	for (auto &other : others) other = -2;
+	for (auto &corner : corners)
+	{
+		if (others[corner.vertex] != -2) continue;
+		const vertex_t &v = Level->vertexes[corner.vertex];
+		int &block = blocks[((v.fixY() >> BLOCKSHIFT) - bottom) * columns + (v.fixX() >> BLOCKSHIFT) - left];
+		others[corner.vertex] = block;
+		block = corner.vertex;
+	}
+
+	// Each edge gets the corners which lie on it. The node builders round them: most are less than 0.02 unit
+	// off the edge, but some leave a gap of 0.1 unit, which shows as a line of pixels.
+	constexpr double TOLERANCE = 0.1;
+	struct FFound { double along; unsigned vertex; };
+	TArray<FFound> found;
+	TArray<FDoom64Corner> edges;
+	TArray<unsigned> firstedges;
+	for (unsigned i = 0; i < numsubs; i++)
+	{
+		firstedges.Push(edges.Size());
+		const unsigned first = firstcorners[i], count = firstcorners[i + 1] - first;
+		for (unsigned j = 0; j < count; j++)
+		{
+			const FDoom64Corner &corner = corners[first + j];
+			const unsigned end = corners[first + (j + 1) % count].vertex;
+			if (corner.vertex == end) continue;
+			edges.Push(corner);
+
+			const DVector2 start = Level->vertexes[corner.vertex].fPos(), last = Level->vertexes[end].fPos(), delta = last - start;
+			const double length = delta.Length();
+			auto block = [](double v) { return int(floor(v / 64)); };
+			const int x1 = max(block(min(start.X, last.X) - TOLERANCE), left), x2 = min(block(max(start.X, last.X) + TOLERANCE), right);
+			const int y1 = max(block(min(start.Y, last.Y) - TOLERANCE), bottom), y2 = min(block(max(start.Y, last.Y) + TOLERANCE), top);
+			found.Clear();
+			for (int y = y1; y <= y2; y++)
+			{
+				for (int x = x1; x <= x2; x++)
+				{
+					for (int num = blocks[(y - bottom) * columns + x - left]; num >= 0; num = others[num])
+					{
+						if (unsigned(num) == corner.vertex || unsigned(num) == end) continue;
+						const DVector2 off = Level->vertexes[num].fPos() - start;
+						const double along = (off | delta) / length;
+						if (along > 0 && along < length && fabs(off.X * delta.Y - off.Y * delta.X) <= TOLERANCE * length) found.Push({ along, unsigned(num) });
+					}
+				}
+			}
+			std::sort(found.begin(), found.end(), [](const FFound &a, const FFound &b) { return a.along < b.along; });
+			for (auto &other : found) edges.Push({ other.vertex, corner.seg });
+		}
+	}
+	firstedges.Push(edges.Size());
+
+	// The level's own structures, as the node builder leaves them (FNodeBuilder::Extract).
+	Level->subsectors.Alloc(numsubs);
+	memset((void *)&Level->subsectors[0], 0, numsubs * sizeof(subsector_t));
+	unsigned total = 0;
+	for (unsigned i = 0; i < numsubs; i++) total += max(firstedges[i + 1] - firstedges[i], 1u);
+	Level->segs.Alloc(total);
+	memset((void *)&Level->segs[0], 0, total * sizeof(seg_t));
+	total = 0;
+	for (unsigned i = 0; i < numsubs; i++)
+	{
+		// The loop starts at the first seg of the subsector, or at another one if the outline leaves it out.
+		// A few have none left. The sector is always the one of the first seg (SetRenderSector).
+		const unsigned first = firstedges[i], count = firstedges[i + 1] - first, firstseg = word(subs[i].firstseg);
+		unsigned begin = 0;
+		for (unsigned j = 0; j < count; j++)
+		{
+			if (edges[first + j].seg < 0) continue;
+			if (edges[first + begin].seg < 0 || edges[first + j].seg == int(firstseg)) begin = j;
+		}
+
+		subsector_t &sub = Level->subsectors[i];
+		sub.firstline = &Level->segs[total];
+		sub.numlines = max(count, 1u);
+		for (unsigned j = 0; j < sub.numlines; j++)
+		{
+			seg_t &seg = Level->segs[total++];
+			seg.Subsector = &sub;
+			int num = firstseg;
+			if (count > 0)
+			{
+				const FDoom64Corner &edge = edges[first + (begin + j) % count];
+				seg.v1 = &Level->vertexes[edge.vertex];
+				seg.v2 = &Level->vertexes[edges[first + (begin + j + 1) % count].vertex];
+				num = edge.seg;
+			}
+			else	// without an outline, only its first seg
+			{
+				if (word(segs[num].v1) >= numvertexes || word(segs[num].v2) >= numvertexes) return reject("Bad SEGS");
+				seg.v1 = &Level->vertexes[samevertex[word(segs[num].v1)]];
+				seg.v2 = &Level->vertexes[samevertex[word(segs[num].v2)]];
+			}
+			if (num < 0)	// no line there: inside a sector
+			{
+				seg.frontsector = seg.backsector = findside(firstseg)->sector;
+				continue;
+			}
+			seg.sidedef = findside(num);
+			seg.linedef = seg.sidedef->linedef;
+			seg.frontsector = seg.sidedef->sector;
+			seg.backsector = seg.sidedef == seg.linedef->sidedef[0] ? seg.linedef->backsector : seg.linedef->frontsector;
+		}
+	}
+
+	// The partner of an edge runs the other way, along the same line. Both sides of a subsector thinner than
+	// the tolerance have the same ends as the edges of its neighbours: each of them must find its own partner.
+	TMap<uint64_t, int, FDoom64PairTraits> ends;
+	TArray<int> sameends(total, true);
+	auto endsof = [&](vertex_t *v1, vertex_t *v2) { return D64_Pair(Index(v1), Index(v2)); };
+	for (int i = int(total) - 1; i >= 0; i--)
+	{
+		const uint64_t key = endsof(Level->segs[i].v1, Level->segs[i].v2);
+		const int *next = ends.CheckKey(key);
+		sameends[i] = next ? *next : -1;
+		ends.Insert(key, i);
+	}
+	unsigned alone = 0;
+	for (unsigned i = 0; i < total; i++)
+	{
+		seg_t &seg = Level->segs[i];
+		const int *first = ends.CheckKey(endsof(seg.v2, seg.v1));
+		for (int num = first ? *first : -1; num >= 0 && seg.PartnerSeg == nullptr; num = sameends[num])
+		{
+			seg_t &other = Level->segs[num];
+			if (other.PartnerSeg != nullptr || other.linedef != seg.linedef || other.Subsector == seg.Subsector) continue;
+			seg.PartnerSeg = &other;
+			other.PartnerSeg = &seg;
+		}
+		if (seg.PartnerSeg == nullptr && (seg.linedef == nullptr || seg.backsector != nullptr)) alone++;
+	}
+
+	Level->nodes.Alloc(numnodes);
+	for (unsigned i = 0; i < numnodes; i++)
+	{
+		node_t &node = Level->nodes[i];
+		node.x = LittleShort(nodes[i].x) * FRACUNIT;
+		node.y = LittleShort(nodes[i].y) * FRACUNIT;
+		node.dx = LittleShort(nodes[i].dx) * FRACUNIT;
+		node.dy = LittleShort(nodes[i].dy) * FRACUNIT;
+		for (int j = 0; j < 2; j++)
+		{
+			for (int k = 0; k < 4; k++) node.bbox[j][k] = LittleShort(nodes[i].bbox[j][k]);
+			const unsigned child = word(nodes[i].children[j]);
+			if (child & 0x8000) node.children[j] = (uint8_t *)&Level->subsectors[child & 0x7fff] + 1;
+			else node.children[j] = &Level->nodes[child];
+		}
+	}
+	DPrintf(DMSG_NOTIFY, "Nodes of the map: %u nodes, %u subsectors, %u segs, %u edges (%u without partner)\n", numnodes, numsubs, Level->Doom64Segs.Size(), total, alone);
+	return true;
+}
+
+//===========================================================================
+//
 // MapLoader :: LoadDoom64Map
 //
-// Called by LoadLevel instead of the Doom format loaders. UZDoom builds its
-// own nodes and its own blockmap (DOOM 64 block lists do not start with the 0
-// of Doom's); those of the map are kept for the moves of the Kex engine.
+// Called by LoadLevel instead of the Doom format loaders. Its nodes are read
+// later (LoadDoom64Nodes); UZDoom builds its own blockmap (DOOM 64 block lists
+// do not start with the 0 of Doom's). The map's own ones are also kept as they
+// are, for the moves of the Kex engine.
 //
 //===========================================================================
 
@@ -834,7 +1154,6 @@ void MapLoader::LoadDoom64Map(MapData *map)
 	LoadDoom64Blocks(map);
 	const int retained = LoadDoom64Things(map);
 	Level->Doom64KeySkulls = D64_FindKeySkulls(MapThingsConverted, Level->Doom64HeldThings);
-	ForceNodeBuild = true;
 
 	// UZDoom builds its own blockmap, but the Kex engine tests the room of a spawned thing in the
 	// blocks of the map's own one (D64_RemoveIfStuck): keep its origin and size.

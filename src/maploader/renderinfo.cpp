@@ -276,6 +276,7 @@ void MapLoader::PrepareSectorData()
 	// marks all malformed subsectors so rendering tricks using them can be handled more easily
 	for (auto &sub : Level->subsectors)
 	{
+		if (Level->maptype == MAPTYPE_DOOM64) break;	// [UCZDoom] the Kex engine knows no such trick
 		if (sub.sector == sub.render_sector)
 		{
 			seg_t * seg = sub.firstline;

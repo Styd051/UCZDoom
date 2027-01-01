@@ -2210,6 +2210,12 @@ void DAutomap::drawSubsectors()
 			continue;
 		}
 
+		// [UCZDoom] a few subsectors of a DOOM 64 map have no outline (MapLoader::LoadDoom64Nodes)
+		if (sub->numlines < 3)
+		{
+			continue;
+		}
+
 		// Fill the points array from the subsector.
 		points.Resize(sub->numlines);
 		for (uint32_t j = 0; j < sub->numlines; ++j)
@@ -3503,22 +3509,22 @@ void DAutomap::drawDoom64Floors()
 
 	for (auto &sub : Level->Doom64Subsectors)
 	{
-		if (!D64_AutomapShowsFloor(Level, sub, AM_Cheat() != 0)) continue;
+		if (sub.numpoints == 0 || !D64_AutomapShowsFloor(Level, sub, AM_Cheat() != 0)) continue;
 		const sector_t &sec = Level->sectors[sub.sector];
 		const FTextureID texid = sec.GetTexture(sector_t::floor);
 		if (!texid.isValid() || texid == skyflatnum) continue;
 
 		// A texture covers 64 units, whatever its size, and does not scroll here.
-		const DVector2 *outline = &Level->Doom64Outlines[sub.firstpoint];
-		const double tx = floor(outline[0].X / 64), ty = floor(outline[0].Y / 64);
+		const FDoom64OutlinePoint *outline = &Level->Doom64Outlines[sub.firstpoint];
+		const double tx = floor(outline[0].pos.X / 64), ty = floor(outline[0].pos.Y / 64);
 		FVector2 low(FLT_MAX, FLT_MAX), high(-FLT_MAX, -FLT_MAX);
 		corners.Resize(sub.numpoints);
 		for (unsigned i = 0; i < sub.numpoints; i++)
 		{
-			double x = outline[i].X, y = outline[i].Y;
+			double x = outline[i].pos.X, y = outline[i].pos.Y;
 			rotatePoint(&x, &y);
 			const FVector2 pos = mapToScreen(x, y);
-			corners[i] = FVector4(pos.X, pos.Y, float(outline[i].X / 64 - tx), float(ty - outline[i].Y / 64));
+			corners[i] = FVector4(pos.X, pos.Y, float(outline[i].pos.X / 64 - tx), float(ty - outline[i].pos.Y / 64));
 			low.X = min(low.X, pos.X);
 			low.Y = min(low.Y, pos.Y);
 			high.X = max(high.X, pos.X);

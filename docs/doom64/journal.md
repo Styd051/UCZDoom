@@ -6785,3 +6785,50 @@ l'avais noté à l'étape 5.5 et laissé.
 **Test de l'utilisateur** (01/01/2027) : le même que pour l'entrée précédente. Sur sa nouvelle capture, l'arme est à 0 pixel de Kex et le ciel à moins d'un dixième ; 0,03 % des points restent très différents.
 
 **Accord de l'utilisateur** (01/01/2027) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.
+
+### Un plafond flotte dans le ciel (dixième bogue de portage avant la phase 8, 01/01/2027)
+Dans MAP17, l'utilisateur a vu une texture de plafond apparaître au loin dans le ciel, disparaître dès qu'il bougeait un peu, puis revenir. Kex, la Nintendo 64 et Doom64EX ne le font pas. Il a donné trois vidéos
+(UCZDoom, Kex et Doom Builder 64 II).
+
+**La forme** : 99 % de ses points tombent sur le plafond du secteur 22 (400 de haut), dans l'escalier du couloir nord, derrière le mur de la cour. Sa couleur est celle du brouillard de la carte.
+
+**Cause** : Kex ne dessine que les morceaux de la carte que la vue atteint. UZDoom dessine le plafond entier dès qu'un seul de ses morceaux est atteint, et compte sur son ciel pour cacher ce qui dépasse. J'avais retiré ce ciel le
+16/12/2026, pour qu'il ne coupe plus le décor (MAP01, 09 et 31), sans voir cette suite. Deux autres différences s'ajoutaient : UZDoom refaisait le découpage de la carte, et n'examinait pas la partie la plus proche.
+
+**Fait** (cartes DOOM 64 seulement) :
+- la carte est dessinée avec son propre découpage, celui du WAD (`LoadDoom64Nodes`) ;
+- sols, plafonds, murs et objets : seulement ce que la vue atteint (`hw_bsp.cpp`, `hw_d64pieces.cpp`, `hw_walls.cpp`, `hw_sprites.cpp`) ;
+- commande `d64_pieces`, qui écrit les morceaux atteints, pour comparer à la règle de Kex.
+
+**Trouvé en codant** :
+- au premier essai, MAP23 ne se chargeait plus et MAP02 plantait : les réparations qu'UZDoom fait après son propre découpage ne vont pas avec celui du WAD. Elles sont sautées ;
+- des murs de 48 et 88 unités manquaient dans MAP23 et MAP31 : certains morceaux du WAD sont réduits à une ligne, avec un mur dessus. Ils sont gardés ;
+- un secteur dont le sol dépasse le plafond était « fermé » d'office par UZDoom, et cachait la vue (DOOM64RR, MAP48 et 53). Kex ne le ferme pas ;
+- la carte automatique d'UZDoom (`d64_automap 0`) remplissait l'écran de gris dans MAP35, à cause d'un morceau de moins de trois côtés. Corrigé ; celle de Kex n'était pas touchée.
+
+**DOOM64RR y gagne des décors** : UZDoom ne dessine jamais une partie de carte séparée de celle du joueur. Chez nous, le château au loin de MAP25 (visible dès le départ), 26 et 27 manquait, comme des bâtiments de MAP02, 06, 19, 23, 31 et 40 et des
+statues de MAP16 et 18. D'après la règle de Kex, ils doivent se voir ; ils se voient maintenant.
+
+**Tests** :
+- **Le bogue** : reproduit avec l'ancien programme aux deux places de la vidéo ; plus rien avec le nouveau, ni dans 41 vues de la cour. Le même bogue a été vu dans MAP37, au hasard d'une image : parti aussi.
+- **`noclip`**, aux places de la vidéo de Kex : les mêmes morceaux que lui, le 765, puis les 764 et 765.
+- **Règle de Kex**, rejouée à part : 10 000 vues au hasard des 40 cartes et 3 416 des 61 cartes de DOOM64RR, 3 034 405 bouts de murs, aucun écart.
+- **Rien ne manque** : 400 places au hasard dans les 40 cartes, 288 vues tournantes, 48 vues lointaines, grilles, portes, interrupteurs, miroirs et vitres, avant et après. Seules changent les formes du bogue, et ce qui bouge tout seul
+  (ciels, éclairs, monstres). Aucun point ouvert entre deux morceaux. OpenGL et GLES : 80 places chacun, pareil.
+- **Objets** : monstres au bord du vide, derrière un mur bas, à moitié cachés par un coin (24 places), avec et sans ombres : comme avant.
+- **Autres modes** : vues penchées ; marques et lumières sur des murs coupés ; découpage refait par UZDoom (`gennodes 1`) ; rendu logiciel (pareil, sauf au bord du vide, où il était déjà faux) ; les deux cartes automatiques ;
+  sauvegardes de l'ancien programme et du nouveau.
+- **Vitesse** : la même dans MAP36 et MAP37 (8 places, de 744 à 992 images par seconde) ; dans les trois plus grandes cartes de DOOM64RR (12 places), la même en général, et de 7 à 23 % de moins aux cinq endroits les plus chargés (au pire, 281 images par seconde
+  au lieu de 306) : le découpage du WAD fait plus de bouts de murs.
+- **Non-régression** : quatre démos identiques à la D.6 à chaque tic ; départ des 40 cartes, et MAP01, 02 et 05 après 900 tics ; 40 cartes : mêmes objets ; 61 de DOOM64RR sans erreur ; les 260 cartes des cinq autres jeux : 1 928 relevés identiques, et des images qui ne diffèrent
+  pas plus entre les deux programmes qu'entre deux passages du même ; SVE identique au pixel ; Unseen Evil et CE : bruit habituel. Sélecteur et noms des mods OK ; aucun nouvel avertissement.
+
+**Écart gardé, dit à l'utilisateur** : un monstre dont le centre est caché derrière un coin garde la partie qui dépasse ; Kex l'efface en entier.
+
+**Erreur de ma part** : en retirant le ciel d'UZDoom le 16/12/2026, je n'avais pas cherché ce qu'il cachait d'autre. Quand une correction retire quelque chose d'UZDoom, il faut vérifier tout ce que cette chose cachait.
+
+**Test de l'utilisateur** (01/01/2027) : dans MAP17, aux endroits où il apparaissait, le plafond ne flotte plus dans le ciel. Ses quatre captures (deux de chaque moteur) concordent : rien ne flotte dans MAP17 ; au départ de MAP25 de
+DOOM64RR, la tour du château est aussi dans Kex, à la même place, et aucun de ses points n'est très différent. C'est la première preuve, dans Kex lui-même, que ces décors
+retrouvés y sont : je ne les connaissais que par le calcul.
+
+**Accord de l'utilisateur** (01/01/2027) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.

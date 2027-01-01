@@ -34,6 +34,7 @@
 #include "flatvertices.h"
 #include "hw_vertexbuilder.h"
 #include "hw_walldispatcher.h"
+#include "hw_d64pieces.h"
 
 #include "p_visualthinker.h"
 
@@ -79,6 +80,7 @@ struct RenderJob
 	subsector_t *sub;
 	seg_t *seg;
 	bool isculled;
+	bool firstpart;	// [UCZDoom] DOOM 64 walls are drawn seg by seg: the first one of its line in this frame
 };
 
 
@@ -88,11 +90,11 @@ class RenderJobQueue
 	std::atomic<int> readindex{};
 	std::atomic<int> writeindex{};
 public:
-	void AddJob(int type, subsector_t *sub, seg_t *seg = nullptr, bool isculled = false)
+	void AddJob(int type, subsector_t *sub, seg_t *seg = nullptr, bool isculled = false, bool firstpart = true)
 	{
 		// This does not check for array overflows. The pool should be large enough that it never hits the limit.
 
-		pool[writeindex] = { type, sub, seg, isculled };
+		pool[writeindex] = { type, sub, seg, isculled, firstpart };
 		writeindex++;	// update index only after the value has been written.
 	}
 
@@ -152,8 +154,8 @@ void HWDrawInfo::WorkerThread()
 			SetupWall.Clock();
 			wall.sub = job->sub;
 
-			front = hw_FakeFlat(job->sub->sector, in_area, false);
 			auto seg = job->seg;
+			front = hw_FakeFlat(Level->maptype == MAPTYPE_DOOM64 ? seg->frontsector : job->sub->sector, in_area, false);	// [UCZDoom] a DOOM 64 subsector may touch several sectors
 			auto backsector = seg->backsector;
 			if (!backsector && seg->linedef->isVisualPortal() && seg->sidedef == seg->linedef->sidedef[0]) // For one-sided portals use the portal's destination sector as backsector.
 			{
@@ -179,7 +181,7 @@ void HWDrawInfo::WorkerThread()
 			}
 			else back = nullptr;
 
-			wall.Process(&disp, job->seg, front, back, job->isculled);
+			wall.Process(&disp, job->seg, front, back, job->isculled, job->firstpart);
 			rendered_lines++;
 			SetupWall.Unclock();
 			break;
@@ -446,23 +448,28 @@ void HWDrawInfo::AddLine (seg_t *seg, bool portalclip)
 
 	seg->linedef->flags |= ML_MAPPED;
 
-	if (ispoly || seg->linedef->validcount!=validcount)
+	// [UCZDoom] On a DOOM 64 map, each seg in view is drawn by itself, as in the Kex engine: what a nearer
+	// wall hides of the line must not show above this wall.
+	const bool d64 = Level->maptype == MAPTYPE_DOOM64;
+
+	if (ispoly || d64 || seg->linedef->validcount!=validcount)
 	{
+		const bool firstpart = seg->linedef->validcount != validcount;
 		if (!ispoly) seg->linedef->validcount=validcount;
 
 		if (gl_render_walls)
 		{
 			if (multithread)
 			{
-				jobQueue.AddJob(RenderJob::WallJob, seg->Subsector, seg, isculled);
+				jobQueue.AddJob(RenderJob::WallJob, d64 ? currentsubsector : seg->Subsector, seg, isculled, firstpart);
 			}
 			else
 			{
 				HWWall wall;
 				HWWallDispatcher disp(this);
 				SetupWall.Clock();
-				wall.sub = seg->Subsector;
-				wall.Process(&disp, seg, currentsector, backsector, isculled);
+				wall.sub = d64 ? currentsubsector : seg->Subsector;
+				wall.Process(&disp, seg, currentsector, backsector, isculled, firstpart);
 				rendered_lines++;
 				SetupWall.Unclock();
 			}
@@ -555,6 +562,40 @@ void HWDrawInfo::AddPolyobjs(subsector_t *sub)
 
 //==========================================================================
 //
+// [UCZDoom] With the nodes of a DOOM 64 map, the walls are the segs of the
+// map itself, as in the Kex engine (140182090, 140181e30), and not the edges
+// of the subsector, which are cut further (MapLoader::LoadDoom64Nodes).
+//
+//==========================================================================
+
+void HWDrawInfo::AddDoom64Segs(subsector_t *sub, sector_t *sector)
+{
+	currentsubsector = sub;
+
+	// The edges without a line only tell that the subsector was seen, for the automap of UZDoom.
+	for (unsigned i = 0; i < sub->numlines && !(sub->flags & SSECMF_DRAWN); i++)
+	{
+		if (sub->firstline[i].linedef == nullptr) AddLine(&sub->firstline[i], mClipPortal != nullptr);
+	}
+
+	const unsigned num = sub->Index();
+	if (num + 1 >= Level->Doom64SegStarts.Size()) return;	// fills a hole of the nodes
+	for (unsigned i = Level->Doom64SegStarts[num]; i < Level->Doom64SegStarts[num + 1]; i++)
+	{
+		seg_t *seg = &Level->Doom64Segs[i];
+		if (D64_ListsPieces())
+		{
+			const angle_t startAngle = mClipper->GetClipAngle(seg->v2), endAngle = mClipper->GetClipAngle(seg->v1);
+			if (startAngle - endAngle >= ANGLE_180 && mClipper->SafeCheckRange(startAngle, endAngle)) D64_ListSeg(i);
+		}
+		currentsector = seg->frontsector == sub->sector ? sector : hw_FakeFlat(seg->frontsector, in_area, false);
+		AddLine(seg, mClipPortal != nullptr);
+	}
+	currentsector = sector;
+}
+
+//==========================================================================
+//
 //
 //
 //==========================================================================
@@ -568,6 +609,10 @@ void HWDrawInfo::AddLines(subsector_t * sub, sector_t * sector)
 	if (sub->polys != nullptr)
 	{
 		AddPolyobjs(sub);
+	}
+	else if (D64_OwnNodes(Level))
+	{
+		AddDoom64Segs(sub, sector);
 	}
 	else
 	{
@@ -664,7 +709,7 @@ void HWDrawInfo::RenderThings(subsector_t * sub, sector_t * sector)
 			}
 		}
 		// If this thing is in a map section that's not in view it can't possibly be visible
-		if (CurrentMapSections[thing->subsector->mapsection])
+		if (CurrentMapSections[thing->subsector->mapsection] || Level->maptype == MAPTYPE_DOOM64)	// [UCZDoom] see DoSubsector
 		{
 			HWSprite sprite;
 
@@ -787,8 +832,14 @@ void HWDrawInfo::DoSubsector(subsector_t * sub)
 	sector=sub->sector;
 	if (!sector) return;
 
+	// [UCZDoom] The Kex engine skips a subsector with less than 3 corners in LEAFS, its segs too (140182090):
+	// MapLoader::LoadDoom64Nodes leaves it a single edge.
+	const bool d64 = Level->maptype == MAPTYPE_DOOM64;
+	if (sub->numlines < 2 && D64_OwnNodes(Level)) return;
+
 	// If the mapsections differ this subsector can't possibly be visible from the current view point
-	if (!CurrentMapSections[sub->mapsection]) return;
+	// [UCZDoom] It can on a DOOM 64 map, over a one-sided line that hides nothing (D64_CheckClip).
+	if (!CurrentMapSections[sub->mapsection] && !d64) return;
 	if (sub->flags & SSECF_POLYORG) return;	// never render polyobject origin subsectors because their vertices no longer are where one may expect.
 
 	if (ss_renderflags[sub->Index()] & SSRF_SEEN)
@@ -892,10 +943,10 @@ void HWDrawInfo::DoSubsector(subsector_t * sub)
 
 	// [UCZDoom] As in the Kex engine (R_Subsector 140182090), reaching a subsector whose floor
 	// or ceiling is the sky makes the DOOM 64 sky drawn behind the next frame (hw_d64sky.cpp).
-	if (Level->maptype == MAPTYPE_DOOM64 &&
-		(sector->GetTexture(sector_t::floor) == skyflatnum || sector->GetTexture(sector_t::ceiling) == skyflatnum))
+	if (d64)
 	{
-		Level->Doom64SkyVisible = true;
+		if (sector->GetTexture(sector_t::floor) == skyflatnum || sector->GetTexture(sector_t::ceiling) == skyflatnum) Level->Doom64SkyVisible = true;
+		ss_renderflags[sub->Index()] |= SSRF_PROCESSED;	// only what is reached is drawn (hw_d64pieces.cpp)
 	}
 
 	// [RH] Add particles
@@ -927,7 +978,11 @@ void HWDrawInfo::DoSubsector(subsector_t * sub)
 
 		if (gl_render_things && (sector->touching_renderthings || sector->sectorportal_thinglist))
 		{
-			if (multithread)
+			if (d64)
+			{
+				D64ThingSubs.Push(sub);	// [UCZDoom]
+			}
+			else if (multithread)
 			{
 				jobQueue.AddJob(RenderJob::SpriteJob, sub, nullptr);
 			}
@@ -1058,10 +1113,14 @@ void HWDrawInfo::RenderBSPNode (void *node)
 		node_t *bsp = (node_t *)node;
 
 		// Decide which side the view point is on.
-		int side = R_PointOnSide(viewx, viewy, bsp);
+		// [UCZDoom] On a DOOM 64 map, without the rounding of R_PointOnSide: a view right against a wall on a
+		// partition line would see what is behind it.
+		int side = Level->maptype == MAPTYPE_DOOM64 ? D64_SideOfNode(bsp, Viewpoint.Pos.XY()) > 0 : R_PointOnSide(viewx, viewy, bsp);
 
 		// Recursively divide front space (toward the viewer).
-		RenderBSPNode (bsp->children[side]);
+		// [UCZDoom] On a DOOM 64 map, this side too may be hidden by nearer walls (Kex engine 140182310).
+		if (Level->maptype != MAPTYPE_DOOM64 || mClipper->CheckBox(bsp->bbox[side]) || (no_renderflags[bsp->Index()] & SSRF_SEEN))
+			RenderBSPNode (bsp->children[side]);
 
 		// Possibly divide back space (away from the viewer).
 		side ^= 1;
@@ -1107,9 +1166,37 @@ void HWDrawInfo::RenderOrthoNoFog()
 	}
 }
 
+//==========================================================================
+//
+// [UCZDoom] The things of a DOOM 64 map, once the walk is over: each one is
+// cut by the subsectors it spans, and only its parts in those the view reaches
+// are drawn, as in the Kex engine (HWSprite::Process).
+//
+//==========================================================================
+
+void HWDrawInfo::AddDoom64Things()
+{
+	for (auto sub : D64ThingSubs)
+	{
+		if (multithread)
+		{
+			jobQueue.AddJob(RenderJob::SpriteJob, sub, nullptr);
+		}
+		else
+		{
+			SetupSprite.Clock();
+			RenderThings(sub, hw_FakeFlat(sub->sector, in_area, false));
+			SetupSprite.Unclock();
+		}
+	}
+	D64ThingSubs.Clear();
+	if (D64_ListsPieces()) D64_ListPieces(this);
+}
+
 void HWDrawInfo::RenderBSP(void *node, bool drawpsprites)
 {
 	ClearDitherTargets();
+	D64ThingSubs.Clear();	// [UCZDoom]
 	Bsp.Clock();
 
 	// Give the DrawInfo the viewpoint in fixed point because that's what the nodes are.
@@ -1132,6 +1219,7 @@ void HWDrawInfo::RenderBSP(void *node, bool drawpsprites)
 		});
 		if (Viewpoint.bDoOrtho && ((Level->flags3 & LEVEL3_NOFOGOFWAR) || !r_radarclipper)) RenderOrthoNoFog();
 		else RenderBSPNode(node);
+		AddDoom64Things();	// [UCZDoom]
 
 		jobQueue.AddJob(RenderJob::TerminateJob, nullptr, nullptr);
 		Bsp.Unclock();
@@ -1143,6 +1231,7 @@ void HWDrawInfo::RenderBSP(void *node, bool drawpsprites)
 	{
 		if (Viewpoint.bDoOrtho && ((Level->flags3 & LEVEL3_NOFOGOFWAR) || !r_radarclipper)) RenderOrthoNoFog();
 		else RenderBSPNode(node);
+		AddDoom64Things();	// [UCZDoom]
 		Bsp.Unclock();
 	}
 
