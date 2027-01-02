@@ -6832,3 +6832,37 @@ DOOM64RR, la tour du château est aussi dans Kex, à la même place, et aucun de
 retrouvés y sont : je ne les connaissais que par le calcul.
 
 **Accord de l'utilisateur** (01/01/2027) : commit et envoi demandés. Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.
+
+### Mise à jour d'UZDoom après le dixième bogue (02/01/2027)
+
+**Demande de l'utilisateur** : intégrer les 20 nouveaux commits d'UZDoom.
+
+**Fait** : `trunk` avancé de `8c5fe895cb` à `356c0becec`, puis fusionné dans `doom64`, sans conflit. Une seule de nos lignes à adapter : UZDoom a retiré un paramètre d'une fonction appelée par notre reprise des réglages (`i_specialpaths.cpp`).
+
+**Ce que la mise à jour apporte** :
+- 11 commits sur les tirs et les trajets (`p_trace.cpp`, `p_maputl.cpp`) : sols 3D, liquides et portails mieux traités, plus d'informations pour les scripts ; un douzième règle les murs rendus transparents devant un objet (`r_dithertransparency`) ;
+- un plantage possible évité dans les textures ;
+- les projectiles des mods MBF21 décalés du bon côté ;
+- les démos d'UZDoom mesurées par `-timedemo` marchent de nouveau. Celles enregistrées avant ne se relisent plus ; les quatre démos d'origine de DOOM 64 ne sont pas concernées ;
+- des résolutions 3440 × 1440, 5120 × 2160 et 32:9 dans le menu.
+
+**Deux défauts de cette mise à jour**, trouvés en la relisant et réparés chez nous, dans un commit à part :
+- **Un trajet lancé pendant un autre.** UZDoom range les lignes et les objets traversés dans une seule liste, commune à tous les trajets. Depuis `6f3271970b`, un second trajet trie puis vide toute la liste, avec la partie du premier. UZDoom
+  d'origine, mis à jour et compilé à part, le prouve : il s'arrête sur une erreur (`tarray.h`, « index <= Count ») dès que le joueur vise à travers deux pièces empilées, reliées par un portail, ou qu'un script lance un trajet pendant un autre.
+  Derrière un portail de plafond, il peut aussi retrouver le mur d'avant au lieu du bon. Enfin, il écrit une valeur juste après la fin de la liste. Chaque trajet ne touche plus que sa partie (`p_maputl.cpp` et `.h`). Ces cas ne concernent
+  que des mods : aucune carte de DOOM 64 n'a de portail.
+- **Un texte manquant** : le titre « 32:9 » du menu des résolutions s'affichait sous son nom interne (`language.def`).
+
+**Tests** (pour la première fois sur un bureau invisible : plus aucune fenêtre ne s'ouvre chez l'utilisateur) :
+- **Trajets imbriqués** : deux pièces empilées, et 216 chemins dans MAP01 et MAP07 de Doom II, chacun avec un second trajet à chaque rencontre. L'UZDoom mis à jour s'arrête ; le nôtre donne les mêmes rencontres avec et sans second trajet, et
+  trouve la cible à travers le portail, comme l'ancien UZDoom. Sans second trajet et sans portail, les deux moteurs mis à jour donnent la même chose. En DOOM 64 : pareil dans MAP01 et MAP07, et un objet de mod qui vise pendant qu'on l'utilise n'arrête
+  plus le geste.
+- **DOOM 64** : les quatre démos identiques à avant, à chaque tic ; 40 cartes et 61 de DOOM64RR sans erreur ; MAP01, 02 et 05 (900 tics) identiques au pixel, MAP12 : son ciel habituel ; OpenGL et GLES identiques aussi ; une sauvegarde
+  d'avant donne la même image ; caméra hors de la carte avec les murs transparents, identique.
+- **Les cinq autres jeux** : UZDoom d'origine, compilé à part avec les mêmes 20 commits, et le nôtre : 260 cartes, 1 928 relevés, puis 1 411 en campagne, aucune différence ; l'UZDoom d'avant donne encore les mêmes. Avec le même hasard, Doom, Doom II
+  (et `-fast`), Heretic, Hexen et Strife sont identiques au pixel. SVE et Unseen Evil aussi ; CE : bruit habituel.
+- Sélecteur et noms des mods OK ; aucun nouvel avertissement de compilation.
+
+**Test de l'utilisateur** (02/01/2027) : « Test OK ».
+
+**Accord de l'utilisateur** (02/01/2027) : deux commits (la mise à jour, puis la réparation) et envoi demandés. **Mise à jour terminée.** Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.

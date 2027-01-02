@@ -401,6 +401,7 @@ protected:
 	double Startfrac;
 	unsigned int intercept_index;
 	unsigned int intercept_count;
+	unsigned int intercept_start;	// [UCZDoom] the ones before it are those of the paths around this one
 	unsigned int count;
 
 	virtual void AddLineIntercepts(int bx, int by);
@@ -408,6 +409,7 @@ protected:
 	FPathTraverse(FLevelLocals *l)
 	{
 		Level = l;
+		intercept_start = intercepts.Size();
 	}
 public:
 
@@ -416,6 +418,7 @@ public:
 	FPathTraverse(FLevelLocals *l, double x1, double y1, double x2, double y2, int flags, double startfrac = 0)
 	{
 		Level = l;
+		intercept_start = intercepts.Size();
 		init(x1, y1, x2, y2, flags, startfrac);
 	}
 	void init(double x1, double y1, double x2, double y2, int flags, double startfrac = 0);

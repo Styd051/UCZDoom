@@ -1611,10 +1611,11 @@ void FPathTraverse::init(double x1, double y1, double x2, double y2, int flags, 
 	intercept_count = intercepts.Size();
 	if (intercept_count > intercept_index)
 	{
-		std::sort(intercepts.begin(), intercepts.end(), // [DVR] Can start from [intercept_index] instead of begin()??
+		// [UCZDoom] Only those of this path: a path may run inside another one (a script called by a trace, aiming through
+		// a portal), and both share this list. Nothing is written after its end: there may be no room for it.
+		std::sort(intercepts.begin() + intercept_index, intercepts.end(),
 				  [](const intercept_t &a, const intercept_t &b) { return a.frac < b.frac; });
 	}
-	intercepts.end()->done = true;
 }
 
 //===========================================================================
@@ -1641,7 +1642,7 @@ int FPathTraverse::PortalRelocate(intercept_t *in, int flags, DVector3 *optpos)
 		P_TranslatePortalZ(in->d.line, optpos->Z);
 	}
 	line_t *saved = in->d.line;	// this gets overwritten by the init call.
-	if (intercept_index > 0) intercepts.Resize(--intercept_index);
+	if (intercept_index > intercept_start) intercepts.Resize(--intercept_index);	// [UCZDoom] not those of another path
 	if (flags & PT_DELTA)
 	{
 		endx -= hitx;
@@ -1657,7 +1658,7 @@ void FPathTraverse::PortalRelocate(const DVector2 &displacement, int flags, doub
 	double hity = trace.y + displacement.Y;
 	double endx = (flags & PT_DELTA ? trace.dx : hitx + trace.dx);
 	double endy = (flags & PT_DELTA ? trace.dy : hity + trace.dy);
-	if(intercept_index > 0) intercepts.Resize(--intercept_index);
+	if (intercept_index > intercept_start) intercepts.Resize(--intercept_index);	// [UCZDoom] not those of another path
 	init(hitx, hity, endx, endy, flags, hitfrac);
 }
 
@@ -1669,7 +1670,7 @@ void FPathTraverse::PortalRelocate(const DVector2 &displacement, int flags, doub
 
 FPathTraverse::~FPathTraverse()
 {
-	intercepts.Clear();
+	intercepts.Resize(intercept_start);	// [UCZDoom] the paths around this one go on
 }
 
 

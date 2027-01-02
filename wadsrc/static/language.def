@@ -446,3 +446,6 @@ CNTRLMNU_INV_SHADOWARMOR = "$$TAG_SHADOWARMOR";
 CNTRLMNU_INV_BEACON = "$$TAG_TELEPORTERBEACON";
 CNTRLMNU_INV_TARGETER = "$$TAG_TARGETER";
 CNTRLMNU_INV_SCANNER = "$$TAG_SCANNER";
+
+// [UCZDoom] The menu of the resolutions has this line, but the language db of UZDoom does not have it yet.
+VIDMNU_ASPECT329 = "32:9 Aspect";
