@@ -6866,3 +6866,65 @@ retrouvés y sont : je ne les connaissais que par le calcul.
 **Test de l'utilisateur** (02/01/2027) : « Test OK ».
 
 **Accord de l'utilisateur** (02/01/2027) : deux commits (la mise à jour, puis la réparation) et envoi demandés. **Mise à jour terminée.** Suite : le prochain bogue de portage trouvé en jouant ; la phase 8 attend son mot.
+
+## Bilan du portage (02/01/2027)
+
+**Demande de l'utilisateur** : savoir ce qu'il reste à porter de DOOM 64, et si notre code a encore des bogues, des oublis ou des écarts par rapport au jeu d'origine (Nintendo 64), à Doom64EX et à Kex.
+
+**Ce que j'ai comparé**, en lecture seule :
+- les 989 fonctions de la partie « jeu » de Kex : 373 étudiées pendant le portage, les 616 autres passées en revue ;
+- les tables de son programme : 131 objets et monstres, leurs 213 animations, les dix armes ;
+- le code, côte à côte : attaques, déplacements, dégâts, objets ramassés, 98 actions de lignes, secteurs, macros, portes, sols, plafonds, plateformes, lumières, copies, caméras, séismes, laser, dessin des objets et de l'arme ;
+- les cas rares, calculés dans les 40 cartes et les 61 de DOOM64RR.
+
+**Limite** : pour les murs, les ciels, les menus et le son, je me suis appuyé sur les mesures des phases 5 à 7, sans tout relire.
+
+**Ce qu'il reste à porter du jeu** : une seule chose, la vibration de la manette. Pour les mods, Kex lit aussi des archives `.kpf`, un dossier `mods/` et des fichiers `mapinfo.txt`, `skydefs.txt` et `animdefs.txt` (finitions). Jamais testé : une vraie
+manette, le jeu à plusieurs, Windows réglé à plus de 100 %.
+
+**Les écarts trouvés**. Presque tous ont la même origine : une règle d'UZDoom que nos objets reçoivent sans que je l'aie vu.
+| N° | Quoi | Kex, N64 et Doom64EX | UCZDoom |
+|---|---|---|---|
+| 1 | Après la mort | la carte recommence avec les armes de départ | la dernière sauvegarde est rechargée, ou celle qu'UZDoom fait tout seul au début de chaque carte |
+| 2 | Invincible sous un écraseur 666 (MAP28, MAP29) | le joueur survit | il meurt |
+| 3 | Munitions ramassées quand il n'y en a plus | arme choisie par une petite règle, seulement si une arme faible est en main | la « meilleure » arme d'UZDoom ; rien avec le sac à dos |
+| 4 | Fin de l'invisibilité | l'arme clignote pendant les 2 dernières secondes | 2 secondes trop tôt |
+| 5 | Mourir avec la visière, la combinaison ou la furie | l'effet reste jusqu'au nouveau départ | il s'arrête |
+| 6 | Vibration de la manette (Kex seulement) | armes, blessure, chute, séisme | celles de Doom ; rien pour nos armes ni les séismes |
+| 7 | Restes d'UZDoom et de Doom II | ni viseur, ni sang sur les murs, ni touche Pause, ni aide F1 | viseur et sang au départ ; Pause et F1 cherchent des images absentes |
+| 8 | Très petits détails | repères invisibles de « Map Everything », explosion d'une âme perdue, brouillard de téléport en pleine vitesse, lignes au même secteur des deux côtés, angle des caméras | un peu différent |
+
+**Fausses alertes levées** : boules du Baron et du Hell Knight (justes, noms inversés dans DOOM64-RE) ; réglages `snd_lowpass…` (jamais lus par Kex) ; poussée des sols défilants (la table de sinus est exacte à 0, 90, 180 et 270 degrés) ; objets dans une vue
+penchée (Kex ne les tourne qu'autour de la verticale, comme nous) ; action 37 (même résultat dans toutes les cartes) ; plateformes 22, 66 et 67 bloquées (utilisées nulle part).
+
+**Écarts voulus, gardés** : file des macros protégée et Nightmare! dans le mot de passe (choix de l'utilisateur) ; un interrupteur pressé juste avant un autre, qui reste enclenché dans Kex ; une porte 31 ou 118 utilisée des deux côtés, qui s'y ouvre deux fois plus
+vite ; écrans d'UZDoom pour charger, sauvegarder, régler la manette et la vidéo ; messages de mort ; monstre à moitié caché par un coin ; bord adouci des objets tout proches ; écho refait avec OpenAL.
+
+**Suite** : sept corrections, une à la fois, dans l'ordre : après la mort ; invincibilité ; munitions ; bonus à l'écran (n° 4 et 5) ; restes ; vibration ; détails. La phase 8 attend toujours le mot de l'utilisateur.
+
+### Correction n° 1 du bilan — Après la mort, comme Kex (02/01/2027)
+
+**L'écart** : après la mort, UZDoom recharge la dernière sauvegarde. Le plus souvent, c'est celle qu'il fait tout seul au début de chaque carte : le joueur retrouvait donc toutes ses armes. Dans Kex, sur la Nintendo 64 et dans Doom64EX, la carte
+recommence avec le pistolet et 50 balles, et rien n'est jamais rechargé. Dans MAP01, sans sauvegarde, c'était déjà juste : c'est pour cela que je ne l'avais pas vu.
+
+**Choix de l'utilisateur** (02/01/2027) : « Comme Kex ».
+
+**Fait** :
+- après la mort, la carte recommence du début, comme avec « Restart Level » (`D64_RestartsOnDeath` dans `d64_menus.cpp`, lue par `FLevelLocals::DoReborn`) ;
+- réglage `d64_restartondeath` (1 : Kex ; 0 : UZDoom). Il prend la place de celui d'UZDoom dans « Toutes les options », « Options Annexes » : « Relancer le niveau comme une nouvelle partie après mort » ;
+- les sauvegardes automatiques restent dans « Load Game ». Leur message, « Partie sauvegardée. », ne s'affiche plus au début de chaque carte : il va seulement dans la console. Une sauvegarde faite à la main l'affiche toujours.
+
+**Tests** :
+- **L'écart reproduit** avec l'ancien programme : 39 cartes sur 39, la sauvegarde est rechargée.
+- **Après une mort, la carte est identique à une partie neuve** : joueur, armes, munitions, objets, monstres, secteurs et lignes, comparés à deux moments, dans les 39 cartes jouables du jeu et 57 des 61 de DOOM64RR. Les quatre autres ne peuvent pas
+  être comparées : le joueur est invincible dans MAP01 et MAP62, il est écrasé dès le premier instant dans MAP03 (une histoire filmée), et MAP33 est l'écran-titre.
+- **Situations** : mort après une sauvegarde à la main, après une sauvegarde rapide, après un chargement ; partie commencée par un mot de passe (pistolet ensuite, signes gardés dans le menu) ; les cinq difficultés ; mort pendant une caméra, pendant une
+  macro et un blocage ; trois morts de suite ; carte suivante après une mort ; sans sauvegarde automatique ; « Restart Level ». Même fonte rouge qu'avant.
+- **`d64_restartondeath 0`** : comme avant, message compris. **Doom II** : rien ne change, avec et sans son propre réglage.
+- **Non-régression** : quatre démos identiques à chaque tic ; MAP01, 02, 05 et 12 après 900 tics, Doom, Doom II (et `-fast`), Heretic, Hexen, Strife et SVE identiques au pixel ; Unseen Evil et CE : bruit habituel. 40 cartes sans erreur ; sélecteur et noms des
+  mods OK ; aucun nouvel avertissement.
+
+**Test de l'utilisateur** (02/01/2027) : validé. En arrivant dans MAP02 avec les armes de MAP01, aucun message à l'écran, et la sauvegarde automatique est bien dans « Load Game ». Après sa mort, MAP02 recommence depuis le début, avec le pistolet seul, 50 munitions et
+100 points de vie.
+
+**Accord de l'utilisateur** (02/01/2027) : commit et envoi demandés. Suite : la correction n° 2 (invincibilité sous un écraseur 666).

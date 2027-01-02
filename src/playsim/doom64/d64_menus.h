@@ -35,6 +35,9 @@ void D64_LockEpisodes();
 // At the end of the game.
 void D64_UnlockLostLevels();
 
+// True if the map starts again from the beginning after the death of the player, whatever was saved.
+bool D64_RestartsOnDeath();
+
 // F6 and F9. False if DOOM 64 does as UZDoom.
 bool D64_QuickSave();
 bool D64_QuickLoad();

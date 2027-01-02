@@ -1754,7 +1754,7 @@ Mother Demon, douleur de la Mother Demon.
 - Réglage qui fixe la visée automatique (`14054342c`) : aucun, elle vaut toujours 1 (étape D.5) ;
   `Default.cfg` de `Doom64.kpf` lie pourtant le clic droit à « jump », alors qu'aucun code de saut n'a été trouvé (clés MAPINFO
   `allowjump` / `allowfreelook` lues mais sans usage).
-- Avance et fondu exacts du laser (supposés égaux à EX : 64 unités par tic, −24).
+- ~~Avance et fondu exacts du laser~~ : confirmés dans Kex le 02/01/2027 (`140168a70`), 64 unités par tic et fondu de 24.
 
 ## Specials, macros et lumières (analyse de la phase 4, 11/12/2026)
 
@@ -2384,6 +2384,33 @@ et `P_SpawnMobj` `140162e70`, renaissance `140140990`, tic du joueur `1401806e0`
   les autres cartes d'UZDoom n'utilisent pas. Cela évite aussi une règle d'UZDoom qui fait descendre un
   joueur sous le plafond voisin, même dans le sol (MAP35 de DOOM64RR) ;
 - sur une carte qui n'est pas de DOOM 64, le tid, le blocage et la hauteur suivent la règle d'UZDoom.
+
+### Après la mort du joueur (relu le 02/01/2027, bilan du portage)
+
+Fonctions de Kex relues : joueur mort `140180510`, « Restart Level » `14014ad20`, tic de la carte `14017f4c0`,
+`P_SpawnPlayer` `1401631e0`, renaissance `140140990`, mot de passe `140152f00`.
+
+- **La carte recommence du début, avec les armes de départ** : poing et pistolet, 50 balles, 100 de santé.
+  Rien n'est chargé, même si la partie a été sauvegardée ou si elle vient d'une sauvegarde.
+- Une fois la vue descendue à 8, « tirer » ou « utiliser » met le joueur à l'état 2 (à renaître). « Restart Level » met le
+  même état : les deux font exactement la même chose, avec la « fonte » rouge.
+- `140140990` efface tout le joueur, triches comprises, et garde seulement ses trois compteurs (victimes,
+  objets, secrets), que la carte remet à 0 ensuite. Elle n'est appelée que pour un joueur à renaître, et par
+  le choix d'un mot de passe.
+- **Un mot de passe ne sert qu'une fois** (`140666a4f`) : il remplit le joueur à son arrivée, puis s'efface. Après
+  une mort, la carte recommence donc avec le pistolet. Les signes, eux, restent écrits dans le menu.
+- **Kex ne sauvegarde jamais tout seul** : dix places et la sauvegarde rapide, toujours demandées.
+
+| Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
+|---|---|---|---|---|---|---|
+| Après la mort | la carte recommence, armes de départ | idem (`ga_died`, `P_SpawnPlayer`) | idem (`G_DoReborn` : `ga_loadlevel`) | dernière sauvegarde, si elle existe (GZDoom) | dernière sauvegarde (UZDoom) | idem CE |
+| Sauvegarde automatique | aucune | aucune (mots de passe) | aucune | au début de chaque carte (GZDoom) | idem (UZDoom) | idem (UZDoom) |
+
+**UCZDoom** (02/01/2027) : UZDoom rechargeait la dernière sauvegarde, le plus souvent celle qu'il fait tout seul au début
+de chaque carte : le joueur gardait ses armes. `D64_RestartsOnDeath` (`d64_menus.cpp`), lue par `FLevelLocals::DoReborn`
+(`g_game.cpp`), fait recommencer la carte. Réglage `d64_restartondeath` (1 : Kex ; 0 : UZDoom), aussi dans « Toutes les
+options », « Options Annexes », à la place de celui d'UZDoom. Les sauvegardes automatiques restent dans « Load Game » ; seule la
+console les annonce.
 
 ### Secrets, dégâts, 666 et écrasement (vérifiés à l'étape 4.7)
 

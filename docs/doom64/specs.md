@@ -835,6 +835,8 @@ feu 17).
   (`d64_unlocklostlevels`). La molette fait défiler les longues listes. `d64_menus 0` : menus d'UZDoom. Détail : `kex/kex-notes.md`, « Étape 6.6a ».
 - **« Features »** [code machine, vidéo] (étape 6.6b, `d64_features.cpp`) : dans la pause, une fois débloqué (`d64_unlockfeatures` : special 253, un mot de passe, ou à la main). Carte au choix, invulnérabilité,
   santé à 100, clés, armes et munitions, carte complète. `forcegodmode` et `clearcheats` de MAPINFO. Détail : `kex/kex-notes.md`, « Étape 6.6b ».
+- **Après la mort** [code machine] (02/01/2027, `D64_RestartsOnDeath` dans `d64_menus.cpp`) : la carte recommence du début avec les armes de départ, comme « Restart Level » ; aucune sauvegarde n'est rechargée. Les
+  sauvegardes automatiques d'UZDoom restent dans « Load Game », annoncées dans la console seulement. `d64_restartondeath 0` : la dernière sauvegarde, comme UZDoom. Détail : `kex/kex-notes.md`, « Après la mort du joueur ».
 - **Sauvegarde rapide** [code machine] (étape 6.6b) : F6 et F9 sans question, dans une place à elle ; « Quick saved... ». `d64_quicksave 0` : questions d'UZDoom.
 - **Réglages** [code machine, vidéos] (étape 6.6c, `doom64_settings.zs`) : Options (120, 64), Input (120, 64), Sound (102, 64), Display (96, 64), Language (118, 64), Mouse (112, 64), « Reset to
   Defaults » (120, 90). Valeurs dans une colonne à 144 ; réglettes de 108 sous leur ligne, un pas par tic au clavier ou à la manette, ou à la souris. Un texte trop long rapetisse le menu et éloigne la

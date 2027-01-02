@@ -1877,7 +1877,8 @@ void FLevelLocals::DoReborn (int playernum, bool force)
 	if (!multiplayer && !(flags2 & LEVEL2_ALLOWRESPAWN) && !sv_singleplayerrespawn &&
 		!G_SkillProperty(SKILLP_PlayerRespawn))
 	{
-		if (!(cl_restartondeath) && (BackupSaveName.Len() > 0 && FileExists (BackupSaveName)))
+		const bool restarts = (gameinfo.flags & GI_DOOM64) ? D64_RestartsOnDeath() : !!cl_restartondeath;	// [UCZDoom] DOOM 64 has its own setting
+		if (!restarts && (BackupSaveName.Len() > 0 && FileExists (BackupSaveName)))
 		{ // Load game from the last point it was saved
 			savename = BackupSaveName;
 			gameaction = ga_autoloadgame;
@@ -2639,9 +2640,11 @@ void G_DoSaveGame (bool okForQuicksave, bool forceQuicksave, FString filename, c
 		savegameManager.NotifyNewSave(filename, description, okForQuicksave, forceQuicksave);
 		BackupSaveName = filename;
 
-		if (D64_SayQuickSaved(filename)) {}	// [UCZDoom] DOOM 64 has its own message
-		else if (longsavemessages) Printf("%s (%s)\n", GStrings.GetString("GGSAVED"), filename.GetChars());
-		else Printf("%s\n", GStrings.GetString("GGSAVED"));
+		// [UCZDoom] DOOM 64 has its own message for a quick save, and none on the screen for an automatic one
+		const PrintFlag where = !okForQuicksave && D64_RestartsOnDeath() ? PRINT_NONOTIFY : PRINT_HIGH;
+		if (D64_SayQuickSaved(filename)) {}
+		else if (longsavemessages) Printf(where, "%s (%s)\n", GStrings.GetString("GGSAVED"), filename.GetChars());
+		else Printf(where, "%s\n", GStrings.GetString("GGSAVED"));
 	}
 	else
 	{

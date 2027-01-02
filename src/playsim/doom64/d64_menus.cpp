@@ -19,7 +19,8 @@
 **   restarts the level;
 ** - the campaign is only asked once the Lost Levels are unlocked, by the cast, or
 **   the "Features" are;
-** - a level restarts as after a death: from the start, with the first weapons.
+** - a level restarts as after a death: from the start, with the first weapons
+**   (docs/doom64/kex/kex-notes.md, "Après la mort du joueur").
 **
 */
 
@@ -55,6 +56,10 @@ EXTERN_CVAR(Bool, quicksaverotation)
 
 // Quick saves of the Kex engine (false: those of UZDoom, which asks where to save, then to confirm).
 CVAR(Bool, d64_quicksave, true, CVAR_ARCHIVE)
+
+// After the death of the player, the map starts again as in the Kex engine (false: from the last
+// save, as UZDoom, most often the one that it makes by itself at the start of each map).
+CVAR(Bool, d64_restartondeath, true, CVAR_ARCHIVE)
 
 extern int LastSkill;
 extern FButtonStatus MenuButtons[];
@@ -193,6 +198,20 @@ void D64_UnlockLostLevels()
 	if (d64_unlocklostlevels) return;
 	d64_unlocklostlevels = true;
 	M_SaveDefaults(nullptr);
+}
+
+//==========================================================================
+//
+// After the death of the player (Kex engine 140180510, 1401631e0, 140140990),
+// the map starts again from the beginning, with the first weapons: nothing
+// is loaded. The Kex engine has no automatic saves. Those of UZDoom stay in
+// "Load Game", but they have no part in the game: only the console tells them.
+//
+//==========================================================================
+
+bool D64_RestartsOnDeath()
+{
+	return (gameinfo.flags & GI_DOOM64) && d64_restartondeath;
 }
 
 //==========================================================================
