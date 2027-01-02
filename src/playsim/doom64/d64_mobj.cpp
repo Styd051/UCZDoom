@@ -410,8 +410,9 @@ AActor *D64_RemoveIfStuck(AActor *mo, const FMapThing *mt, bool atload)
 // The blood of the Kex engine: its blood thing at half the height of the
 // crushed one, thrown by (P_Random - P_Random) / 16 units a tic on each
 // axis, without UZDoom's blood trail and splashes. Sector special 666 deals
-// 0x7fffffff, which no invulnerability stops (DOOM64-RE: MAXINT; Doom64EX:
-// 99999); UZDoom's telefrag damage does the same.
+// 0x7fffffff (DOOM64-RE: MAXINT; Doom64EX: 99999): it kills everything, but
+// for an invulnerable player, whom no damage reaches (14015ec10). UZDoom's
+// telefrag damage would: one less.
 //
 //==========================================================================
 
@@ -419,7 +420,7 @@ void D64_Crunch(AActor *thing, sector_t *sector, int crush)
 {
 	if (sector != nullptr && D64_GetSectorSpecial(sector) == 666)
 	{
-		P_DamageMobj(thing, nullptr, nullptr, TELEFRAG_DAMAGE, NAME_Crush);
+		P_DamageMobj(thing, nullptr, nullptr, TELEFRAG_DAMAGE - 1, NAME_Crush);
 		return;
 	}
 	if (crush <= 0 || (thing->Level->maptime & 3)) return;

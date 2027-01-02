@@ -358,7 +358,7 @@ laisse). Détail : notes Kex, « Lumières ».
 | 202 / 208 | stroboscope : 127 pendant 1 tic, 0 pendant 3 / 6 |
 | 204 / 206 | stroboscope : 16 pendant 3 tics, 0 pendant 7 / 90 |
 | 205 | lumière en chaîne : + 2 par tic jusqu'à 48, puis − 2 ; à 8, allume les secteurs voisins sans special de tag + 1 |
-| 666 | un sol ou un plafond qui bouge dans ce secteur tue aussitôt (`0x7fffffff`) toute chose tirable qu'il coince, qu'il écrase ou non [Ghidra] |
+| 666 | un sol ou un plafond qui bouge dans ce secteur tue aussitôt (`0x7fffffff`) toute chose tirable qu'il coince, qu'il écrase ou non ; un joueur invincible n'a rien [Ghidra] |
 | 13 / 18 / 207 | sans effet ; message « P_AddSectorSpecial: Unknown Sector Special » dans la console [Ghidra] |
 
 Mort écrasé (tout mécanisme) : il finit son animation de mort, avec ses actions (`A_OnDeathTrigger`), et ne devient un

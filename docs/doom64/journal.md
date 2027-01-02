@@ -6886,7 +6886,7 @@ manette, le jeu à plusieurs, Windows réglé à plus de 100 %.
 | N° | Quoi | Kex, N64 et Doom64EX | UCZDoom |
 |---|---|---|---|
 | 1 | Après la mort | la carte recommence avec les armes de départ | la dernière sauvegarde est rechargée, ou celle qu'UZDoom fait tout seul au début de chaque carte |
-| 2 | Invincible sous un écraseur 666 (MAP28, MAP29) | le joueur survit | il meurt |
+| 2 | Invincible sous un écraseur 666 (MAP28, MAP29) | le joueur survit | il meurt avec la sphère ou `god` ; « Invulnerable » de « Features » protégeait déjà |
 | 3 | Munitions ramassées quand il n'y en a plus | arme choisie par une petite règle, seulement si une arme faible est en main | la « meilleure » arme d'UZDoom ; rien avec le sac à dos |
 | 4 | Fin de l'invisibilité | l'arme clignote pendant les 2 dernières secondes | 2 secondes trop tôt |
 | 5 | Mourir avec la visière, la combinaison ou la furie | l'effet reste jusqu'au nouveau départ | il s'arrête |
@@ -6928,3 +6928,28 @@ recommence avec le pistolet et 50 balles, et rien n'est jamais rechargé. Dans M
 100 points de vie.
 
 **Accord de l'utilisateur** (02/01/2027) : commit et envoi demandés. Suite : la correction n° 2 (invincibilité sous un écraseur 666).
+
+### Correction n° 2 du bilan — Invincible sous un écraseur 666 (02/01/2027)
+
+**L'écart** : les secteurs 666 tuent d'un coup tout ce que leur plafond ou leur sol coince (18 dans MAP28, 1 dans MAP29, 512 dans DOOM64RR). Chez nous, ils tuaient aussi un joueur protégé par la sphère d'invincibilité : je leur avais donné le
+télé-écrasement d'UZDoom, que rien n'arrête. Dans Kex, sur la Nintendo 64 et dans Doom64EX, un joueur invincible ne subit rien, quel que soit le nombre de dégâts.
+
+**Mes deux erreurs** :
+- à l'étape 4.7, j'avais écrit dans les notes que ces secteurs tuaient « même invulnérable » : c'était faux, et le code suivait la note ;
+- dans le bilan, j'ai dit à l'utilisateur que le joueur mourait même avec « Invulnerable » de « Features ». Vérifié en jeu : non, cette ligne protégeait déjà (`CF_GODMODE2`, étape 6.6b). L'écart concerne la sphère et la commande `god`.
+
+**Fait** : `D64_Crunch` (`d64_mobj.cpp`) inflige 999 999, un de moins que le télé-écrasement d'UZDoom. Tout le reste meurt toujours d'un coup. Notes et spécifications corrigées.
+
+**Tests** :
+- **L'écart reproduit** avec l'ancien programme à quatre endroits : l'écraseur silencieux (141) et le plafond des portails (210, deux hauteurs) dans MAP28, la porte rapide (110) dans MAP29.
+- **Joueur invincible**, avec la sphère, `god`, « Features », ou `god` et `noclip` : il garde ses 100 de santé, sans flash ni douleur. Le plafond silencieux passe à travers lui et continue ; celui d'un portail et la porte s'arrêtent à sa tête.
+- **La sphère finit sous l'écraseur** : il meurt au tic suivant. **« Demigod Mode »** : 10 de santé, comme avant. **Sans protection**, avec ou sans armure : il meurt, comme avant.
+- **Monstres et tonneau** : toutes les sortes, sous les écraseurs de MAP28 et MAP32, meurent comme avant et comme la règle de Kex. Scène finale de MAP28 : mêmes morts, même macro 6, même Mother Demon.
+- **Mêmes cas ailleurs** : le télé-écrasement de Kex (10 000) ne vient que d'un joueur qui se téléporte ; seul, il ne peut donc pas toucher un joueur invincible.
+- **Non-régression** : quatre démos identiques à chaque tic ; MAP01, 02 et 05 après 900 tics, Doom, Doom II (et `-fast`), Heretic, Hexen, Strife et SVE identiques au pixel ; MAP12, CE et Unseen Evil : bruit habituel. 40 cartes et 61 de DOOM64RR sans
+  erreur ; sélecteur et noms des mods OK ; aucun nouvel avertissement.
+
+**Test de l'utilisateur** (02/01/2027) : validé. Dans MAP28, sous l'écraseur qui tue d'un coup : avec la sphère d'invincibilité, le joueur n'est pas tué, et il meurt dès qu'elle s'arrête ; avec la commande `god`, il n'est pas tué non plus. Aucun
+autre bogue trouvé pour l'instant.
+
+**Accord de l'utilisateur** (02/01/2027) : commit et envoi demandés. **La correction n° 3 (arme choisie en ramassant des munitions) ne commence que sur son ordre.**

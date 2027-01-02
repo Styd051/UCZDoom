@@ -2397,8 +2397,8 @@ Fonctions de Kex relues : joueur mort `140180510`, « Restart Level » `14014ad2
 - `140140990` efface tout le joueur, triches comprises, et garde seulement ses trois compteurs (victimes,
   objets, secrets), que la carte remet à 0 ensuite. Elle n'est appelée que pour un joueur à renaître, et par
   le choix d'un mot de passe.
-- **Un mot de passe ne sert qu'une fois** (`140666a4f`) : il remplit le joueur à son arrivée, puis s'efface. Après
-  une mort, la carte recommence donc avec le pistolet. Les signes, eux, restent écrits dans le menu.
+- **Un mot de passe ne sert qu'une fois** : il remplit le joueur au moment du choix (`140143dc0`, `140152f00`). Après une mort, la
+  renaissance remet les armes de départ : la carte recommence avec le pistolet. Les signes, eux, restent écrits dans le menu.
 - **Kex ne sauvegarde jamais tout seul** : dix places et la sauvegarde rapide, toujours demandées.
 
 | Point | Kex | DOOM64-RE | Doom64EX | DZDoom (idées) | DOOM 64 CE (indicatif) | Unseen Evil (indicatif) |
@@ -2428,7 +2428,10 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
   qu'avec la combinaison, mais à chaque tic, même hors des tics de dégâts.
 - **666** (`1401557f0`) : quand un sol ou un plafond bouge dans un secteur de special 666,
   l'écrasement passe en mode 2 : toute chose tirable qui n'a plus la place prend `0x7fffffff`
-  (morte, même invulnérable), que le mécanisme écrase ou non.
+  (morte), que le mécanisme écrase ou non.
+  **Sauf un joueur invincible**, par la triche ou par la sphère : `14015ec10` sort avant de compter les dégâts, quel que soit
+  leur nombre. Ni blessure, ni flash, ni tirage au hasard. Dès que la sphère finit, il meurt au tic suivant. Avec « Demigod Mode », il
+  garde 10 de santé. (Relu le 02/01/2027, bilan du portage : ma note de l'étape 4.7 disait « même invulnérable ».)
 - **Écrasement** (`1401555f0`) : pour une chose qui n'a plus la place :
   - mort au repos (santé ≤ 0 **et** durée − 1, donc animation de mort finie) : état 498 (`A027 A`,
     tas de chair), son 23. Hauteur et rayon ne changent pas (DOOM64-RE les met à 0 ; sans effet) ;
@@ -2448,6 +2451,7 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
 | Secret | message, sans son | idem | idem, avec une image | secret de GZDoom | `SECF_SECRET` d'UZDoom (+ 1 au total si copié) | — (cartes de Doom II) |
 | Rythme des dégâts | tics de la carte | tics du jeu (`gametic`) | tics de la carte | dégâts de GZDoom | dégâts d'UZDoom | — |
 | 666 | `0x7fffffff` à toute chose coincée | `MAXINT` | 99 999 | — | special `AutoKill` d'UZDoom | — |
+| Joueur invincible dans un secteur 666 | rien | idem (`p_inter.c`) | idem (`p_inter.cc`) | — | — | — |
 | Sang d'écrasement | 4 tirages de Kex | idem | idem | GZDoom | UZDoom | — |
 | Tas de chair | état 498 (`A027`), son 23, seulement au repos | idem | idem | GZDoom : dès qu'il est écrasé | UZDoom : dès qu'il est écrasé | UZDoom |
 | Mort en cours sous l'écraseur | continue, signal compris | idem | idem | coupée | coupée | coupée |
@@ -2457,7 +2461,8 @@ Fonctions de Kex lues : `P_PlayerInSpecialSector` `14017dd30`, son appel dans `P
   `P_GiveSecret`, sans son ni message d'UZDoom ; le réglage `cl_showsecretmessage` est gardé) et
   dégâts ; total des secrets compté au chargement (`D64_SpawnSectorSpecials`) ;
 - `D64_Crunch` (`d64_mobj.cpp`), appelé par `P_DoCrunch` d'UZDoom dans les cartes Doom 64 : 666,
-  et sang de Kex (`Doom64Blood`, tirages de Kex) au lieu du sang et des éclaboussures d'UZDoom ;
+  et sang de Kex (`Doom64Blood`, tirages de Kex) au lieu du sang et des éclaboussures d'UZDoom. Le 666 inflige 999 999, un de
+  moins que le télé-écrasement d'UZDoom, que ni la sphère ni `god` n'arrêtent (02/01/2027) ;
 - état `Crush` (`A027 A`, son 23) de `Doom64Monster` et `Doom64Player`, que le `Grind` d'UZDoom
   prend pour un cadavre écrasé ;
 - `Grind` (`p_mobj.cpp`), sur une carte DOOM 64 : un mort ne devient un tas de chair que si sa
@@ -2509,7 +2514,7 @@ Aucune limite n'empêche un sol de dépasser le plafond de son secteur, ni un pl
 
 **UCZDoom** : `DDoom64Mover::MoveFloorTo` et `MoveCeilingTo` (`d64_movers.cpp`) suivent cette règle, au lieu d'appeler `sector_t::MoveFloor` et `MoveCeiling` ; `DDoom64Split` bouge les deux plans avant le test ; le sol des portes est
 testé à chaque tic. Pour les actions d'UZDoom qu'un mod lancerait sur une carte DOOM 64, `sector_t::MoveCeiling` ne retient plus un plafond qui monte. `Grind` (`p_mobj.cpp`) ne protège plus un joueur `noclip` de DOOM 64
-(`god` protège toujours, sauf dans un secteur 666).
+(`god` protège toujours).
 
 ### Données inconnues et contrôle des cartes (vérifiés à l'étape 4.8)
 
